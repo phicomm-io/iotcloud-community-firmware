@@ -78,6 +78,11 @@ static bool sensorPresent(unsigned i){return i==HCHO?hchoPresent:i!=PM10||readin
 static int commandSubId=-1;
 static bool sgpReady=false;
 static uint32_t sgpSince=0, nextSample=0, nextSgp=0, nextPublish=0, connectAt=0;
+// Station rescue: the stack may stop retrying after a deauth or a failed
+// handshake, so the loop re-issues WiFi.begin() on a fixed cadence instead of
+// relying on the core autoreconnect alone.
+static uint32_t staRetryAt=0;
+static uint32_t staRetries=0;
 static volatile uint32_t rebootAt=0;
 static String deviceId, apName, mqttRoot, deviceHostname;
 static portMUX_TYPE mqttMux=portMUX_INITIALIZER_UNLOCKED;
@@ -221,11 +226,14 @@ static void startAccessPoint(){
 static void startWifi(){
   WiFi.setHostname(deviceHostname.c_str());
   WiFi.mode(WIFI_AP_STA);
-  WiFi.setSleep(WIFI_PS_MIN_MODEM);
+  // Modem sleep lets a weak station miss beacons; the AP then disassociates it
+  // with reason 4 (inactivity). Mains power makes the RX duty cycle pointless.
+  WiFi.setSleep(WIFI_PS_NONE);
   // Recovery AP remains available when the saved station is unreachable.
   startAccessPoint();
   const char *ssid=config["wifi"]["ssid"]|"";
   if(*ssid)WiFi.begin(ssid,config["wifi"]["password"]|"");
+  staRetryAt=0;staRetries=0;
   connectAt=millis();
 }
 #ifdef IOTCLOUD_BRY88_SCREEN
@@ -406,11 +414,24 @@ void loop(){
 #endif
   static uint32_t connectedSince=0;
   if(WiFi.status()==WL_CONNECTED){if(!connectedSince){connectedSince=now;if(MDNS.begin(deviceHostname.c_str())){MDNS.addService("http","tcp",80);advertiseLanBusiness();}}if(!configRecovery&&(WiFi.getMode()&WIFI_AP)&&uint32_t(now-connectedSince)>apCloseDelay&&uint32_t(now-connectAt)>apCloseDelay)WiFi.softAPdisconnect(true);}
-  else{if(connectedSince){
+  else{
+    if(connectedSince){
 #ifdef IOTCLOUD_HUB
-    hubLanMdnsEnding();
+      hubLanMdnsEnding();
 #endif
-    MDNS.end();}connectedSince=0;if(!(WiFi.getMode()&WIFI_AP))startAccessPoint();}
+      MDNS.end();}
+    connectedSince=0;
+    // Reopening the recovery AP switches the Wi-Fi mode and aborts a station
+    // attempt in flight, so re-arm the station whenever the AP is (re)started.
+    if(!(WiFi.getMode()&WIFI_AP)){startAccessPoint();staRetryAt=0;}
+    const char *ssid=config["wifi"]["ssid"]|"";
+    if(!otaActive&&*ssid&&due(now,staRetryAt)){
+      staRetryAt=now+(staRetries<10?20000:120000);
+      if(staRetries<1000)staRetries++;
+      WiFi.begin(ssid,config["wifi"]["password"]|"");
+      connectAt=now;
+    }
+  }
   #ifdef IOTCLOUD_HUB
   pollHome(millis());
   #endif
