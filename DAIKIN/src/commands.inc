@@ -46,6 +46,7 @@ static void buildBusinessState(JsonObject out,uint32_t now){
   out["ip"]=(WiFi.status()==WL_CONNECTED?WiFi.localIP():WiFi.softAPIP()).toString();out["rssi"]=WiFi.RSSI();
   out["ap_active"]=bool(WiFi.getMode()&WIFI_AP);out["ap_name"]=apName;
   out["wifi_password_set"]=strlen(config["wifi"]["password"]|"")>0;
+  out["wifi_auto_reconnect"]=config["wifi"]["auto_reconnect"]|true;
   out["web_password_set"]=strlen(config["auth"]["password"]|"")>0;
   out["mqtt_host"]=config["mqtt"]["host"]|"";out["mqtt_port"]=config["mqtt"]["port"]|1883;
   out["mqtt_user"]=config["mqtt"]["user"]|"";out["mqtt_password_set"]=strlen(config["mqtt"]["password"]|"")>0;
@@ -310,7 +311,11 @@ static bool validSection(const String &section,JsonObjectConst values) {
         valid=valid&&knownFields(values,"|password|")&&validText(values["password"],32);
         size_t n=strlen(values["password"]|"");valid=valid&&(n==0||n>=8);
       }else if(section=="wifi"){
-        valid=valid&&knownFields(values,"|ssid||password|")&&validText(values["ssid"],32)&&strlen(values["ssid"]|"")>0;
+        valid=valid&&knownFields(values,"|ssid||password||auto_reconnect|");
+        const bool autoOnly=values.size()==1&&values.containsKey("auto_reconnect");
+        if(values.containsKey("auto_reconnect"))valid=valid&&values["auto_reconnect"].is<bool>();
+        if(values.containsKey("ssid"))valid=valid&&validText(values["ssid"],32)&&strlen(values["ssid"]|"")>0;
+        else valid=valid&&autoOnly;
         if(values.containsKey("password")){size_t n=strlen(values["password"]|"");valid=valid&&validText(values["password"],63)&&(n==0||n>=8);}
       }else if(section=="mqtt"){
         valid=valid&&knownFields(values,"|host||port||user||username||password||protocol|");
@@ -488,7 +493,10 @@ static String execute(const String &body,bool binary=true){
         // otherwise outlive the request document after config.set(candidate).
         for(JsonPairConst kv:values){const char *key=kv.key().c_str();if(section=="mqtt"&&!strcmp(key,"username"))key="user";candidate[section][String(key)]=kv.value();}
         if(!saveConfig(candidate))code="storage_error";
-        else{code="accepted";if(rename)data["name"]=config["device"]["name"];if(section=="mqtt"||section=="device")mqttRestart=true;if(section=="wifi")wifiRestart=true;
+        else{code="accepted";if(rename)data["name"]=config["device"]["name"];if(section=="mqtt"||section=="device")mqttRestart=true;
+          // Only a credential change needs a fresh join; the reconnect toggle
+          // is picked up by the loop on its next pass.
+          if(section=="wifi"&&(values.containsKey("ssid")||values.containsKey("password")))wifiRestart=true;
 #ifdef IOTCLOUD_HUB
           if(section=="mqtt")hubUpstreamChanged();
 #endif
