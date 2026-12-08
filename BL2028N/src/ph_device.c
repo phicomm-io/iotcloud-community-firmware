@@ -190,7 +190,7 @@ void ph_capabilities(ph_device *d,ph_writer *w) {
     phw_begin(w,"schedule_triggers",true);phw_text(w,NULL,"weekly");phw_text(w,NULL,"once");phw_text(w,NULL,"power");phw_end(w);
     phw_u32(w,"power_schedule_capacity",PH_POWER_RULES_MAX);phw_u32(w,"schedule_capacity",PH_POWER_RULES_MAX+PH_TIME_RULES_MAX);
     phw_bool(w, "local_auth", true); phw_bool(w, "power_metering_supported", true);
-    phw_bool(w, "last_power_sample", true);
+    phw_bool(w, "power_sample", true);
     phw_text(w,"metering_chip","HLW8032");
     phw_bool(w,"ota_upload",false); phw_bool(w,"config_backup",false); phw_bool(w,"config_recovery",false);
     phw_u32(w,"mqtt_password_max",127);phw_u32(w,"name_max_bytes",sizeof(d->settings.name)-1);
@@ -486,15 +486,8 @@ static const char *execute(ph_device *d, const char *action, const ph_value *p, 
                 phw_number(w, "power_watts", meter->value[2]);
             } else {
                 phw_null(w, "power_watts");
-                uint32_t age = now - meter->field_at[2];
-                if ((meter->fields & PH_METER_POWER_FIELD) && age < PH_METER_POWER_HOLD_MS &&
-                    (uint32_t)(now - meter->frame_at) < PH_METER_FRESH_MS) {
-                    phw_begin(w, "last_power_sample", false);
-                    phw_number(w, "watts", meter->value[2]);
-                    phw_u32(w, "age_ms", age);
-                    phw_end(w);
-                }
             }
+            ph_meter_display_write(meter, w, now);
             phw_number(w,"energy_kwh",meter->energy_kwh);
             ph_meter_write(meter,w,now,d->settings.calibrated);
         }

@@ -14,6 +14,7 @@
 #include "../common/diagnostics_ids.h"
 #include "../common/firmware_variant_defs.h"
 #include "../common/service_mp.h"
+#include "../common/power_sample_mp.h"
 extern char str_mac[16];
 static void reboot_worker(mico_thread_arg_t arg){(void)arg;mico_rtos_thread_msleep(1500);MicoSystemReboot();mico_rtos_delete_thread(NULL);}
 
@@ -49,7 +50,7 @@ void service_product_capabilities_mp(ph_writer *out,const char *const *extra,boo
     phw_int(out,"outlet_count",SOCKET_NUM);phw_int(out,"power_schedule_capacity",PH_POWER_RULES_MAX);
     phw_begin(out,"schedule_triggers",true);phw_text(out,NULL,"weekly");phw_text(out,NULL,"once");phw_text(out,NULL,"power");phw_end(out);
     phw_text(out,"device_language","zh-CN,en");phw_int(out,"name_max_bytes",maxNameLen-1);phw_int(out,"config_backup",1);phw_int(out,"diagnostics_schema",PH_DIAGNOSTICS_SCHEMA);phw_bool(out,"business_status",true);
-    phw_bool(out,"config_recovery",device_config_recovery());phw_bool(out,"dual_mqtt",true);phw_end(out);
+    phw_bool(out,"config_recovery",device_config_recovery());phw_bool(out,"dual_mqtt",true);phw_bool(out,"power_sample",true);phw_end(out);
 }
 #include "service_mp.inc"
 #include "../common/automation.c"

@@ -59,11 +59,26 @@ for(const id of ['ledEnabled','ledEnabledDevice'])$(id).onchange=e=>run(null,()=
 const powerHistory=[];
 let meterStatusKey='s30.no_sample';
 let lastPowerSeconds;
+let powerExpiry;
+function renderPower(data){
+ clearTimeout(powerExpiry);
+ const reported=Object.hasOwn(data,"power_sample");
+ const sample=data.power_sample||{};
+ const remaining=reported?2*sample.report_interval_ms-sample.age_ms:15000;
+ const watts=reported?sample.watts:data.power_watts;
+ const valid=Number.isFinite(watts)&&watts>=0&&remaining>0&&(!reported||
+  Number.isInteger(sample.age_ms)&&sample.age_ms>=0&&Number.isInteger(sample.report_interval_ms)&&sample.report_interval_ms<=3600000);
+ $('watts').firstChild.textContent=valid?watts.toFixed(1):'—';
+ if(valid)powerExpiry=setTimeout(()=>{
+  $('watts').firstChild.textContent='—';
+  if(meterStatusKey==='s30.last_power'){meterStatusKey='s30.no_sample';renderMeterStatus();}
+ },remaining);
+ return valid?watts:null;
+}
 function renderMeterStatus(){
  $('meterStatus').textContent=t(meterStatusKey,{seconds:lastPowerSeconds});
 }
 function clearMeter(){
- $('watts').firstChild.textContent='—';
  for(const id of ['voltage','current','energy'])$(id).textContent='—';
  meterStatusKey='s30.no_sample';renderMeterStatus();$('meterLive').classList.remove('ok');
 }
@@ -76,9 +91,9 @@ async function pollPower(){
    $(key).textContent=typeof v==='number'&&Number.isFinite(v)&&v>=0&&(fields===undefined||!!(fields&bit))?v.toFixed(digits)+' '+unit:'—';
   }
   const valid=Number.isFinite(p.power_watts);
-  const sample=p.last_power_sample;
-  const held=!valid&&Number.isFinite(sample?.watts)&&Number.isFinite(sample.age_ms);
-  $('watts').firstChild.textContent=valid?p.power_watts.toFixed(1):held?sample.watts.toFixed(1):'—';
+  const sample=p.power_sample;
+  const watts=renderPower(p);
+  const held=!valid&&watts!==null;
   if(held){
    lastPowerSeconds=Math.floor(sample.age_ms/1000);
    meterStatusKey='s30.last_power';
@@ -88,7 +103,7 @@ async function pollPower(){
   renderMeterStatus();
   document.querySelector('#meterLive').classList.toggle('ok',!!p.metering?.valid);
   $('energy').textContent=(p.energy_kwh<1?(p.energy_kwh*1000).toFixed(1)+' Wh':p.energy_kwh.toFixed(3)+' kWh');
-  if(!valid)return;
+  if(!valid||watts===null)return;
   powerHistory.push(p.power_watts);if(powerHistory.length>60)powerHistory.shift();
   const values=powerHistory;
   const max=Math.max(...values,1),min=Math.min(...values),top=max*1.25;

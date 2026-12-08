@@ -27,11 +27,13 @@ class SensorProducers(unittest.TestCase):
                     body=body[:a]+'static bool fan_sensor_ready(void){return false;}\n'+body[b:]
                 self.compile_run(r'''
 #include "common/sensor_mp.h"
+#include "common/power_sample_mp.h"
 #include "common/mqtt_account.h"
 #include <assert.h>
 #include <string.h>
 #define MQTT_SUCCESS 0
 #define kNoErr 0
+#define TC1_POWER_REPORT_INTERVAL_MS 5000u
 static mqtt_account_t account;
 static uint32_t now=1;
 static int calls,fail;
@@ -42,6 +44,7 @@ static uint32_t mico_rtos_get_time(void){return now;}
 static int MicoRandomNumberRead(uint8_t *out,size_t n){assert(n==4);uint32_t value=23;memcpy(out,&value,4);return 0;}
 typedef struct{float watts;bool valid;uint32_t age_ms;} tc1_power_sample_t;
 static void __attribute__((unused)) PowerSampleRead(tc1_power_sample_t *s){s->watts=51.25f;s->valid=true;s->age_ms=20000;}
+static void __attribute__((unused)) PowerDisplaySampleRead(tc1_power_sample_t *s){s->watts=0;s->valid=true;s->age_ms=1000;}
 static int send_bytes(const char *topic,const void *bytes,size_t n,bool retained){
  assert(n<sizeof(last_body));strcpy(last_topic,topic);memcpy(last_body,bytes,n);last_length=n;last_retained=retained;calls++;return fail?-1:0;
 }
@@ -58,6 +61,13 @@ int main(void){{
  assert(phv_parse(PH_WIRE_MSGPACK,last_body,last_length,&root));assert(phv_get(&root,"sensors",&field));
  assert(phv_get(&field,"{'power' if model=='tc1' else 'fan_speed_percent'}",&value));
  field=value;assert(phv_get(&field,"value",&value)&&value.kind==PHV_NULL);
+ if(!strcmp("{model}","tc1")){{
+  uint32_t age,interval;double watts;
+  assert(phv_get(&root,"power_sample",&field));
+  assert(ph_sensor_u32(&field,"age_ms",&age,false)&&age==1000);
+  assert(ph_sensor_u32(&field,"report_interval_ms",&interval,true)&&interval==5000);
+  assert(phv_get(&field,"watts",&value)&&phv_number(&value,&watts)&&watts==0);
+ }}
  int64_t seq;assert(phv_get(&root,"sequence",&value)&&phv_int(&value,&seq)&&seq==1);
  {prefix}_sensor_turn=false;now+=100;assert({call}==0);assert(calls==3);
  return 0;

@@ -11,6 +11,7 @@
 #include "common/mqtt_account.h"
 #include "common/mqtt/publication.h"
 #include "tests/sensor_mp_fixture.h"
+#include "common/power_sample_mp.h"
 
 #define MQTT_SUCCESS 0
 #define PH_MQTT_MORE 2
@@ -33,6 +34,8 @@ static unsigned ha_refresh_pending,discovery_index=12,state_index=10,publication
 static ph_mqtt_publication native_publication;
 static void (*power_irq)(void *);
 static uint64_t mico_nanosecond_clock_value(void) { return clock_ns; }
+static void mico_rtos_suspend_all_thread(void) {}
+static void mico_rtos_resume_all_thread(void) {}
 static uint32_t mico_rtos_get_time(void) { return now_ms; }
 static int MicoGpioInitialize(unsigned pin,unsigned mode) { assert(pin==POWER && mode==INPUT_PULL_UP);return 0; }
 static int MicoGpioEnableIRQ(unsigned pin,unsigned mode,void (*handler)(void *),void *arg) {
@@ -127,6 +130,9 @@ static void concurrent(void) {
 static void local_rules_reader(void) {
     uint32_t mw=99;now_ms=1000;power_session_pulses=0;PowerInit();
     assert(!PowerLocalSampleRead(&mw));
+    tc1_power_sample_t display;
+    PowerDisplaySampleRead(&display);
+    assert(!display.valid);
     for(unsigned i=1;i<=5;i++){
         now_ms=1000+i*1000;power_session_pulses+=10;
         assert(PowerLocalSampleRead(&mw)==(i==5));
@@ -136,6 +142,11 @@ static void local_rules_reader(void) {
     assert(PowerLocalSampleRead(&mw)&&mw==17100);
     for(unsigned i=0;i<5;i++){now_ms+=1000;assert(PowerLocalSampleRead(&mw));}
     assert(!mw); // A genuine observed zero load is valid.
+    PowerDisplaySampleRead(&display);
+    assert(display.valid&&display.watts==0&&display.age_ms==0);
+    now_ms+=9999;PowerDisplaySampleRead(&display);assert(display.valid&&display.age_ms==9999);
+    ++now_ms;PowerDisplaySampleRead(&display);assert(!display.valid);
+    now_ms-=10000;
     now_ms+=3000;assert(!PowerLocalSampleRead(&mw));
     for(unsigned i=1;i<=5;i++){now_ms+=1000;assert(PowerLocalSampleRead(&mw)==(i==5));}
     assert(!mw);
