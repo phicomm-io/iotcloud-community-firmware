@@ -15847,6 +15847,361 @@
         "reviewed_utc": "2026-11-17",
         "reviewed_content_sha256": "7f84b1b48f3910f6462edcc8f8ca962d9ec9a16a675244b5d55558ee36d35bc8"
       }
+    },
+    {
+      "change_id": "rc9-power-sample-lifetime",
+      "version": "1.0.0-rc.9",
+      "type": "bugfix",
+      "component": "bundled_web",
+      "scope": {
+        "models": [
+          "tc1",
+          "s30"
+        ],
+        "variants": [
+          "full",
+          "no-frontend-resources"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "TC1 和 S30M-V1B 功率显示",
+        "en": "TC1 and S30M-V1B power displays"
+      },
+      "description": {
+        "zh-CN": "短暂没有新功率样本时保留最近读数。样本满两个上报周期后显示暂缺，TC1 为 10 秒，S30M-V1B 为 30 秒。",
+        "en": "Keep the last power reading during brief gaps between samples. The reading expires after two reporting intervals, 10 seconds on TC1 and 30 seconds on S30M-V1B."
+      },
+      "ota_summary": {
+        "zh-CN": "短暂没有新功率样本时保留最近读数。样本满两个上报周期后显示暂缺，TC1 为 10 秒，S30M-V1B 为 30 秒。",
+        "en": "Keep the last power reading during brief gaps between samples. The reading expires after two reporting intervals, 10 seconds on TC1 and 30 seconds on S30M-V1B."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.0.0-rc.9:b002"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "473048c7b9c82a0520b34667531838375efd4a41"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "/root",
+        "reason": "Author reviewed both languages.",
+        "reviewed_utc": "2026-12-08",
+        "reviewed_content_sha256": "5265525651dc7fcecb713353d8cf4999a62c301d2808cde46ae46a9d4bfee941"
+      }
+    },
+    {
+      "change_id": "rc9-tc1-network-headroom",
+      "version": "1.0.0-rc.9",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "tc1"
+        ],
+        "variants": [
+          "full",
+          "no-frontend-resources"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "TC1 内存余量",
+        "en": "TC1 memory headroom"
+      },
+      "description": {
+        "zh-CN": "为网络和实时操作系统保留 8 KiB 内存。",
+        "en": "Reserve 8 KiB for networking and the real-time operating system."
+      },
+      "ota_summary": {
+        "zh-CN": "为网络和实时操作系统保留 8 KiB 内存。",
+        "en": "Reserve 8 KiB for networking and the real-time operating system."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.0.0-rc.9:b003"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "70a7c531d480d890b2617b490528b219ef2a26dd"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "/root",
+        "reason": "Author reviewed both languages.",
+        "reviewed_utc": "2026-12-08",
+        "reviewed_content_sha256": "e88dc457e0ae0c47fd8beabc309274afa4979994813f04a9975e62fc17a0a884"
+      }
+    },
+    {
+      "change_id": "rc9-mqtt-memory",
+      "version": "1.0.0-rc.9",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "tc1",
+          "m1",
+          "a1",
+          "daikin",
+          "bry88bba15g",
+          "s30"
+        ],
+        "variants": [
+          "full",
+          "no-frontend-resources",
+          "fresh-air",
+          "fresh-air-no-frontend-resources",
+          "hub"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "MQTT 与局域网发现内存占用",
+        "en": "MQTT and LAN discovery memory use"
+      },
+      "description": {
+        "zh-CN": "复用 MQTT 消息缓冲区并在网络就绪后申请局域网发现所需内存，降低连接过程中的内存占用。",
+        "en": "Share MQTT message buffers and allocate LAN discovery memory after the network is ready to reduce memory pressure when connecting."
+      },
+      "ota_summary": {
+        "zh-CN": "复用 MQTT 消息缓冲区并在网络就绪后申请局域网发现所需内存，降低连接过程中的内存占用。",
+        "en": "Share MQTT message buffers and allocate LAN discovery memory after the network is ready to reduce memory pressure when connecting."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.0.0-rc.9:b004"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "3f59b3b74c867a85bbaa612d44aeb1e0726bc83a",
+          "19f6a26d096552900dfee9d3764238227497364e",
+          "03250b7d0c9a19d268986d24006d3b9909edc5d9"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "/root",
+        "reason": "Author reviewed both languages.",
+        "reviewed_utc": "2026-12-08",
+        "reviewed_content_sha256": "20c43a2b88aa72f0570d316fc82c4be924bb2820068e3159b799c48ee3f08425"
+      }
+    },
+    {
+      "change_id": "rc9-a1-ha-linkage-commands",
+      "version": "1.0.0-rc.9",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "a1"
+        ],
+        "variants": [
+          "full",
+          "no-frontend-resources",
+          "fresh-air",
+          "fresh-air-no-frontend-resources"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "A1 与 Home Assistant 控制",
+        "en": "A1 control from Home Assistant"
+      },
+      "description": {
+        "zh-CN": "修复使用联动主题时无法接收 Home Assistant 控制命令的问题。",
+        "en": "Fix Home Assistant command delivery when linkage topics are used."
+      },
+      "ota_summary": {
+        "zh-CN": "修复使用联动主题时无法接收 Home Assistant 控制命令的问题。",
+        "en": "Fix Home Assistant command delivery when linkage topics are used."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.0.0-rc.9:b005"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "1979286f7055f3c147b384844827501e39038878"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "/root",
+        "reason": "Author reviewed both languages.",
+        "reviewed_utc": "2026-12-08",
+        "reviewed_content_sha256": "b35a4f7041030f40629b8cdee082475aa4ece8df445b05fca2a9d9ec793e8913"
+      }
+    },
+    {
+      "change_id": "rc9-g3-migration-certificate",
+      "version": "1.0.0-rc.9",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "bry88bba15g"
+        ],
+        "variants": [
+          "full"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金 G3 无线迁移",
+        "en": "Daikin G3 wireless migration"
+      },
+      "description": {
+        "zh-CN": "修复迁移工具生成的临时 MQTT CA 证书，明确适用的原厂 ESP32 固件条件并更新迁移步骤。",
+        "en": "Fix the temporary MQTT CA certificate generated by the migration tool and clarify the stock ESP32 firmware requirements and migration steps."
+      },
+      "ota_summary": {
+        "zh-CN": "修复迁移工具生成的临时 MQTT CA 证书，明确适用的原厂 ESP32 固件条件并更新迁移步骤。",
+        "en": "Fix the temporary MQTT CA certificate generated by the migration tool and clarify the stock ESP32 firmware requirements and migration steps."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.0.0-rc.9:b006"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "4543b8853f49fbce71beef4649bb4212777cca2c",
+          "96f5850d28d7ec6f5909ec590a36191918c50a5d"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "/root",
+        "reason": "Author reviewed both languages.",
+        "reviewed_utc": "2026-12-08",
+        "reviewed_content_sha256": "6a83bafb005db461610a49ce9daa136a1a6c219e3e3d90148054f25e2ccb3134"
+      }
+    },
+    {
+      "change_id": "rc9-g3-wifi-recovery",
+      "version": "1.0.0-rc.9",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "bry88bba15g"
+        ],
+        "variants": [
+          "full"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金 G3 联网与配网",
+        "en": "Daikin G3 Wi-Fi and provisioning"
+      },
+      "description": {
+        "zh-CN": "改善已配网设备的 Wi-Fi 恢复，恢复对经验证的旧配网数据与无已保存 NVS 时原厂 MCU 网关握手的支持。",
+        "en": "Improve Wi-Fi recovery, restore previously verified provisioning, and preserve the stock MCU gateway handshake when saved NVS settings are missing."
+      },
+      "ota_summary": {
+        "zh-CN": "改善已配网设备的 Wi-Fi 恢复，恢复对经验证的旧配网数据与无已保存 NVS 时原厂 MCU 网关握手的支持。",
+        "en": "Improve Wi-Fi recovery, restore previously verified provisioning, and preserve the stock MCU gateway handshake when saved NVS settings are missing."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.0.0-rc.9:b007"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "2ee28c595c5ce5ba55f4313f726008777b558164",
+          "e6931db7056cc421d88b51fb8c0eb71d4aae03ac"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "/root",
+        "reason": "Author reviewed both languages.",
+        "reviewed_utc": "2026-12-08",
+        "reviewed_content_sha256": "7864af1d1aa37a0971e703d690668f4dc549f80f993ba4d030d43cc119ceae81"
+      }
     }
   ],
   "merges": []

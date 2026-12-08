@@ -5101,6 +5101,88 @@
       ],
       "block_sha256": "38a3e17a0b116d7f7bef9d146eb9f9e9ce0acb0c48e95825b8bdffd5714b487c",
       "release_sha256": "b6ec9a9362d8280dd36d3ebf60ee83d7254d5433b1b1b91373d3879332f160b2"
+    },
+    "v1.0.0-rc.9:b001": {
+      "block_sha256": "d65c2753b22e81d5073432250f0eb99075d79fe958a0c048e590fc808cf5b263",
+      "release_sha256": "27358e8b32782180146dd2c9d6a6fb132031c8892e00cd1063ccb7e308cec4a2",
+      "basis": [
+        "v1.0.0-rc.9:b001"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Release channel and upgrade instructions."
+    },
+    "v1.0.0-rc.9:b002": {
+      "block_sha256": "a1e365fe1176f315eebebe0fb83d09a7c82ceb925ac1b8854ae41d8dc2f61b1a",
+      "release_sha256": "27358e8b32782180146dd2c9d6a6fb132031c8892e00cd1063ccb7e308cec4a2",
+      "basis": [
+        "v1.0.0-rc.9:b002"
+      ],
+      "change_refs": [
+        "rc9-power-sample-lifetime@1.0.0-rc.9"
+      ],
+      "status": "approved",
+      "reason": "Author reviewed the bilingual release description against the source changes."
+    },
+    "v1.0.0-rc.9:b003": {
+      "block_sha256": "5aed4fa2fb5b53aff1e9f77e28f96f04b8b263ab94b59b0c0beab0cc3977e08a",
+      "release_sha256": "27358e8b32782180146dd2c9d6a6fb132031c8892e00cd1063ccb7e308cec4a2",
+      "basis": [
+        "v1.0.0-rc.9:b003"
+      ],
+      "change_refs": [
+        "rc9-tc1-network-headroom@1.0.0-rc.9"
+      ],
+      "status": "approved",
+      "reason": "Author reviewed the bilingual release description against the source changes."
+    },
+    "v1.0.0-rc.9:b004": {
+      "block_sha256": "a1bf436ec78baedf0df514facbf25db4501400f26b3ccb10d576aed63e7efa3a",
+      "release_sha256": "27358e8b32782180146dd2c9d6a6fb132031c8892e00cd1063ccb7e308cec4a2",
+      "basis": [
+        "v1.0.0-rc.9:b004"
+      ],
+      "change_refs": [
+        "rc9-mqtt-memory@1.0.0-rc.9"
+      ],
+      "status": "approved",
+      "reason": "Author reviewed the bilingual release description against the source changes."
+    },
+    "v1.0.0-rc.9:b005": {
+      "block_sha256": "d42a206f864e1ed63cebc9ad7a8f26757e8cc216c89fbb13324bb3a60ee89c69",
+      "release_sha256": "27358e8b32782180146dd2c9d6a6fb132031c8892e00cd1063ccb7e308cec4a2",
+      "basis": [
+        "v1.0.0-rc.9:b005"
+      ],
+      "change_refs": [
+        "rc9-a1-ha-linkage-commands@1.0.0-rc.9"
+      ],
+      "status": "approved",
+      "reason": "Author reviewed the bilingual release description against the source changes."
+    },
+    "v1.0.0-rc.9:b006": {
+      "block_sha256": "9b3172185b98bac51c3fc6c3de7d41c357d95f457388b2ed6a78ff2951b5b294",
+      "release_sha256": "27358e8b32782180146dd2c9d6a6fb132031c8892e00cd1063ccb7e308cec4a2",
+      "basis": [
+        "v1.0.0-rc.9:b006"
+      ],
+      "change_refs": [
+        "rc9-g3-migration-certificate@1.0.0-rc.9"
+      ],
+      "status": "approved",
+      "reason": "Author reviewed the bilingual release description against the source changes."
+    },
+    "v1.0.0-rc.9:b007": {
+      "block_sha256": "394017b3f906c6d6f69b529bec9b74f1c47e18a0f2c4f8a26445879b57a50bed",
+      "release_sha256": "27358e8b32782180146dd2c9d6a6fb132031c8892e00cd1063ccb7e308cec4a2",
+      "basis": [
+        "v1.0.0-rc.9:b007"
+      ],
+      "change_refs": [
+        "rc9-g3-wifi-recovery@1.0.0-rc.9"
+      ],
+      "status": "approved",
+      "reason": "Author reviewed the bilingual release description against the source changes."
     }
   }
 }
