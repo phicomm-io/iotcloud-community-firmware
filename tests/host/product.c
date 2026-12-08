@@ -97,6 +97,7 @@ bool RelayOut(void){for(unsigned i=0;i<6;++i)if(config.socket_status[i])return t
 void UserSoftReboot(void){}
 float PowerPulseCountToKwh(uint32_t count){return count/100.0;}
 void PowerSampleRead(tc1_power_sample_t *out){memset(out,0,sizeof(*out));}
+void PowerDisplaySampleRead(tc1_power_sample_t *out){PowerSampleRead(out);}
 void PowerSampleInvalidate(void){}
 #define WORKER MqttClientThread
 #endif
