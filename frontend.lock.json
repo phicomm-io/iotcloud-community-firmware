@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "repository": "phicomm-io/iotcloud-community-frontend",
-  "commit": "89b19c67e7104e596ef7c78a409a2dea3cd31a22",
-  "release": "frontend-89b19c67e7104e596ef7c78a409a2dea3cd31a22",
+  "commit": "a582ed4d0fa055cdb809311dec4a2ec20daccbac",
+  "release": "frontend-a582ed4d0fa055cdb809311dec4a2ec20daccbac",
   "asset": "frontend.tar.gz",
-  "sha256": "cdb37a651932448deaca4aaa0941f492189f8ae7e48276b414dccc1ec3bb1786"
+  "sha256": "e4aebcb6ded59a838da39608c53e067793a79418bd840fbfe3e8c1849dce7f7a"
 }
