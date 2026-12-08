@@ -15881,12 +15881,12 @@
         "en": "TC1 and S30M-V1B power displays"
       },
       "description": {
-        "zh-CN": "短暂没有新功率样本时保留最近读数。样本满两个上报周期后显示暂缺，TC1 为 10 秒，S30M-V1B 为 30 秒。",
-        "en": "Keep the last power reading during brief gaps between samples. The reading expires after two reporting intervals, 10 seconds on TC1 and 30 seconds on S30M-V1B."
+        "zh-CN": "设备随功率样本上报采样时间差和上报周期。首页在短暂无新样本时保留最近读数，到两个周期后才显示「—」。TC1 为 10 秒，S30M-V1B 为 30 秒。",
+        "en": "Devices report the sample age and reporting interval with each power reading. The home page keeps the last reading between reports and shows a dash after two reporting intervals, 10 seconds on TC1 and 30 seconds on S30M-V1B."
       },
       "ota_summary": {
-        "zh-CN": "短暂没有新功率样本时保留最近读数。样本满两个上报周期后显示暂缺，TC1 为 10 秒，S30M-V1B 为 30 秒。",
-        "en": "Keep the last power reading during brief gaps between samples. The reading expires after two reporting intervals, 10 seconds on TC1 and 30 seconds on S30M-V1B."
+        "zh-CN": "设备随功率样本上报采样时间差和上报周期。首页在短暂无新样本时保留最近读数，到两个周期后才显示「—」。TC1 为 10 秒，S30M-V1B 为 30 秒。",
+        "en": "Devices report the sample age and reporting interval with each power reading. The home page keeps the last reading between reports and shows a dash after two reporting intervals, 10 seconds on TC1 and 30 seconds on S30M-V1B."
       },
       "summary_complete": true,
       "critical": false,
@@ -15903,7 +15903,7 @@
         "reviewer": "/root",
         "reason": "Author reviewed both languages.",
         "reviewed_utc": "2026-12-08",
-        "reviewed_content_sha256": "5265525651dc7fcecb713353d8cf4999a62c301d2808cde46ae46a9d4bfee941"
+        "reviewed_content_sha256": "49288166280485ed6284fa918f57155c2c377eee9fbee0242e41942f2e65c33e"
       }
     },
     {
@@ -15934,16 +15934,16 @@
         "state": "active"
       },
       "title": {
-        "zh-CN": "TC1 内存余量",
-        "en": "TC1 memory headroom"
+        "zh-CN": "TC1 网络内存余量",
+        "en": "TC1 network memory headroom"
       },
       "description": {
-        "zh-CN": "为网络和实时操作系统保留 8 KiB 内存。",
-        "en": "Reserve 8 KiB for networking and the real-time operating system."
+        "zh-CN": "为网络和实时操作系统预留 8 KiB 内存。",
+        "en": "Reserve 8 KiB of memory for networking and the real-time operating system."
       },
       "ota_summary": {
-        "zh-CN": "为网络和实时操作系统保留 8 KiB 内存。",
-        "en": "Reserve 8 KiB for networking and the real-time operating system."
+        "zh-CN": "为网络和实时操作系统预留 8 KiB 内存。",
+        "en": "Reserve 8 KiB of memory for networking and the real-time operating system."
       },
       "summary_complete": true,
       "critical": false,
@@ -15960,7 +15960,7 @@
         "reviewer": "/root",
         "reason": "Author reviewed both languages.",
         "reviewed_utc": "2026-12-08",
-        "reviewed_content_sha256": "e88dc457e0ae0c47fd8beabc309274afa4979994813f04a9975e62fc17a0a884"
+        "reviewed_content_sha256": "4a2b073e0f84c9977236ef6f374ecdfca126317b8d753850b74fe0d69d1188fd"
       }
     },
     {
@@ -15999,16 +15999,16 @@
         "state": "active"
       },
       "title": {
-        "zh-CN": "MQTT 与局域网发现内存占用",
-        "en": "MQTT and LAN discovery memory use"
+        "zh-CN": "HTTP、MQTT 与局域网发现内存占用",
+        "en": "HTTP, MQTT, and LAN discovery memory use"
       },
       "description": {
-        "zh-CN": "复用 MQTT 消息缓冲区并在网络就绪后申请局域网发现所需内存，降低连接过程中的内存占用。",
-        "en": "Share MQTT message buffers and allocate LAN discovery memory after the network is ready to reduce memory pressure when connecting."
+        "zh-CN": "按实际大小分配设备能力数据的缓存，减少 HTTP 和 MQTT 状态回复的复制。MQTT 发送可复用消息缓冲区，局域网发现等到网络就绪后再分配缓冲区。",
+        "en": "Size device capability caches to the encoded data and reduce copies when serving HTTP and MQTT status replies. Reuse MQTT send buffers and defer LAN discovery buffer allocation until the network is ready."
       },
       "ota_summary": {
-        "zh-CN": "复用 MQTT 消息缓冲区并在网络就绪后申请局域网发现所需内存，降低连接过程中的内存占用。",
-        "en": "Share MQTT message buffers and allocate LAN discovery memory after the network is ready to reduce memory pressure when connecting."
+        "zh-CN": "按实际大小分配设备能力数据的缓存，减少 HTTP 和 MQTT 状态回复的复制。MQTT 发送可复用消息缓冲区，局域网发现等到网络就绪后再分配缓冲区。",
+        "en": "Size device capability caches to the encoded data and reduce copies when serving HTTP and MQTT status replies. Reuse MQTT send buffers and defer LAN discovery buffer allocation until the network is ready."
       },
       "summary_complete": true,
       "critical": false,
@@ -16027,7 +16027,7 @@
         "reviewer": "/root",
         "reason": "Author reviewed both languages.",
         "reviewed_utc": "2026-12-08",
-        "reviewed_content_sha256": "20c43a2b88aa72f0570d316fc82c4be924bb2820068e3159b799c48ee3f08425"
+        "reviewed_content_sha256": "1f5c3e9cff7411757c4c7dad2f8c7024f9b43a92d18e9de686bb7f4a1c352cce"
       }
     },
     {
@@ -16064,12 +16064,12 @@
         "en": "A1 control from Home Assistant"
       },
       "description": {
-        "zh-CN": "修复使用联动主题时无法接收 Home Assistant 控制命令的问题。",
-        "en": "Fix Home Assistant command delivery when linkage topics are used."
+        "zh-CN": "修复 A1 使用联动主题时收不到 Home Assistant 控制命令的问题。",
+        "en": "Restore Home Assistant command delivery to A1 when linkage topics are in use."
       },
       "ota_summary": {
-        "zh-CN": "修复使用联动主题时无法接收 Home Assistant 控制命令的问题。",
-        "en": "Fix Home Assistant command delivery when linkage topics are used."
+        "zh-CN": "修复 A1 使用联动主题时收不到 Home Assistant 控制命令的问题。",
+        "en": "Restore Home Assistant command delivery to A1 when linkage topics are in use."
       },
       "summary_complete": true,
       "critical": false,
@@ -16086,7 +16086,7 @@
         "reviewer": "/root",
         "reason": "Author reviewed both languages.",
         "reviewed_utc": "2026-12-08",
-        "reviewed_content_sha256": "b35a4f7041030f40629b8cdee082475aa4ece8df445b05fca2a9d9ec793e8913"
+        "reviewed_content_sha256": "60df4d27f287a95dd9f044c20cba7c7abc824242d096f8840e3a57578a9b058a"
       }
     },
     {
@@ -16116,16 +16116,16 @@
         "state": "active"
       },
       "title": {
-        "zh-CN": "大金 G3 无线迁移",
+        "zh-CN": "大金 G3 免拆迁移",
         "en": "Daikin G3 wireless migration"
       },
       "description": {
-        "zh-CN": "修复迁移工具生成的临时 MQTT CA 证书，明确适用的原厂 ESP32 固件条件并更新迁移步骤。",
-        "en": "Fix the temporary MQTT CA certificate generated by the migration tool and clarify the stock ESP32 firmware requirements and migration steps."
+        "zh-CN": "修复迁移工具生成的临时 MQTT 根证书，避免设备因证书缺少 CA 标记而拒绝连接。免拆迁移要求原厂 ESP32 支持下载根证书，已验证 V01.02.00。旧版若不支持，使用串口安装 ESP32。",
+        "en": "Mark the temporary MQTT root certificate as a CA so the stock device accepts it. Wireless migration requires stock ESP32 firmware that can download a root certificate, as verified on V01.02.00. Use serial installation for older builds without that capability."
       },
       "ota_summary": {
-        "zh-CN": "修复迁移工具生成的临时 MQTT CA 证书，明确适用的原厂 ESP32 固件条件并更新迁移步骤。",
-        "en": "Fix the temporary MQTT CA certificate generated by the migration tool and clarify the stock ESP32 firmware requirements and migration steps."
+        "zh-CN": "修复迁移工具生成的临时 MQTT 根证书，避免设备因证书缺少 CA 标记而拒绝连接。免拆迁移要求原厂 ESP32 支持下载根证书，已验证 V01.02.00。旧版若不支持，使用串口安装 ESP32。",
+        "en": "Mark the temporary MQTT root certificate as a CA so the stock device accepts it. Wireless migration requires stock ESP32 firmware that can download a root certificate, as verified on V01.02.00. Use serial installation for older builds without that capability."
       },
       "summary_complete": true,
       "critical": false,
@@ -16143,7 +16143,7 @@
         "reviewer": "/root",
         "reason": "Author reviewed both languages.",
         "reviewed_utc": "2026-12-08",
-        "reviewed_content_sha256": "6a83bafb005db461610a49ce9daa136a1a6c219e3e3d90148054f25e2ccb3134"
+        "reviewed_content_sha256": "a314777b0a23441dcff7c0e955df484285769cfa77f1c54ebb49f5684412b059"
       }
     },
     {
@@ -16173,16 +16173,16 @@
         "state": "active"
       },
       "title": {
-        "zh-CN": "大金 G3 联网与配网",
-        "en": "Daikin G3 Wi-Fi and provisioning"
+        "zh-CN": "大金 G3 联网、配网和 MCU 握手",
+        "en": "Daikin G3 Wi-Fi, provisioning, and MCU handshake"
       },
       "description": {
-        "zh-CN": "改善已配网设备的 Wi-Fi 恢复，恢复对经验证的旧配网数据与无已保存 NVS 时原厂 MCU 网关握手的支持。",
-        "en": "Improve Wi-Fi recovery, restore previously verified provisioning, and preserve the stock MCU gateway handshake when saved NVS settings are missing."
+        "zh-CN": "改善已配网设备掉线后的重连。换网时先试连并取得 IP，再写入新配置。试连超时或保存失败会恢复原配置。 恢复对已验证原厂配网流程的支持。在未保存原厂网关标识时，仍向原厂 MCU 返回兼容的网关标识。",
+        "en": "Improve reconnection after a configured device drops off Wi-Fi. Test new credentials and obtain an IP address before saving them. A timeout or save failure restores the previous settings. Restore support for the verified stock provisioning flow. The ESP32 supplies a compatible gateway identity to the stock MCU when no original gateway identity is saved."
       },
       "ota_summary": {
-        "zh-CN": "改善已配网设备的 Wi-Fi 恢复，恢复对经验证的旧配网数据与无已保存 NVS 时原厂 MCU 网关握手的支持。",
-        "en": "Improve Wi-Fi recovery, restore previously verified provisioning, and preserve the stock MCU gateway handshake when saved NVS settings are missing."
+        "zh-CN": "改善已配网设备掉线后的重连。换网时先试连并取得 IP，再写入新配置。试连超时或保存失败会恢复原配置。 恢复对已验证原厂配网流程的支持。在未保存原厂网关标识时，仍向原厂 MCU 返回兼容的网关标识。",
+        "en": "Improve reconnection after a configured device drops off Wi-Fi. Test new credentials and obtain an IP address before saving them. A timeout or save failure restores the previous settings. Restore support for the verified stock provisioning flow. The ESP32 supplies a compatible gateway identity to the stock MCU when no original gateway identity is saved."
       },
       "summary_complete": true,
       "critical": false,
@@ -16200,7 +16200,7 @@
         "reviewer": "/root",
         "reason": "Author reviewed both languages.",
         "reviewed_utc": "2026-12-08",
-        "reviewed_content_sha256": "7864af1d1aa37a0971e703d690668f4dc549f80f993ba4d030d43cc119ceae81"
+        "reviewed_content_sha256": "052c17185fcddf8539f1f43b3c1a06d6d8e5dbcdcbcf63efd68bb8fba5b53899"
       }
     }
   ],
