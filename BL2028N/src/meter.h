@@ -2,6 +2,8 @@
 #pragma once
 #include "../protocol/typed_wire.h"
 #define PH_METER_FRESH_MS 5000u
+#define PH_METER_POWER_HOLD_MS 45000u
+#define PH_METER_POWER_FIELD (1u << 2)
 /* S30M-V1B stock 2M.1220 meter constants, not per-unit calibration.
  * See research/stock-meter-coefficients.md for binary evidence. */
 #define PH_METER_DEFAULT_VOLTAGE_COEFFICIENT 1.894288

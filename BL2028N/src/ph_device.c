@@ -190,6 +190,7 @@ void ph_capabilities(ph_device *d,ph_writer *w) {
     phw_begin(w,"schedule_triggers",true);phw_text(w,NULL,"weekly");phw_text(w,NULL,"once");phw_text(w,NULL,"power");phw_end(w);
     phw_u32(w,"power_schedule_capacity",PH_POWER_RULES_MAX);phw_u32(w,"schedule_capacity",PH_POWER_RULES_MAX+PH_TIME_RULES_MAX);
     phw_bool(w, "local_auth", true); phw_bool(w, "power_metering_supported", true);
+    phw_bool(w, "last_power_sample", true);
     phw_text(w,"metering_chip","HLW8032");
     phw_bool(w,"ota_upload",false); phw_bool(w,"config_backup",false); phw_bool(w,"config_recovery",false);
     phw_u32(w,"mqtt_password_max",127);phw_u32(w,"name_max_bytes",sizeof(d->settings.name)-1);
@@ -255,7 +256,9 @@ static __attribute__((noinline)) const char *outlet_set(ph_device *d,bool on){
         if(!d->ops.save(d->ops.user,&next))return "storage_error";
         d->settings=next;
     }
-    d->relay=on;++d->sequence;d->ops.relay(d->ops.user,on);return "accepted";
+    d->relay=on;
+    d->meter.fields &= ~PH_METER_POWER_FIELD;
+    ++d->sequence;d->ops.relay(d->ops.user,on);return "accepted";
 }
 static void power_rule_fields(ph_device *d,unsigned slot,ph_writer *w){
     const ph_power_rule *r=&d->settings.power_rules[slot];
@@ -476,9 +479,24 @@ static const char *execute(ph_device *d, const char *action, const ph_value *p, 
         else if (!strcmp(action, "info.get")) identity(d, w);
         else if (!strcmp(action, "config.get")) config(d, w);
         else {
+            uint32_t now = d->ops.now(d->ops.user);
+            const ph_meter *meter = &d->meter;
             phw_bool(w,"on",d->relay);phw_bool(w,"metering_supported",true);
-            if(ph_meter_fields(&d->meter,d->ops.now(d->ops.user))&4)phw_number(w,"power_watts",d->meter.value[2]);else phw_null(w,"power_watts");
-            phw_number(w,"energy_kwh",d->meter.energy_kwh);ph_meter_write(&d->meter,w,d->ops.now(d->ops.user),d->settings.calibrated);
+            if (ph_meter_fields(meter, now) & PH_METER_POWER_FIELD) {
+                phw_number(w, "power_watts", meter->value[2]);
+            } else {
+                phw_null(w, "power_watts");
+                uint32_t age = now - meter->field_at[2];
+                if ((meter->fields & PH_METER_POWER_FIELD) && age < PH_METER_POWER_HOLD_MS &&
+                    (uint32_t)(now - meter->frame_at) < PH_METER_FRESH_MS) {
+                    phw_begin(w, "last_power_sample", false);
+                    phw_number(w, "watts", meter->value[2]);
+                    phw_u32(w, "age_ms", age);
+                    phw_end(w);
+                }
+            }
+            phw_number(w,"energy_kwh",meter->energy_kwh);
+            ph_meter_write(meter,w,now,d->settings.calibrated);
         }
         return "ok";
     }
@@ -603,6 +621,7 @@ size_t ph_command_context(ph_device *d,const char *action,const ph_value *params
 bool ph_local_toggle(ph_device *d) {
     if (d->settings.child_lock || d->maintenance) return false;
     d->relay = !d->relay; d->local_at = d->ops.now(d->ops.user); d->local_hold = true;
+    d->meter.fields &= ~PH_METER_POWER_FIELD;
     for(unsigned i=0;i<PH_POWER_RULES_MAX;i++)ph_power_trigger_override(&d->power_triggers[i]);
     ++d->sequence; d->ops.relay(d->ops.user, d->relay); return true;
 }

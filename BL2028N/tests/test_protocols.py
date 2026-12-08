@@ -369,6 +369,60 @@ class Core(unittest.TestCase):
         self.mp('M '+(b'noise'+self.frame(pulse=2)).hex());diag=self.diagnostics();self.assertEqual(diag['metering.frames'],2);self.assertGreater(diag['metering.bad_frames'],0)
         self.mp('T 15000');m=self.query()['metering'];self.assertFalse(m['valid']);self.assertIsNone(m['active_power'])
         m=self.meter(flags=0);self.assertFalse(m['valid'])
+    def test_last_power_sample_is_display_only_and_expires(self):
+        def read(fmt=1):
+            return self.command('power.get',{},i=fmt,o=fmt)['data']
+
+        self.assertTrue(self.query('capabilities.get')['last_power_sample'])
+        self.assertNotIn('last_power_sample',read())
+        power=self.meter()['active_power']
+        self.assertEqual(read()['power_watts'],power)
+        self.assertNotIn('last_power_sample',read())
+        for at in range(11000,55000,1000):
+            self.mp(f'T {at}')
+            self.meter(flags=0x60)
+            if at==15000:
+                for fmt in (1,2):
+                    reply=read(fmt)
+                    self.assertIsNone(reply['power_watts'])
+                    self.assertIsNone(reply['metering']['active_power'])
+                    self.assertEqual(reply['last_power_sample'],{'watts':power,'age_ms':5000})
+                self.assertEqual(self.command('schedules.put',self.power_rule(seconds=0))['code'],'accepted')
+                self.assertFalse(self.mp('P')['relay'])
+        self.mp('T 54999')
+        self.assertEqual(read()['last_power_sample']['age_ms'],44999)
+        self.mp('T 55000')
+        self.assertNotIn('last_power_sample',read())
+        self.assertNotEqual(self.meter(measures=(1000,1000,2000))['active_power'],power)
+        self.assertAlmostEqual(read()['power_watts'],power/2)
+
+    def test_last_power_sample_is_cleared_after_stream_gap_fault_or_relay_change(self):
+        for event in ('gap','fault','invalid_register','remote_relay','local_relay'):
+            with self.subTest(event=event):
+                self.mp('R')
+                self.meter()
+                for at in (12000,15000):
+                    self.mp(f'T {at}')
+                    self.meter(flags=0x60)
+                self.assertIn('last_power_sample',self.command('power.get',{})['data'])
+                if event=='gap':
+                    self.mp('T 20000')
+                    self.assertNotIn('last_power_sample',self.command('power.get',{})['data'])
+                elif event=='fault':
+                    self.meter(state=0xaa)
+                elif event=='invalid_register':
+                    self.meter(measures=(1000,1000,0))
+                elif event=='remote_relay':
+                    self.assertEqual(self.command('outlet.set',{'on':True})['code'],'accepted')
+                else:
+                    self.assertTrue(self.mp('L')['relay'])
+                self.meter(flags=0x60)
+                reply=self.command('power.get',{})['data']
+                self.assertIsNone(reply['power_watts'])
+                self.assertNotIn('last_power_sample',reply)
+                self.meter(state=0xf2)
+                self.assertEqual(self.command('power.get',{})['data']['power_watts'],0)
+
     def test_meter_energy_rollover_and_faults(self):
         self.meter(pulse=131071);self.mp('T 10050');m=self.meter(pulse=0)
         self.assertAlmostEqual(m['energy_kwh'],122340*1.88835008906368/3.6e12)

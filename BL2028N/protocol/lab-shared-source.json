@@ -315,7 +315,7 @@
     "web/page.js": {
       "source": "frontend/S30/web/page.js",
       "upstream_sha256": "2ac47b0f85931cabbdfe4130e9b8a2edcba8937d0adeff8e6663231e6da86aed",
-      "sha256": "86d87e5ba456facfd7d170c3f22b461a2e536ae086ed561a3b757dda13c5b89a"
+      "sha256": "7a034232527cdece3346952068aafee05fdb80f16589d49c51d4226d05a679a1"
     },
     "protocol/udp/packet.h": {
       "source": "common/feature_wire.inc",

@@ -2,6 +2,7 @@
 (()=>{
 'use strict';
 const {t}=I18N;
+I18N.extend({'s30.last_power':['Last power reading · {seconds} s ago','上次功率读数 · {seconds} 秒前']});
 const {$,h,icon,toast,run,onSubmit,switchRow,summary,card,pageHead,seg}=UI;
 const pendingSockets=new Map();
 const names=()=>(UI.state&&UI.state.socket_names)||Array.from({length:1},(_,i)=>t('tc1.socket_n',{n:i+1}));
@@ -57,10 +58,14 @@ for(const id of ['ledEnabled','ledEnabledDevice'])$(id).onchange=e=>run(null,()=
 /* ---------- Home: power trend ---------- */
 const powerHistory=[];
 let meterStatusKey='s30.no_sample';
+let lastPowerSeconds;
+function renderMeterStatus(){
+ $('meterStatus').textContent=t(meterStatusKey,{seconds:lastPowerSeconds});
+}
 function clearMeter(){
  $('watts').firstChild.textContent='—';
  for(const id of ['voltage','current','energy'])$(id).textContent='—';
- meterStatusKey='s30.no_sample';$('meterStatus').textContent=t(meterStatusKey);$('meterLive').classList.remove('ok');
+ meterStatusKey='s30.no_sample';renderMeterStatus();$('meterLive').classList.remove('ok');
 }
 async function pollPower(){
  try{
@@ -70,10 +75,17 @@ async function pollPower(){
    const v=p.metering?.[key],fields=p.metering?.valid_fields;
    $(key).textContent=typeof v==='number'&&Number.isFinite(v)&&v>=0&&(fields===undefined||!!(fields&bit))?v.toFixed(digits)+' '+unit:'—';
   }
-  const valid=typeof p.power_watts==='number'&&Number.isFinite(p.power_watts);
-  $('watts').firstChild.textContent=valid?p.power_watts.toFixed(1):'—';
-  meterStatusKey=!p.metering?.valid?'s30.no_sample':p.metering.calibrated?'s30.calibrated':'s30.uncalibrated';
-  $('meterStatus').textContent=t(meterStatusKey);
+  const valid=Number.isFinite(p.power_watts);
+  const sample=p.last_power_sample;
+  const held=!valid&&Number.isFinite(sample?.watts)&&Number.isFinite(sample.age_ms);
+  $('watts').firstChild.textContent=valid?p.power_watts.toFixed(1):held?sample.watts.toFixed(1):'—';
+  if(held){
+   lastPowerSeconds=Math.floor(sample.age_ms/1000);
+   meterStatusKey='s30.last_power';
+  }else{
+   meterStatusKey=!p.metering?.valid?'s30.no_sample':p.metering.calibrated?'s30.calibrated':'s30.uncalibrated';
+  }
+  renderMeterStatus();
   document.querySelector('#meterLive').classList.toggle('ok',!!p.metering?.valid);
   $('energy').textContent=(p.energy_kwh<1?(p.energy_kwh*1000).toFixed(1)+' Wh':p.energy_kwh.toFixed(3)+' kWh');
   if(!valid)return;
@@ -126,7 +138,7 @@ I18N.onChange(()=>{
  nameInputs.forEach((x,i)=>{x.previousSibling.textContent=t('tc1.socket_n',{n:i+1});});
  tiles.forEach(x=>x.tile.nextSibling.setAttribute('aria-label',t('tc1.rename')));
  if(UI.state)renderSockets(UI.state);
- $('meterStatus').textContent=t(meterStatusKey);
+ renderMeterStatus();
 });
 pollPower();
 })();

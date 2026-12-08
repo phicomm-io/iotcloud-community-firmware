@@ -13,6 +13,10 @@ unsigned ph_meter_fields(const ph_meter *m, uint32_t t) {
 }
 static void frame(ph_meter *m, uint32_t t, const double c[3]) {
     const unsigned char *p=m->buffer; unsigned state=p[0], flags=p[20];
+    /* A resumed stream must supply a new power measurement before it can display one. */
+    if ((uint32_t)(t - m->frame_at) >= PH_METER_FRESH_MS ||
+        (uint32_t)(t - m->field_at[2]) >= PH_METER_POWER_HOLD_MS)
+        m->fields &= ~PH_METER_POWER_FIELD;
     ++m->frames;m->frame_at=t;
     if(state==0xaa || (state!=0x55 && (state&1))) {m->fields=0;m->pulse_ready=false;return;}
     for(unsigned i=0;i<3;++i) {
