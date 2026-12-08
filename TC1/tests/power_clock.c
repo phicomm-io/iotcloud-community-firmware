@@ -21,6 +21,8 @@ static bool inject_irq,inject_reader;
 static unsigned ns_reads,delivered;
 static tc1_power_sample_t nested;
 static void (*power_irq)(void *);
+static void mico_rtos_suspend_all_thread(void) {}
+static void mico_rtos_resume_all_thread(void) {}
 static uint32_t mico_rtos_get_time(void) {
     uint32_t captured=ticks;
     if(inject_irq) {

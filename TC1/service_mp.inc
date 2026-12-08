@@ -105,7 +105,11 @@ static __attribute__((noinline)) bool tc1_product_inner_mp(const char *action,co
     if(!strcmp(action,"power.get")){
         if(!keys(p,""))return true;
         phw_begin(out,NULL,false);phw_number(out,"power_watts",real_time_power/10.0);
-        phw_number(out,"energy_kwh",PowerPulseCountToKwh(p_count));phw_end(out);*code="ok";return true;
+        phw_number(out,"energy_kwh",PowerPulseCountToKwh(p_count));
+        tc1_power_sample_t sample;
+        PowerDisplaySampleRead(&sample);
+        ph_power_sample_write(out,sample.watts,sample.valid,sample.age_ms,TC1_POWER_REPORT_INTERVAL_MS);
+        phw_end(out);*code="ok";return true;
     }
     if(!strcmp(action,"time.get")){
         if(!keys(p,""))return true;

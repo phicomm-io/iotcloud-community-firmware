@@ -13,6 +13,10 @@ unsigned ph_meter_fields(const ph_meter *m, uint32_t t) {
 }
 static void frame(ph_meter *m, uint32_t t, const double c[3]) {
     const unsigned char *p=m->buffer; unsigned state=p[0], flags=p[20];
+    /* A resumed stream must supply a new power measurement before it can display one. */
+    if ((uint32_t)(t - m->frame_at) >= PH_METER_FRESH_MS ||
+        (uint32_t)(t - m->field_at[2]) >= PH_METER_POWER_HOLD_MS)
+        m->fields &= ~PH_METER_POWER_FIELD;
     ++m->frames;m->frame_at=t;
     if(state==0xaa || (state!=0x55 && (state&1))) {m->fields=0;m->pulse_ready=false;return;}
     for(unsigned i=0;i<3;++i) {
@@ -48,6 +52,21 @@ bool ph_meter_byte(ph_meter *m, unsigned char b, uint32_t t, const double c[3]) 
         frame(m,t,c);m->used=0;return true;
     }
     ++m->bad_frames;memmove(m->buffer,m->buffer+1,23);m->used=23;return false;
+}
+void ph_meter_display_write(const ph_meter *m, ph_writer *w, uint32_t now) {
+    uint32_t age = now - m->field_at[2];
+    bool valid = (m->fields & PH_METER_POWER_FIELD) && age < PH_METER_POWER_HOLD_MS &&
+                 (uint32_t)(now - m->frame_at) < PH_METER_FRESH_MS;
+    phw_begin(w, "power_sample", false);
+    if (valid) {
+        phw_number(w, "watts", m->value[2]);
+        phw_u32(w, "age_ms", age);
+    } else {
+        phw_null(w, "watts");
+        phw_null(w, "age_ms");
+    }
+    phw_u32(w, "report_interval_ms", PH_METER_POWER_INTERVAL_MS);
+    phw_end(w);
 }
 void ph_meter_write(const ph_meter *m, ph_writer *w, uint32_t t, bool calibrated) {
     unsigned fields=ph_meter_fields(m,t);

@@ -230,7 +230,8 @@ class Core(unittest.TestCase):
         for action in ('status.get','config.get','capabilities.get','info.get','power.get','diagnostics.get'):
             if action=='power.get':
                 status=self.query();meter=status['metering']
-                expected={'on':status['power'],'metering_supported':True,'power_watts':meter['active_power'],'energy_kwh':meter['energy_kwh'],'metering':meter}
+                expected={'on':status['power'],'metering_supported':True,'power_watts':meter['active_power'],'energy_kwh':meter['energy_kwh'],'metering':meter,
+                          'power_sample':{'watts':meter['active_power'],'age_ms':0,'report_interval_ms':15000}}
             else:expected=self.query(action)
             for i in (1,2):
                 for o in (1,2):
@@ -369,6 +370,63 @@ class Core(unittest.TestCase):
         self.mp('M '+(b'noise'+self.frame(pulse=2)).hex());diag=self.diagnostics();self.assertEqual(diag['metering.frames'],2);self.assertGreater(diag['metering.bad_frames'],0)
         self.mp('T 15000');m=self.query()['metering'];self.assertFalse(m['valid']);self.assertIsNone(m['active_power'])
         m=self.meter(flags=0);self.assertFalse(m['valid'])
+    def test_power_sample_is_display_only_and_expires(self):
+        def read(fmt=1):
+            return self.command('power.get',{},i=fmt,o=fmt)['data']
+
+        self.assertTrue(self.query('capabilities.get')['power_sample'])
+        self.assertIsNone(read()['power_sample']['watts'])
+        power=self.meter()['active_power']
+        self.assertEqual(read()['power_watts'],power)
+        self.assertEqual(read()['power_sample'],{'watts':power,'age_ms':0,'report_interval_ms':15000})
+        for at in range(11000,40000,1000):
+            self.mp(f'T {at}')
+            self.meter(flags=0x60)
+            if at==15000:
+                for fmt in (1,2):
+                    reply=read(fmt)
+                    self.assertIsNone(reply['power_watts'])
+                    self.assertIsNone(reply['metering']['active_power'])
+                    self.assertEqual(reply['power_sample'],{'watts':power,'age_ms':5000,'report_interval_ms':15000})
+                self.assertEqual(self.command('schedules.put',self.power_rule(seconds=0))['code'],'accepted')
+                self.assertFalse(self.mp('P')['relay'])
+        self.mp('T 39999')
+        self.assertEqual(read()['power_sample']['age_ms'],29999)
+        self.mp('T 40000')
+        self.assertEqual(read()['power_sample'],{'watts':None,'age_ms':None,'report_interval_ms':15000})
+        self.assertNotEqual(self.meter(measures=(1000,1000,2000))['active_power'],power)
+        self.assertAlmostEqual(read()['power_watts'],power/2)
+
+    def test_power_sample_is_cleared_after_stream_gap_fault_or_relay_change(self):
+        def read_power():
+            return self.command('power.get',{})['data']['power_sample']
+
+        for event in ('gap','fault','invalid_register','remote_relay','local_relay'):
+            with self.subTest(event=event):
+                self.mp('R')
+                self.meter()
+                for at in (12000,15000):
+                    self.mp(f'T {at}')
+                    self.meter(flags=0x60)
+                self.assertIsNotNone(read_power()['watts'])
+                if event=='gap':
+                    self.mp('T 20000')
+                    self.assertIsNone(read_power()['watts'])
+                elif event=='fault':
+                    self.meter(state=0xaa)
+                elif event=='invalid_register':
+                    self.meter(measures=(1000,1000,0))
+                elif event=='remote_relay':
+                    self.assertEqual(self.command('outlet.set',{'on':True})['code'],'accepted')
+                else:
+                    self.assertTrue(self.mp('L')['relay'])
+                self.meter(flags=0x60)
+                reply=self.command('power.get',{})['data']
+                self.assertIsNone(reply['power_watts'])
+                self.assertIsNone(reply['power_sample']['watts'])
+                self.meter(state=0xf2)
+                self.assertEqual(self.command('power.get',{})['data']['power_watts'],0)
+
     def test_meter_energy_rollover_and_faults(self):
         self.meter(pulse=131071);self.mp('T 10050');m=self.meter(pulse=0)
         self.assertAlmostEqual(m['energy_kwh'],122340*1.88835008906368/3.6e12)

@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "repository": "phicomm-io/iotcloud-community-protocols",
-  "commit": "93817b01e63a31a617d5b9c54be0a5c79b9e9f58",
-  "registry_sha256": "06369b4a1c3e23d60babec36fe31135c76f1e12070f1e986d21ca4ac59ff5114",
+  "commit": "bb3aa2963a30bde24d466ecf261995d3bd7da88a",
+  "registry_sha256": "5115c47998fd1a9979bd7a2be30f60091428df5fbc8edbf1db8ae3ed7ece4566",
   "contracts": [
     "device-http-v1",
     "tmcp-v2",

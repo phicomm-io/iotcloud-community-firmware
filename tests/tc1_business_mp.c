@@ -3,15 +3,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "TC1/user_power.h"
 #include "common/typed_wire.h"
+#include "common/power_sample_mp.h"
 #include "common/i18n.h"
 #include "common/mqtt/bemfa_config.c"
 #define maxNameLen 64
 #define SOCKET_NAME_LENGTH 64
 #define SOCKET_NUM 6
 #define ZTC1_NAME "TC1_A1-%s"
-#define POWER_COEFFICIENT_MIN_X100 100
-#define POWER_COEFFICIENT_MAX_X100 10000
 #define MICO_APPLICATION_PRIORITY 1
 #define kNoErr 0
 typedef int mico_thread_arg_t;
@@ -23,8 +23,8 @@ static bool reserved,deny_reserve,fail_storage,recovery,fail_backup_alloc,fail_o
 static bool relay_outputs[6],led_output;
 static unsigned writes,relay_writes,refreshes,reboots,reserve_attempts,backup_allocations,state_locks,ota_calls;
 static int childLockEnabled;
-static float real_time_power=125;
-static unsigned p_count;
+float real_time_power=125;
+uint32_t p_count;
 static bool tc1_config_reserve(void){reserve_attempts++;if(deny_reserve||reserved)return false;reserved=true;return true;}
 static void tc1_config_release(void){assert(reserved);reserved=false;}
 static void tc1_status_lock(void){assert(!state_locks);state_locks++;}
@@ -50,7 +50,11 @@ static bool WifiConnect(char *ssid,char *password){strcpy(owned_ssid,ssid);strcp
 static int WifiScanStart(void){return 0;}
 static bool WifiScanMp(ph_writer *w){phw_begin(w,NULL,false);phw_bool(w,"scanning",false);phw_begin(w,"networks",true);phw_end(w);phw_end(w);return true;}
 static int ota_server_start(char *url,void *md5,void *cb){(void)md5;(void)cb;ota_calls++;strcpy(owned_url,url);return fail_ota?-1:0;}
-static float PowerPulseCountToKwh(unsigned n){return n/1000.0f;}
+float PowerPulseCountToKwh(uint32_t n){return n/1000.0f;}
+void PowerDisplaySampleRead(tc1_power_sample_t *out)
+{
+    *out = (tc1_power_sample_t){.watts = 12.5f, .age_ms = 100, .valid = true};
+}
 void bemfa_config_get(bemfa_config_t *next){*next=config.bemfa;}
 void bemfa_config_mp_fields(ph_writer *w){phw_bool(w,"mqtt_enabled",config.bemfa.mqtt_enabled);}
 static void *control_backup_malloc(size_t n){backup_allocations++;return fail_backup_alloc?NULL:malloc(n);}
