@@ -181,16 +181,14 @@ class BuildTests(unittest.TestCase):
             for command in ('netsh interface ipv4', 'sudo ip address', 'sudo ifconfig'):
                 self.assertIn(command, text)
 
-    def test_home_first_use_remains_primary_and_local_follows_iotcloud(self):
-        home = (self.out / 'index.html').read_text()
-        hero = re.search(r'<section class="directory-hero">(.*?)</section>', home, re.S).group(1)
-        actions = re.search(r'<div class="quick-links">(.*?)</div>', hero).group(1)
-        self.assertIn('href="demos/platform/"', actions)
-        links = re.findall(r'<a class="([^"]+)" href="([^"]+)">([^<]+)</a>', actions)
-        self.assertEqual(links[0], ('btn primary', 'guides/quick-start.html', '第一次使用'))
-        self.assertEqual([text for css, _, text in links if 'primary' in css.split()], ['第一次使用'])
-        targets = re.findall(r'href="([^"]+)"', actions)
-        self.assertEqual(targets.index('local/'), targets.index('iotcloud/') + 1)
+    def test_home_management_links_are_in_the_hero(self):
+        for path, base, labels in [('index.html', '', ['云平台', '本地管理']),
+                                   ('en/index.html', '../', ['Cloud platform', 'Local control'])]:
+            home = (self.out / path).read_text()
+            hero = re.search(r'<section class="directory-hero">(.*?)</section>', home, re.S).group(1)
+            actions = re.search(r'<div class="quick-links">(.*?)</div>', hero).group(1)
+            links = re.findall(r'href="([^"]+)">([^<]+)</a>', actions)
+            self.assertEqual(links, [(base + 'iotcloud/', labels[0]), (base + 'local/', labels[1])])
 
     def test_bilingual_home_navigation_and_published_urls(self):
         for relative, guide_base in (('index.html', 'guides/'), ('en/index.html', '../guides/en/')):

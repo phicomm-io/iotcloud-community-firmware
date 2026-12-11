@@ -25,7 +25,7 @@
 .directory-hero { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin: 4px 0 8px; }
 .directory-hero > div { padding: 15px 0 12px; }
 .directory-hero .quick-links { gap: 10px; margin: 18px 0 6px; }
-.directory-hero .btn { justify-content: center; min-height: 44px; }
+.directory-hero .btn { justify-content: center; min-height: 44px; min-width: 120px; }
 @media (max-width: 620px) {
   .directory-hero .quick-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .directory-hero .btn { padding-inline: 4px; }
