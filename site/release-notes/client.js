@@ -178,5 +178,12 @@
       return freeze({model: data.model.toLowerCase(), variant: data.firmware_variant, version: data.version});
     });
   }
-  return Object.freeze({snapshot, readDevice, deviceURL, ClientError});
+  function miHomeDownloads(tag, model) {
+    if (tag !== 'v1.1.0-beta.2') return null;
+    const hardware = model === 'daikin' ? 'BRY88AX151K' : model === 'bry88bba15g' ? 'BRY88BBA15G' : null;
+    if (!hardware) return null;
+    const base = 'https://github.com/phicomm-io/iotcloud-community-firmware/releases/download/' + tag + '/';
+    return {zip: base + 'daikin_' + hardware + '-mi-home-' + tag + '.zip', checksums: base + 'SHA256SUMS-mi-home'};
+  }
+  return Object.freeze({snapshot, readDevice, deviceURL, miHomeDownloads, ClientError});
 }));

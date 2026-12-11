@@ -87,8 +87,21 @@
             }
             list.append(row);
           }
+          const miHome = Client.miHomeDownloads(release.tag, model);
+          if (miHome) {
+            const row = element('li'); row.append(element('b', t('米家版', 'Mi Home')));
+            for (const [label, href] of [
+              [t('下载 ZIP', 'Download ZIP'), miHome.zip],
+              [t('米家版 SHA256', 'Mi Home SHA256'), miHome.checksums],
+              [t('开源组件使用说明', 'Open-source component notices'), '/guides/' + (english ? 'en/' : '') + 'open-source-components.html'],
+            ]) {
+              const link = element('a', label); link.href = href; row.append(doc.createTextNode(' · '), link);
+            }
+            list.append(row);
+          }
           if (!list.childElementCount) continue;
-          available = true; group.append(element('h4', release.tag + ' · Beta (RC)'));
+          const channel = Notes.parseVersion(release.tag).stage === 'rc' ? 'RC' : 'Beta';
+          available = true; group.append(element('h4', release.tag + ' · ' + channel));
           group.append(list);
           const checksum = element('a', t('SHA256 校验文件', 'SHA256 checksums')); checksum.href = '/releases/' + release.tag + '/SHA256SUMS';
           const links = element('p', null, 'notes-actions'); links.append(checksum);

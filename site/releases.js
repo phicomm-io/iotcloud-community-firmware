@@ -82,7 +82,18 @@ function deviceDownload(model, release, variants, snapshot, native = false) {
  }
  if(native&&variants[0][1].checksums)dialog.append(link(t('SHA256 校验文件', 'SHA256 checksums'),variants[0][1].checksums,''));
  button.addEventListener('click',()=>{if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');});
- dialog.addEventListener('close',()=>button.focus());card.append(button,dialog);return card;
+ dialog.addEventListener('close',()=>button.focus());card.append(button);
+ const miHome = ReleaseNotesClient.miHomeDownloads(release.tag, model);
+ if (miHome) {
+  const resources = el('div'); resources.className = 'card-links';
+  resources.append(
+   link(t('米家版 ZIP', 'Mi Home ZIP'), miHome.zip, ''),
+   link(t('米家版 SHA256', 'Mi Home SHA256'), miHome.checksums, ''),
+   link(t('开源组件使用说明', 'Open-source component notices'), new URL('guides/' + (english ? 'en/' : '') + 'open-source-components.html', siteBase), '')
+  );
+  card.append(resources);
+ }
+ card.append(dialog);return card;
 }
 function screenAssets(release, snapshot) {
  const links=el('div');links.className='card-links';
@@ -96,7 +107,11 @@ function screenAssets(release, snapshot) {
 function releaseCard(release, latest, snapshot, candidate = false) {
  const box=el(latest||candidate?'article':'details');box.className='release';
  const head=el(latest||candidate?'h3':'summary',release.tag);box.append(head);
- if(latest||candidate){const badge=el('span',candidate?t('Beta（RC）','Beta (RC)'):t('稳定最新版','Latest stable'));badge.className='tag';head.append(badge);}
+ if (latest || candidate) {
+  const channel = ReleaseNotes.parseVersion(release.tag).stage === 'rc' ? 'RC' : 'Beta';
+  const badge = el('span', candidate ? channel : t('稳定最新版', 'Latest stable'));
+  badge.className = 'tag'; head.append(badge);
+ }
  const devices=el('div');devices.className='firmware-devices';
  for(const [model,original] of orderedModels(release.models))devices.append(deviceDownload(model,release,[['full',original],...Object.entries(original.variants||{})],snapshot));
  const nativeNode=document.getElementById('native-downloads');
