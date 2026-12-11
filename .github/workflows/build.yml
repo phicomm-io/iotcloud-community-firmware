@@ -1020,16 +1020,18 @@ jobs:
           unset OTA_KEY
           mkdir -p release-mi-home
           while read -r model name; do
-            cp "build/mi-home-release/$name.raw.bin" "build/mi-home-release/$name.all.bin" release-mi-home/
             if grep -Fxq "$name.signed.bin" <<< "$assets"; then
-              gh release download "$MI_HOME_TAG" --pattern "$name.signed.bin" --dir release-mi-home
+              gh release download "$MI_HOME_TAG" --dir release-mi-home \
+                --pattern "$name.signed.bin" --pattern "$name.raw.bin" --pattern "$name.all.bin"
             else
+              cp "build/mi-home-release/$name.raw.bin" "build/mi-home-release/$name.all.bin" release-mi-home/
               python3 tools/ota/package.py --key "$key_file" --model "$model" \
                 --version "$MI_HOME_TAG" --commit "$commit" \
                 "release-mi-home/$name.raw.bin" "release-mi-home/$name.signed.bin"
             fi
             python3 tools/release/verify.py "release-mi-home/$name.signed.bin" "$model" "$MI_HOME_TAG" "$commit" --variant full
             tail -c +193 "release-mi-home/$name.signed.bin" | cmp - "release-mi-home/$name.raw.bin"
+            tail -c +65537 "release-mi-home/$name.all.bin" | cmp - "release-mi-home/$name.raw.bin"
           done <<'TARGETS'
           daikin daikin_BRY88AX151K-mi-home
           bry88bba15g daikin_BRY88BBA15G-mi-home
