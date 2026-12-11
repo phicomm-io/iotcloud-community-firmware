@@ -145,7 +145,11 @@ static String backupExecute(){
       capacity=capacity>limit-1024?limit:capacity+1024;continue;
     }
     if(error||!backup.is<JsonObject>()||backup["schema"]!=1||String(backup["model"]|"")!="daikin"||
-      String(backup["variant"]|"")!=DAIKIN_VARIANT||backup["config_version"]!=1||!validConfig(backup["config"].as<JsonObjectConst>()))return "{\"code\":\"invalid_backup\"}";
+      String(backup["variant"]|"")!=DAIKIN_VARIANT||backup["config_version"]!=1||
+#ifndef IOTCLOUD_HUB
+      !migratePreviewServices(backup["config"].as<JsonObject>())||
+#endif
+      !validConfig(backup["config"].as<JsonObjectConst>()))return "{\"code\":\"invalid_backup\"}";
     auto restored=backup["config"].as<JsonObjectConst>();
     size_t candidateCapacity=restored.memoryUsage()+1024;if(candidateCapacity>configCapacity)candidateCapacity=configCapacity;
     DynamicJsonDocument candidate(candidateCapacity);

@@ -339,6 +339,27 @@ static bool validSection(const String &section,JsonObjectConst values) {
       }else valid=false;
       return valid;
 }
+#ifndef IOTCLOUD_HUB
+// Early Mi Home builds saved individual booleans in a services object.
+static bool migratePreviewServices(JsonObject candidate) {
+  if (!candidate.containsKey("services")) return true;
+  const JsonObjectConst previous = candidate["services"].as<JsonObjectConst>();
+  if (previous.isNull() || !knownFields(previous, "|mqtt||udp||xiaomi|")) return false;
+  for (JsonPairConst setting : previous)
+    if (!setting.value().is<bool>()) return false;
+
+  if (!candidate.containsKey("connections")) {
+    uint8_t connections = PH_CONN_SAVED | PH_CONN_HTTP;
+    if (previous["mqtt"] | true) connections |= PH_CONN_MQTT;
+    if (previous["udp"] | true) connections |= PH_CONN_UDP;
+    if (previous["xiaomi"] | true) connections |= PH_CONN_XIAOMI;
+    if (!candidate["connections"].set(connections)) return false;
+  }
+  candidate.remove("services");
+  return true;
+}
+#endif
+
 static bool validConfig(JsonObjectConst candidate){
   #ifdef IOTCLOUD_HUB
   if(candidate.isNull()||!knownFields(candidate,"|connections||_version||device||auth||wifi||mqtt||climate||pm_power||indicator_rules||indicator||lan_peers||hub|"))return false;
