@@ -2,6 +2,30 @@
 
 Features, fixes and upgrade requirements for each release.
 
+## v1.1.0-beta.3
+
+**Changes since v1.0.0**
+
+- **Daikin G2 readings missing after Mi Home pairing**. Correct the Bluetooth advertising address so a paired G2 can report sensor readings through a Mi Home gateway. The issue was introduced in v1.1.0-beta.1 on 2026-12-11. After upgrading an affected G2, remove its old entry from Mi Home, clear pairing on the device WebUI and add it again.
+
+- **Connection services**. Toggle HTTP, MQTT, LAN UDP and Bemfa independently in the WebUI. Fresh configurations enable HTTP only. The basic management page can re-enable HTTP. OTA, Wi-Fi provisioning and Mi Home pairing pause applicable services and restore the configured state when they end.
+
+- **G3 米家版 / Daikin G2 / G3 Mi Home builds**. The separate G2 and G3 builds support pairing, sensor reporting and clearing pairing when Mi Home Bluetooth is enabled under Connection Services. G3 reports actual battery readings when available. Both models have prebuilt downloads and local build options. Existing G2 Mi Home pairings keep the service active when upgrading from earlier Mi Home builds.
+
+- **Daikin connection service settings migration**. v1.1.0-beta.2 fixed the first save of connection service settings after upgrading from a public RC or 0.9 build, preserving existing Wi-Fi and MQTT settings. The issue was introduced in v1.1.0-beta.1 on 2026-12-11.
+
+- **Daikin Wi-Fi recovery and G3 setup**. Daikin devices back off after Wi-Fi connection failures. G3 setup verifies the LAN connection before saving Wi-Fi settings and displays the address assigned by DHCP. The G3 stock MCU handshake also starts without saved configuration.
+
+- **Daikin sensors and G3 screen**. Improve stock sensor compensation and particulate sample freshness. G3 adds configurable TVOC warm-up, a home page and per-page idle policies, improves screen UART recovery and MJPEG forwarding, and adds a time sync fallback server. Some display features require the matching screen firmware.
+
+- **A1 and Home Assistant**. A1 accepts Home Assistant commands on linkage topics.
+
+- **TC1 and S30 power**. Expose power sample age and reporting interval. S30 retains the last power sample while the meter data is fresh and clears it on expiry.
+
+- **Beta and firmware downloads**. Beta is for early testing and RC is for release qualification. Separate G2 and G3 Mi Home download cards offer raw OTA, signed OTA and full serial images. See the [open-source component notices](https://phicomm-io.github.io/guides/en/open-source-components.html) for build instructions and upstream references.
+
+[Full comparison](https://github.com/phicomm-io/iotcloud-community-firmware/compare/v1.0.0...v1.1.0-beta.3)
+
 ## v1.1.0-beta.2
 
 - **Daikin connection services**. Fix a failure when saving connection service settings for the first time after upgrading from a released Daikin RC or 0.9 build. Existing Wi-Fi and MQTT settings survive the upgrade and the first save.

@@ -5219,6 +5219,128 @@
       ],
       "status": "approved",
       "reason": "Reviewed the bilingual description against the storage change."
+    },
+    "v1.1.0-beta.3:b001": {
+      "block_sha256": "f8a87e3fd29689c85104ffb7619dffbb9055b93048817f42b20308f4d3b8a266",
+      "release_sha256": "eff8b1dede3fec97760d106dc81cc69a0972ae4db67c4c5f589fd7bc6a474eb6",
+      "basis": [
+        "v1.1.0-beta.3:b001"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Cumulative release scope heading."
+    },
+    "v1.1.0-beta.3:b002": {
+      "block_sha256": "dd8696456092626f0e9a52c114454962c0c536bef83fbc38c89d4c43fc2a0f67",
+      "release_sha256": "eff8b1dede3fec97760d106dc81cc69a0972ae4db67c4c5f589fd7bc6a474eb6",
+      "basis": [
+        "v1.1.0-beta.3:b002"
+      ],
+      "change_refs": [
+        "daikin-g2-mi-home-advertising-address@1.1.0-beta.3"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the firmware changes and the release history."
+    },
+    "v1.1.0-beta.3:b003": {
+      "block_sha256": "2355d373937bbaf1a82683191ad10a268ecce1f0a145f4c872f0529bebfc0b69",
+      "release_sha256": "eff8b1dede3fec97760d106dc81cc69a0972ae4db67c4c5f589fd7bc6a474eb6",
+      "basis": [
+        "v1.1.0-beta.3:b003"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Repeats the existing connection-services change from Beta 1."
+    },
+    "v1.1.0-beta.3:b004": {
+      "block_sha256": "ecf48342a28bf2fd8721811bd431466526b79acef775965d2890be56da7a37f8",
+      "release_sha256": "eff8b1dede3fec97760d106dc81cc69a0972ae4db67c4c5f589fd7bc6a474eb6",
+      "basis": [
+        "v1.1.0-beta.3:b004"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Restates the feature from Beta 1 and gives Mi Home variant download instructions."
+    },
+    "v1.1.0-beta.3:b005": {
+      "block_sha256": "ae2e229b6071c93bb2c07653a63dbaa37b6948a88f1899c40f08513c09949c59",
+      "release_sha256": "eff8b1dede3fec97760d106dc81cc69a0972ae4db67c4c5f589fd7bc6a474eb6",
+      "basis": [
+        "v1.1.0-beta.3:b005"
+      ],
+      "change_refs": [
+        "daikin-first-service-save@1.1.0-beta.3"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the firmware changes and the release history."
+    },
+    "v1.1.0-beta.3:b006": {
+      "block_sha256": "ad7f4db96fc06399a07f7812a94afcb767687670d3a88143180414c0baed9890",
+      "release_sha256": "eff8b1dede3fec97760d106dc81cc69a0972ae4db67c4c5f589fd7bc6a474eb6",
+      "basis": [
+        "v1.1.0-beta.3:b006"
+      ],
+      "change_refs": [
+        "daikin-wifi-setup-recovery@1.1.0-beta.3"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the firmware changes and the release history."
+    },
+    "v1.1.0-beta.3:b007": {
+      "block_sha256": "a17d0dfc75541f7b34ab2d6eb4ff97a38bec7f135e9fb329402d4f87d9b162cf",
+      "release_sha256": "eff8b1dede3fec97760d106dc81cc69a0972ae4db67c4c5f589fd7bc6a474eb6",
+      "basis": [
+        "v1.1.0-beta.3:b007"
+      ],
+      "change_refs": [
+        "daikin-sensor-screen-updates@1.1.0-beta.3"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the firmware changes and the release history."
+    },
+    "v1.1.0-beta.3:b008": {
+      "block_sha256": "74cd9ddb7a66f29ba75ff56873f677d79bac46bf6685eedb7c653ee0040d26db",
+      "release_sha256": "eff8b1dede3fec97760d106dc81cc69a0972ae4db67c4c5f589fd7bc6a474eb6",
+      "basis": [
+        "v1.1.0-beta.3:b008"
+      ],
+      "change_refs": [
+        "a1-home-assistant-linkage-command@1.1.0-beta.3"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the firmware changes and the release history."
+    },
+    "v1.1.0-beta.3:b009": {
+      "block_sha256": "cb12ef61cabf66637d36a9869ffb85bdf9f5ed405f0952d7cfeff94336553579",
+      "release_sha256": "eff8b1dede3fec97760d106dc81cc69a0972ae4db67c4c5f589fd7bc6a474eb6",
+      "basis": [
+        "v1.1.0-beta.3:b009"
+      ],
+      "change_refs": [
+        "tc1-s30-power-freshness@1.1.0-beta.3"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the firmware changes and the release history."
+    },
+    "v1.1.0-beta.3:b010": {
+      "block_sha256": "941b7021d3d140b9db1ecfb7b9b0277bff68b684b1f58d05c604704e6e5489d6",
+      "release_sha256": "eff8b1dede3fec97760d106dc81cc69a0972ae4db67c4c5f589fd7bc6a474eb6",
+      "basis": [
+        "v1.1.0-beta.3:b010"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Release channel and download guidance."
+    },
+    "v1.1.0-beta.3:b011": {
+      "block_sha256": "c3a70d42b21ba351f964451bed46e0edb48b18f1cc5d26d3e37816a506e11817",
+      "release_sha256": "eff8b1dede3fec97760d106dc81cc69a0972ae4db67c4c5f589fd7bc6a474eb6",
+      "basis": [
+        "v1.1.0-beta.3:b011"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Source comparison link."
     }
   }
 }

@@ -33,6 +33,10 @@ N is a nonnegative integer without leading zeros. Historical bare `rc` tags
 remain valid. Precedence is `beta.N < rc < rc.0 < rc.1 < stable`. Commit
 suffixes identify individual builds. The tagged core must match `VERSION`.
 
+Beta release notes cover user-facing changes since the latest stable release.
+For fixes to regressions introduced in an earlier Beta, give the first affected
+public Beta tag and its publication date. Keep published release notes intact.
+
 Candidates are GitHub prereleases with `--latest=false`. They have immutable
 R2 assets under `/releases/<tag>/` and a separate `/releases/candidates.json`
 catalog. The shared OTA Worker serves candidates through separate
