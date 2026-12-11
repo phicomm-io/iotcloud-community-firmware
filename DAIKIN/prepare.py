@@ -17,6 +17,12 @@ local = os.environ.get('PHICOMM_FRONTEND_SOURCE')
 screen = env['PIOENV'] == 'bry88bba15g'
 variant = 'hub' if env['PIOENV'] == 'bry88ab-hub' else 'full'
 
+if env['PIOENV'] == 'bry88ab':
+    sdk = root/'common/xiaomi_iot/miot-ble-sdk'
+    env.Append(CPPPATH=[str(sdk/'include')])
+    env.BuildSources('$BUILD_DIR/miot-ble', str(sdk/'src'))
+    env.BuildSources('$BUILD_DIR/miot-esp32', str(sdk/'port/esp32'))
+
 def compress_text(content):
     import zopfli.gzip
     compressed = zopfli.gzip.compress(content, numiterations=500)

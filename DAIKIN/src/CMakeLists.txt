@@ -1,7 +1,7 @@
 file(GLOB sources "*.c" "*.cpp")
 
 # Mi Home BLE protocol and the ESP-IDF GATT backend.
-set(MIOT_BLE_DIR "${CMAKE_CURRENT_LIST_DIR}/xiaomi_iot/miot-ble-sdk")
+set(MIOT_BLE_DIR "${CMAKE_CURRENT_LIST_DIR}/../../common/xiaomi_iot/miot-ble-sdk")
 list(APPEND sources
   "xiaomi_iot/mi_home_ble.cpp"
   "xiaomi_iot/mi_home_ble_g3.cpp"
