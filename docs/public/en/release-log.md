@@ -2,6 +2,10 @@
 
 Features, fixes and upgrade requirements for each release.
 
+## v1.1.0-beta.2
+
+- **Daikin connection services**. Fix a failure when saving connection service settings for the first time after upgrading from a released Daikin RC or 0.9 build. Existing Wi-Fi and MQTT settings survive the upgrade and the first save.
+
 ## v1.1.0-beta.1
 
 ### Connection services

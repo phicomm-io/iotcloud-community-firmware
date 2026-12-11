@@ -2,6 +2,11 @@
 
 各版本的功能、修复与升级要求。
 
+## v1.1.0-beta.2
+
+- **大金连接服务设置 / Daikin connection services**。修复从已发布的大金 RC 或 0.9 版本升级后，首次保存连接服务开关失败的问题。既有 Wi-Fi 与 MQTT 设置会在升级和保存开关后保留。
+  Fix a failure when saving connection service settings for the first time after upgrading from a released Daikin RC or 0.9 build. Existing Wi-Fi and MQTT settings survive the upgrade and the first save.
+
 ## v1.1.0-beta.1
 
 - **连接服务 / Connection services**。在 WebUI 的「连接服务」中分别管理 HTTP、MQTT、局域网 UDP 和巴法。全新配置默认仅开启 HTTP，升级保留已配置服务。关闭 HTTP 后可通过设备的基础管理页重新开启。OTA、重新配网和米家配对进行时会暂停相关服务，完成、取消或失败后按用户设置恢复。
