@@ -59,7 +59,10 @@ function filesFor(release) {
 function downloadFile(label, description, file, base) {
   const row = el('div'); row.className = 'firmware-file';
   const head = el('div'); head.className = 'firmware-file-head';
-  head.append(link(label, file.path, base), el('small', sizeLabel(file.size)));
+  const download = link(t('下载 ↓', 'Download ↓'), file.path, base);
+  download.className = 'btn';
+  download.setAttribute('aria-label', label + ' · ' + file.path.split('/').pop());
+  head.append(el('b', label), el('small', sizeLabel(file.size)), download);
   const info = el('details');
   info.append(el('summary', t('文件名与校验', 'Filename and checksum')),
               el('code', file.path.split('/').pop()),
@@ -124,6 +127,7 @@ function releaseCard(release, snapshot, history = false) {
 
 async function loadCatalog() {
   const epoch = ++generation; active?.abort(); active = new AbortController();
+  document.getElementById('stable-version').hidden = true;
   document.getElementById('latest').replaceChildren(); document.getElementById('archive').replaceChildren();
   status.textContent = t('正在校验发布说明与版本归档…', 'Verifying release notes and archive…');
   try {
@@ -133,6 +137,9 @@ async function loadCatalog() {
     const stable = releases.find(r => r.tag === snapshot.catalog.stable);
     if (!stable) throw Error(t('正式最新版不在当前归档中。', 'The latest release is missing from this archive.'));
     const current = releaseCard(stable, snapshot);
+    const badge = document.getElementById('stable-version');
+    badge.textContent = current ? stable.tag : '';
+    badge.hidden = !current;
     document.getElementById('latest').append(current || el('p', t('此设备暂无当前稳定版。', 'No current stable release for this device.')));
     showScreenAssets(stable, snapshot);
     let total = 0;
@@ -165,6 +172,8 @@ async function loadCandidateCatalog() {
       target.append(card);
       const heading = card.querySelector('h3');
       const stage = ReleaseNotes.parseVersion(candidate.tag).stage === 'rc' ? 'RC' : 'Beta';
+      const summary = document.getElementById('candidate-downloads-title');
+      if (summary) summary.textContent = t('测试版', 'Prerelease') + ' · ' + candidate.tag;
       const badge = el('span', stage); badge.className = 'badge'; heading.append(badge);
     }
     showScreenAssets(candidate, snapshot, true);

@@ -119,7 +119,8 @@ class BuildTests(unittest.TestCase):
         for slug, _, _, _ in PAGES:
             html = (self.out / 'guides' / f'{slug}.html').read_text(encoding='utf-8')
             self.assertIn('site-header', html, f'{slug} has no header')
-            self.assertIn('guide-nav', html, f'{slug} has no sidebar')
+            sidebar = 'updates-sidebar' if slug == 'release-log' else 'guide-nav'
+            self.assertIn(sidebar, html, f'{slug} has no sidebar')
             self.assertIn('site-footer', html, f'{slug} has no footer')
 
     def test_no_unrewritten_manifest_links(self):
@@ -182,12 +183,11 @@ class BuildTests(unittest.TestCase):
 
     def test_home_first_use_remains_primary_and_local_follows_iotcloud(self):
         home = (self.out / 'index.html').read_text()
-        hero = home.split('<section class="hero">', 1)[1].split('</section>', 1)[0]
-        actions = re.search(r'<div class="actions">(.*?)</div>', hero).group(1)
+        actions = re.search(r'<div class="quick-links">(.*?)</div>', home).group(1)
         links = re.findall(r'<a class="([^"]+)" href="([^"]+)">([^<]+)</a>', actions)
         self.assertEqual(links[0], ('btn primary', 'guides/quick-start.html', '第一次使用'))
         self.assertEqual([text for css, _, text in links if 'primary' in css.split()], ['第一次使用'])
-        targets = re.findall(r'href="([^"]+)"', hero)
+        targets = re.findall(r'href="([^"]+)"', actions)
         self.assertEqual(targets.index('local/'), targets.index('iotcloud/') + 1)
 
     def test_bilingual_home_navigation_and_published_urls(self):
@@ -195,7 +195,10 @@ class BuildTests(unittest.TestCase):
             home = (self.out / relative).read_text()
             nav = re.search(r'<nav class="site-nav"[^>]*>(.*?)</nav>', home).group(1)
             targets = re.findall(r'href="([^"]+)"', nav)
-            self.assertEqual(targets, ['#devices', '#docs', '#releases', guide_base + 'release-log.html', '#community'])
+            self.assertEqual(targets, [
+                './', '#releases', '#docs', guide_base + 'release-log.html', '#community',
+                'https://github.com/phicomm-io/iotcloud-community-firmware',
+            ])
             for anchor in ('devices', 'install', 'faq', 'develop', 'features', 'iotcloud',
                            'demos', 'docs', 'releases', 'community', 'm1-mcu', 'm1-mcu-releases'):
                 self.assertIn(f'id="{anchor}"', home)
@@ -236,7 +239,7 @@ class BuildTests(unittest.TestCase):
         for language in ('', 'en/'):
             home = self.out / (language + 'index.html')
             paths = [home, self.out / 'guides/en/index.html'] if language else [home]
-            paths += [self.out / 'guides' / language / (slug + '.html') for slug, *_ in PAGES]
+            paths += [self.out / 'guides' / language / (slug + '.html') for slug, *_ in PAGES if slug != 'release-log']
             for path in paths:
                 text = path.read_text()
                 entries = re.findall(r'<div class="device-doc-sections"[^>]*data-device-sections="([^"]+)"[^>]*>(.*?)</div>', text)

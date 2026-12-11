@@ -113,6 +113,7 @@ print(json.dumps(pages))
               await page.goto(base + (locale === 'en' ? '/en/' : '/') + 'downloads/' + model + '/');
               const downloads = page.locator('#candidate-releases');
               await Playwright.expect(downloads.locator('article.release')).toHaveCount(1);
+              await page.locator('#candidate-downloads-title').click();
               const files = downloads.locator('[data-variant="full"] .firmware-file');
               assert.ok(await files.count() >= 2);
               await Playwright.expect(files.first().locator('.firmware-file-head small')).toBeVisible();

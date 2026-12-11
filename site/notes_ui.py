@@ -47,9 +47,7 @@ def archive_links(manifest, candidates, locale):
     return history_months(rows, locale), history_months(controller, locale)
 
 
-def recent_updates(manifest, candidates, locale):
-    english = locale == 'en'
-    dates = read(DATA / 'display-dates.json')
+def recent_tags(manifest, candidates):
     candidate = (candidates or {}).get('releases', [])
     tags = {'stable': 'v' + manifest['stable']} if manifest.get('stable') else {}
     if candidate:
@@ -58,9 +56,16 @@ def recent_updates(manifest, candidates, locale):
             tags['candidate'] = max(beta, key=version_key)
     if 'candidate' not in tags:
         tags['candidate'] = max(read(DATA / 'archived-candidates.json'), key=version_key)
+    return tags
+
+
+def recent_updates(manifest, candidates, locale):
+    english = locale == 'en'
+    dates = read(DATA / 'display-dates.json')
     rows = []
-    for channel, tag in tags.items():
-        label = ('Stable' if english else '稳定版') if channel == 'stable' else ('RC' if '-rc' in tag else 'Beta')
+    for channel, tag in reversed(recent_tags(manifest, candidates).items()):
+        label = ('Community firmware · Stable' if english else '社区固件正式版') if channel == 'stable' else (
+            'Community firmware · Prerelease' if english else '社区固件测试版')
         notes = (manifest if channel == 'stable' else candidates) or {}
         highlights = [change['title'].get(locale) for change in notes.get('changes', ())
                       if change['version'] == tag[1:] and change['title'].get(locale)]
@@ -69,8 +74,8 @@ def recent_updates(manifest, candidates, locale):
         date = dates.get(tag)
         time = f'<time datetime="{date}">{date}</time>' if date else ''
         target = '#' + tag
-        rows.append(f'<article class="card latest-update">{time}<h3><span>{label}</span> {escape(tag)}</h3>'
-                    f'{details}<a href="{escape(target)}">{"Release notes" if english else "查看版本说明"}</a></article>')
+        rows.append(f'<article class="card latest-update">{time}<div><h3>{label} <span class="badge {channel}">{escape(tag)}</span></h3>'
+                    f'{details}<a href="{escape(target)}">{"Release notes" if english else "查看版本说明"}</a></div></article>')
     return ''.join(rows)
 
 
@@ -88,16 +93,20 @@ def body(manifest, locale, candidates=None):
     updates = recent_updates(manifest, candidates, locale)
 
     return f'''<div class="notes-app" data-release-notes data-locale="{locale}">
-<h1>{t('更新动态','Release updates')}</h1>
-<p>{t('按日期和版本查阅更新，也可以比较两个固件版本的变化。', 'Browse changes by date and release, or compare two firmware versions.')}</p>
-<div class="card-links"><a href="{'../../en/' if english else '../'}#releases">{t('按设备下载', 'Downloads by device')}</a>
-<a href="#stable-history">{t('稳定版历史', 'Stable history')}</a><a href="#beta-history">{t('测试版历史', 'Beta history')}</a>
-<a href="#controller-history">{t('M1 主控历史', 'M1 controller history')}</a></div>
+<div class="updates-head"><div><h1>{t('更新动态', 'Release updates')}</h1>
+<p>{t('查看社区固件和配套组件的变化。', 'See what changed in community firmware and its components.')}</p></div>
+<a class="btn" href="#history">{t('查看历史版本 ↓', 'Browse release history ↓')}</a></div>
+<div class="updates-layout"><aside class="updates-sidebar">
+<section class="card"><h2>{t('查找更多版本', 'Find more releases')}</h2>
 <div class="notes-fields"><label for="notes-channel">{t('发布渠道', 'Release channel')}<select id="notes-channel" disabled><option value="stable">{t('稳定版', 'Stable releases')}</option><option value="candidate">Beta / RC</option></select></label></div>
 <div class="notes-tabs" role="tablist" aria-label="{t('查看方式', 'View')}">
 <button type="button" role="tab" id="notes-history-tab" aria-controls="notes-history" aria-selected="true">{t('版本历史', 'Version history')}</button>
 <button type="button" role="tab" id="notes-compare-tab" aria-controls="notes-comparison" aria-selected="false">{t('升级差异', 'Upgrade comparison')}</button>
 </div>
+<a href="{PUBLIC_LINKS['FIRMWARE_URL']}/releases">{t('GitHub 发布归档 ↗', 'GitHub releases ↗')}</a></section>
+<section class="card"><h2>{t('找安装包', 'Get firmware')}</h2>
+<a href="{'../../en/' if english else '../'}#releases">{t('按设备下载 →', 'Downloads by device →')}</a></section></aside>
+<div class="updates-content">
 <section id="notes-candidates" aria-labelledby="notes-candidates-title" hidden>
 <h2 id="notes-candidates-title">{t('候选版下载', 'Prerelease downloads')}</h2>
 <p>{t('Beta 用于功能预览，RC 用于正式发布前验证。', 'Beta builds are for preview testing. RC builds are for release qualification.')}</p>
@@ -128,10 +137,13 @@ def body(manifest, locale, candidates=None):
 <noscript><p>{t('升级区间计算需要 JavaScript；下方版本历史仍可直接阅读。', 'Upgrade comparisons require JavaScript; the release history below remains readable.')}</p></noscript>
 </section>
 <section id="notes-history" role="tabpanel" aria-labelledby="notes-history-tab">
-<h2>{t('最近更新', 'Recent updates')}</h2><div class="latest-updates">{updates}</div>
+<div class="latest-updates" aria-label="{t('最近更新', 'Recent updates')}">{updates}</div>
+<h2 id="history">{t('历史版本', 'Release history')}</h2>
+<div class="card-links"><a href="#stable-history">{t('稳定版', 'Stable')}</a><a href="#beta-history">{t('测试版', 'Beta')}</a>
+<a href="#controller-history">{t('M1 主控', 'M1 controller')}</a></div>
 {overview_block}
 <div data-notes-channel="stable"><h2 id="stable-history">{t('联网固件 · 稳定版', 'Network firmware · Stable')}</h2>{history_html(manifest, locale)}</div>
 <h2 id="beta-history">{t('联网固件 · 测试版', 'Network firmware · Beta')}</h2>{candidate_history}
-<h2 id="controller-history">{t('M1 传感器主控', 'M1 sensor controller')}</h2>{controller_history}</section>
+<h2 id="controller-history">{t('M1 传感器主控', 'M1 sensor controller')}</h2>{controller_history}</section></div></div>
 <noscript><p>{t('稳定版历史仍可直接阅读。候选版下载与升级比较需启用 JavaScript。', 'Stable release history remains readable. Enable JavaScript for candidate downloads and upgrade comparisons.')}</p></noscript>
 </div>'''
