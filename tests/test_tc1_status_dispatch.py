@@ -74,7 +74,7 @@ int main(void){
   assert(phv_get(&root,"diagnostics_schema",&v)&&phv_int(&v,&value)&&value==PH_DIAGNOSTICS_SCHEMA);
   assert(phv_get(&root,"outlet_count",&v)&&phv_int(&v,&value)&&value==SOCKET_NUM);
   assert(phv_get(&root,"power_schedule_capacity",&v)&&phv_int(&v,&value)&&value==PH_POWER_RULES_MAX);
-  assert(phv_get(&root,"actions",&v));assert(v.count==(restricted?4:25));assert(phv_at(&v,v.count-1,&item)&&phv_equal_text(&item,"lan.pair"));
+  assert(phv_get(&root,"actions",&v));assert(v.count==(restricted?4:27));assert(phv_at(&v,v.count-1,&item)&&phv_equal_text(&item,"lan.pair"));
   if(restricted){const char*names[]={"info.get","status.get","capabilities.get"};for(unsigned i=0;i<3;i++)assert(phv_at(&v,i,&item)&&phv_equal_text(&item,names[i]));}
   /* Fixed output OOM is sticky; no truncated object can become publishable. */
   assert(!phw_init_fixed(&w,1,&storage,bytes,0));
