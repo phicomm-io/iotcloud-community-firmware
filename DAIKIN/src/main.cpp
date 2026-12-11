@@ -117,10 +117,14 @@ static bool udpRunning=false;
 static uint32_t connectedSince=0;
 static void loadConnections(){
   uint8_t legacy=(config["mqtt"]["host"] | "")[0]?PH_CONN_MQTT:0;
+  const uint8_t saved=config["connections"] | 0;
+#ifdef PHICOMM_MIOT_BLE
+  if (!(saved & PH_CONN_SAVED) && miHomeBleHasStoredBinding()) legacy |= PH_CONN_XIAOMI;
+#endif
 #ifdef IOTCLOUD_HUB
   if(config["hub"]["bemfa"]["enabled"]==true)legacy|=PH_CONN_BEMFA;
 #endif
-  desiredConnections=(ph_connections_desired(config["connections"] | 0,legacy,supportedConnections | PH_CONN_XIAOMI) & supportedConnections);
+  desiredConnections=(ph_connections_desired(saved,legacy,supportedConnections | PH_CONN_XIAOMI) & supportedConnections);
 }
 static bool connectionEnabled(uint8_t service){return (desiredConnections.load() & service)!=0;}
 static bool configRecovery=false;

@@ -277,6 +277,11 @@ void specReport() {
 
 }  // namespace
 
+bool miHomeBleHasStoredBinding() {
+  miot_auth_identity_t identity{};
+  return loadIdentity(nullptr, &identity);
+}
+
 static void begin() {
   if (started) return;
   miot_port_esp32_crypto_init();
