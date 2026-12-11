@@ -113,6 +113,7 @@ void a1_filter_get(a1_filter_storage_t *);
 const char *a1_filter_change(unsigned lifetime_hours, bool reset);
 
 #include "../common/phicomm_features.h"
+void a1_feature_group_get(char out[sizeof(((feature_config_t *)0)->group)]);
 
 
 #include "../common/mqtt/bemfa.h"

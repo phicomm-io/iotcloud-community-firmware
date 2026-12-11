@@ -180,9 +180,9 @@ int feature_mqtt_service(int (*publish)(const char *, const void *, size_t, bool
 void feature_mqtt_session(const mqtt_account_t *);
 int feature_mqtt_cleanup(int (*publish)(const char *, const void *, size_t, bool));
 #define FEATURE_MQTT_FILTER_ERROR (~0u)
-#define FEATURE_MQTT_A1_FILTER_MAX 4u
+#define FEATURE_MQTT_A1_FILTER_MAX 3u
 #define FEATURE_MQTT_M1_FILTER_MAX FEATURE_MAX_PEERS
-/* Returns FEATURE_MQTT_FILTER_ERROR on allocation/capacity failure. */
+/* Returns FEATURE_MQTT_FILTER_ERROR if the filters cannot be written. */
 unsigned feature_mqtt_filters(char filters[][FEATURE_TOPIC_MAX], unsigned capacity);
 bool feature_mqtt_filters_current(char filters[][FEATURE_TOPIC_MAX], unsigned count);
 bool feature_bound(void);

@@ -35,7 +35,9 @@ static Client client;
 static mico_thread_t mqtt_owner_thread;
 static ph_mqtt_startup mqtt_startup;
 static mqtt_account_t account;
-static char base[192], command_topic[MQTT_TOPIC_MAX], availability_topic[MQTT_TOPIC_MAX];
+static char base[192],
+    command_topic[sizeof(account.base)+sizeof("/ha/command")-1],
+    availability_topic[sizeof(account.base)+sizeof("/availability")-1];
 /* Paho borrows both filters until owner deinitialization. Their combined
  * account-bounded storage is smaller than the previous single 512-byte filter. */
 static char co2_filter[MQTT_KEY_MAX+sizeof("phicomm/v2//sensor/+/state")-1],
@@ -347,9 +349,9 @@ static bool ingress_accept(MessageData *d,messageHandler handler) {
 
 static m1_config_t cfg,current;
 static mqtt_state_t state;
-static char client_id[192],wildcard[MQTT_TOPIC_MAX];
-static char sensor_filter[FEATURE_TOPIC_MAX];
-static char source_availability_filter[FEATURE_TOPIC_MAX];
+static char client_id[192],wildcard[sizeof(account.base)+sizeof("/command")-1];
+static char sensor_filter[MQTT_KEY_MAX+sizeof("phicomm/v2//sensor/000000000000/command")-1];
+static char source_availability_filter[MQTT_KEY_MAX+sizeof("phicomm/v2//+/+/availability")-1];
 static unsigned discovery_index,initial_index;
 static uint32_t connect_sequence,co2_sequence,pressure_sequence,sequence;
 static ph_mqtt_publication ha_publication;

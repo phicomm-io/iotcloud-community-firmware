@@ -502,6 +502,14 @@ void feature_config_get(feature_config_t *out)
     feature_config_limit_peers(out);
     mico_rtos_unlock_mutex(&a1_config_lock);
 }
+void a1_feature_group_get(char out[sizeof(((feature_config_t *)0)->group)])
+{
+    mico_rtos_lock_mutex(&a1_config_lock);
+    memcpy(out, ((app_storage_t *)a1_config)->features.group,
+           sizeof(((feature_config_t *)0)->group));
+    mico_rtos_unlock_mutex(&a1_config_lock);
+}
+
 bool feature_config_save(const feature_config_t *c)
 {
     if (c->peer_count > FEATURE_MAX_PEERS) return false;

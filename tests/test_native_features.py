@@ -60,7 +60,7 @@ class NativeFeatures(unittest.TestCase):
         controls = runtime[peer_start:peer_end] + '\n' + function(runtime, 'static bool install_config(') + '\n'
         controls += function(runtime, 'void feature_values_snapshot(') + '\n'
         controls += '#include "feature_mp.inc"\n'
-        controls += runtime[runtime.index('static void reset_controller(bool preserve_gate) {'):runtime.index('unsigned feature_mqtt_filters(')]
+        controls += runtime[runtime.index('static void reset_controller(bool preserve_gate) {'):runtime.index('#ifdef FEATURE_DEVICE_A1\n#define FEATURE_MQTT_FILTER_COUNT')]
         sources = [(ROOT / p).read_text() for p in ('tests/test_runtime_controls_mp.c', 'tests/runtime_control_scenarios.inc')]
         self.compile_run('tests/test_runtime_controls_mp.c', vectors=header(sources, {}), controls=controls)
 

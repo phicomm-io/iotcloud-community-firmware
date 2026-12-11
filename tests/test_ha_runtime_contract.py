@@ -30,6 +30,7 @@ static void *test_calloc(size_t n,size_t size){return allocation_fail?NULL:callo
 #define calloc test_calloc
 static mqtt_account_t mqtt_snapshot(void){return account;}
 void feature_config_get(feature_config_t *out){*out=config;}
+static void a1_feature_group_get(char *out){memcpy(out,config.group,sizeof(config.group));}
 static void root_for(const feature_config_t*c,unsigned index,char*out){(void)index;mqtt_format(out,FEATURE_TOPIC_MAX,"phicomm/v2/%s/group/%s",account.key,c->group[0]?"group-id":"physical-id");}
 typedef struct{char name[64];}a1_config_t;
 static a1_config_t device;
@@ -51,7 +52,7 @@ class HaRuntimeContract(unittest.TestCase):
 
  def test_account_filters_bounds_rename_and_failure(self):
   runtime=(ROOT/'common/runtime.c').read_text()
-  code='\n'.join(function(runtime,s) for s in ('unsigned feature_mqtt_filters(', 'bool feature_mqtt_filters_current('))
+  code=runtime[runtime.index('#ifdef FEATURE_DEVICE_A1\n#define FEATURE_MQTT_FILTER_COUNT'):runtime.index('static bool virtual_input(')]
   for model in ('A1','M1'):
    with self.subTest(model=model):
     self.run_c(('#define FEATURE_DEVICE_A1 1\n' if model=='A1' else '')+PRELUDE+code+r'''
@@ -65,7 +66,7 @@ int main(void){
  struct{unsigned before;char topics[4][FEATURE_TOPIC_MAX];unsigned after;} f;
  f.before=0x12345678;f.after=0x87654321;
  for(unsigned group=0;group<2;group++)for(unsigned peers=0;peers<=FEATURE_MAX_PEERS;peers++){
-  memset(&config,0,sizeof(config));config.peer_count=peers;if(group)strcpy(config.group,"same-name");
+  memset(&config,0,sizeof(config));config.peer_count=peers;if(group){memset(config.group,'x',32);config.group[32]=0;}
 #ifdef FEATURE_DEVICE_A1
   unsigned expected=3;
 #else
@@ -82,13 +83,13 @@ int main(void){
   assert(strstr(f.topics[0],"/sensor/aabbccddeeff/command"));
 #endif
   assert(feature_mqtt_filters_current(f.topics,expected));config.revision++;assert(feature_mqtt_filters_current(f.topics,expected));
-  allocation_fail=true;assert(feature_mqtt_filters(f.topics,cap)==FEATURE_MQTT_FILTER_ERROR);assert(!feature_mqtt_filters_current(f.topics,expected));allocation_fail=false;
+  allocation_fail=true;assert(feature_mqtt_filters(f.topics,cap)==expected);assert(feature_mqtt_filters_current(f.topics,expected));allocation_fail=false;
   assert(!feature_mqtt_filters_current(f.topics,cap+1));assert(f.before==0x12345678&&f.after==0x87654321);
  }
  unsigned previous=feature_mqtt_filters(f.topics,cap);assert(previous!=FEATURE_MQTT_FILTER_ERROR&&feature_mqtt_filters_current(f.topics,previous));
 #ifdef FEATURE_DEVICE_A1
  config.peer_count=0;assert(feature_mqtt_filters_current(f.topics,previous));
- config.group[0]=0;assert(!feature_mqtt_filters_current(f.topics,previous));config.peer_count=FEATURE_MAX_PEERS;strcpy(config.group,"same-name");assert(feature_mqtt_filters_current(f.topics,previous));
+ config.group[0]=0;assert(!feature_mqtt_filters_current(f.topics,previous));config.peer_count=FEATURE_MAX_PEERS;memset(config.group,'x',32);config.group[32]=0;assert(feature_mqtt_filters_current(f.topics,previous));
 #endif
  assert(mqtt_account_init(&account,1,model,"bob",LOCAL_ID));assert(!feature_mqtt_filters_current(f.topics,previous));
  return 0;

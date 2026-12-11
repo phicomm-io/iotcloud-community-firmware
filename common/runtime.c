@@ -528,47 +528,54 @@ void feature_light_frame(uint32_t out[32], unsigned brightness, bool enabled,
           (b * brightness / (original_brightness ? original_brightness : 1));
     }
 }
-unsigned feature_mqtt_filters(char filters[][FEATURE_TOPIC_MAX], unsigned capacity) {
-  mqtt_account_t a=mqtt_snapshot();unsigned n=0;
-  feature_config_t *c=malloc(sizeof(*c));if(!c)return FEATURE_MQTT_FILTER_ERROR;feature_config_get(c);
 #ifdef FEATURE_DEVICE_A1
-  unsigned required=3;
+#define FEATURE_MQTT_FILTER_COUNT FEATURE_MQTT_A1_FILTER_MAX
+/* The group wildcard is the longest filter with a maximum-length account. */
+#define FEATURE_MQTT_FILTER_BYTES (MQTT_KEY_MAX + sizeof("phicomm/v2//group/g_/#") - 1 + 2 * (sizeof(((feature_config_t *)0)->group) - 1))
 #else
-  unsigned required=1;
+#define FEATURE_MQTT_FILTER_COUNT 1u
+#define FEATURE_MQTT_FILTER_BYTES (MQTT_KEY_MAX + sizeof("phicomm/v2//sensor/000000000000/command") - 1)
 #endif
-  if(capacity<required){free(c);return FEATURE_MQTT_FILTER_ERROR;}
-  memset(filters,0,capacity*sizeof(*filters));
+static bool feature_mqtt_filter(const mqtt_account_t *account, unsigned index,
+                                char *out, size_t capacity)
+{
 #ifdef FEATURE_DEVICE_A1
-  mqtt_link_topic(&a,"a1",LOCAL_ID,"+","request",filters[n++],FEATURE_TOPIC_MAX);
-  mqtt_aux(&a,"address","+",filters[n++],FEATURE_TOPIC_MAX);
-  /* Keep the own/group linkage subscription stable across peer edits.
-   * First/last sensor binding must not disconnect MQTT session grants. */
-  {char root[FEATURE_TOPIC_MAX];root_for(c,0,root);mqtt_format(filters[n++],FEATURE_TOPIC_MAX,"%s/#",root);}
-  /* Sensor samples use LAN UDP; MQTT only publishes the session grant.
-   * A broad sensor subscription is unnecessary and may be denied by ACLs. */
+  if (index == 0)
+    return mqtt_link_topic(account, "a1", LOCAL_ID, "+", "request", out, capacity);
+  if (index == 1)
+    return mqtt_aux(account, "address", "+", out, capacity);
+  /* Peer edits do not affect this subscription. Only the group or account does. */
+  char group[sizeof(((feature_config_t *)0)->group)];
+  a1_feature_group_get(group);
+  if (!group[0])
+    return mqtt_format(out, capacity, "%s/linkage/#", account->base);
+  char hex[2 * sizeof(group) - 1];
+  return mqtt_hex(hex, sizeof(hex), group) &&
+         mqtt_format(out, capacity, "phicomm/v2/%s/group/g_%s/#", account->key, hex);
 #else
-  char leaf[32];snprintf(leaf,sizeof(leaf),"%s/command",LOCAL_ID);
-  mqtt_aux(&a,"sensor",leaf,filters[n++],FEATURE_TOPIC_MAX);
+  (void)index;
+  char leaf[sizeof("000000000000/command")];
+  return mqtt_format(leaf, sizeof(leaf), "%s/command", LOCAL_ID) &&
+         mqtt_aux(account, "sensor", leaf, out, capacity);
 #endif
-  free(c);return n;
 }
-/* Reconnect only when the subscription set changes. Bound temporary storage
- * to the product's real maximum, outside the nested MQTT callback stack. */
-bool feature_mqtt_filters_current(char filters[][FEATURE_TOPIC_MAX], unsigned count) {
-#ifdef FEATURE_DEVICE_A1
-  const unsigned capacity=FEATURE_MQTT_A1_FILTER_MAX;
-#else
-  const unsigned capacity=FEATURE_MQTT_M1_FILTER_MAX;
-#endif
-  if(count>capacity)return false;
-  char (*next)[FEATURE_TOPIC_MAX] = calloc(capacity, FEATURE_TOPIC_MAX);
-  if (!next) return false;
-  unsigned n = feature_mqtt_filters(next,capacity);
-  bool same = n == count;
-  for (unsigned i = 0; same && i < n; ++i)
-    same = !strcmp(filters[i], next[i]);
-  free(next);
-  return same;
+unsigned feature_mqtt_filters(char filters[][FEATURE_TOPIC_MAX], unsigned capacity)
+{
+  if (capacity < FEATURE_MQTT_FILTER_COUNT) return FEATURE_MQTT_FILTER_ERROR;
+  mqtt_account_t account = mqtt_snapshot();
+  memset(filters, 0, capacity * sizeof(*filters));
+  for (unsigned i = 0; i < FEATURE_MQTT_FILTER_COUNT; i++)
+    if (!feature_mqtt_filter(&account, i, filters[i], sizeof(filters[i]))) return FEATURE_MQTT_FILTER_ERROR;
+  return FEATURE_MQTT_FILTER_COUNT;
+}
+bool feature_mqtt_filters_current(char filters[][FEATURE_TOPIC_MAX], unsigned count)
+{
+  if (count != FEATURE_MQTT_FILTER_COUNT) return false;
+  mqtt_account_t account = mqtt_snapshot();
+  char next[FEATURE_MQTT_FILTER_BYTES];
+  for (unsigned i = 0; i < count; i++)
+    if (!feature_mqtt_filter(&account, i, next, sizeof(next)) || strcmp(filters[i], next)) return false;
+  return true;
 }
 static bool virtual_input(const char *t, const void *data, size_t n,
                           bool retained);

@@ -28,7 +28,7 @@ static Client client;
 static mico_thread_t mqtt_owner_thread;
 static ph_mqtt_startup mqtt_startup;
 static mqtt_account_t account;
-static char base[192], availability_topic[MQTT_TOPIC_MAX];
+static char base[192], availability_topic[sizeof(account.base)+sizeof("/availability")-1];
 static bool rediscover, cleanup_pending;
 static uint8_t discovery_language;
 static a1_config_t session_config;
@@ -159,12 +159,16 @@ static __attribute__((noinline)) int filter_discovery(const a1_config_t *c, bool
     static const char *english[] = {"Filter life remaining","Filter usage","Replace filter","Rated filter life","Reset after replacement","Operating mode"};
     bool bound = feature_bound(), grouped = false;
     /* MQTT-owner scratch: PUBACK callbacks only admit copied ingress. */
-    static char parent_id[FEATURE_TOPIC_MAX], parent_name[FEATURE_TOPIC_MAX];
+    /* The group leaf is g_ plus the hex encoding of a 32-byte name.
+     * The HA parent ID hex-encodes that leaf again. Allow a 12-byte owner. */
+    static char parent_id[MQTT_KEY_MAX+sizeof("v2__000000000000_")-1+2*(2+2*32)];
+    static char parent_name[sizeof(c->name)];
     if (!clear && bound && !feature_ha_device(parent_id, sizeof(parent_id),
                                              parent_name, sizeof(parent_name), &grouped))
         return ph_mqtt_app_error(PH_MQTT_ERROR_APP_DISCOVERY_IDENTITY, MQTT_FAILURE);
     for (unsigned i=index; i<6 && i==index; ++i) {
-        static char path[MQTT_TOPIC_MAX], identity[MQTT_TOPIC_MAX];
+        static char path[MQTT_KEY_MAX+sizeof("homeassistant/binary_sensor//a1_000000000000_filter_replacement/config")-1];
+        static char identity[MQTT_KEY_MAX+sizeof("_a1_000000000000_filter_replacement")-1];
         mqtt_ha(&account, components[i], keys[i], path, sizeof(path));
         /* Wear belongs to this physical A1 even when fan control is grouped. */
         if (clear) { if (publish(path, "", true) != MQTT_SUCCESS) return MQTT_FAILURE; continue; }
