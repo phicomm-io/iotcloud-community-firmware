@@ -70,22 +70,26 @@ static const char *prepare(uint32_t length)
 {
     mico_logic_partition_t *part = MicoFlashGetInfo(MICO_PARTITION_OTA_TEMP);
     if (!part || length < M1_APP_OFFSET + 128 + 16 || length > M1_APP_OFFSET + M1_APP_LIMIT + 16 ||
-        length > part->partition_length) {
+        length > part->partition_length || part->partition_length % 4096u) {
         return "Invalid OTA length or partition capacity";
     }
     expected = length; staged = 0; transport_crc = 0;
     m1_ota_status("receiving", NULL, 0);
-    if (!watchdog_erase_ota(part->partition_length)) {
-        return "OTA flash erase failed";
-    }
     return NULL;
 }
 
 static bool native_write(const uint8_t *data, size_t n)
 {
     if (!n || n > expected - staged) return false;
+    unsigned previous = staged * 100u / expected;
     while (n) {
+        /* Keep the HTTP owner draining TCP while staging the image. */
+        unsigned remaining = 4096u - staged % 4096u;
+        if (remaining == 4096u &&
+            (ota_job_cancelled() || MicoFlashErase(MICO_PARTITION_OTA_TEMP, staged, 4096u) != kNoErr ||
+             !watchdog_ota_progress())) return false;
         unsigned take = n > 512 ? 512 : n;
+        if (take > remaining) take = remaining;
         uint32_t offset = staged;
         if (MicoFlashWrite(MICO_PARTITION_OTA_TEMP, &offset, (uint8_t *)data, take) != kNoErr ||
             !watchdog_ota_progress()) {
@@ -94,7 +98,8 @@ static bool native_write(const uint8_t *data, size_t n)
         transport_crc = m1_crc16(transport_crc, data, take);
         staged += take; data += take; n -= take;
     }
-    m1_ota_status("receiving", NULL, (unsigned)((uint64_t)staged * 100 / expected));
+    unsigned progress = staged * 100u / expected;
+    if (progress != previous) m1_ota_status("receiving", NULL, progress);
     return true;
 }
 
@@ -136,7 +141,7 @@ bool m1_ota_write(const uint8_t *data, size_t n)
         !(unsigned_session ? native_write(data,n) : signed_ota_write(&signed_session,data,n))) {
         m1_ota_abort("Invalid signature, package or Flash write"); return false;
     }
-    if(!unsigned_session && signed_session.authenticated) {
+    if(!unsigned_session && wire_received < OTA_ENVELOPE_SIZE && signed_session.authenticated) {
         const uint8_t *h=signed_session.envelope;
         uint64_t counter=(uint64_t)le32(h+24)|((uint64_t)le32(h+28)<<32);
         mico_rtos_lock_mutex(&m1_lock);

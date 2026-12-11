@@ -145,11 +145,16 @@ int download(const uint8_t *data,unsigned n,int failure){
 
             def upload(data, failure=0, rescue=False, corrupt=False):
                 ok = bool(lib.start(len(data), failure, rescue))
+                if model == 'm1' and ok:
+                    self.assertEqual(count('erases'), 0)
                 for offset in range(0, len(data), 2048):
                     if not ok:
                         break
                     chunk = data[offset:offset+2048]
                     ok = bool(lib.feed(chunk, len(chunk)))
+                    if model == 'm1' and ok:
+                        staged = offset + len(chunk) - (0 if rescue else len(data) - len(image))
+                        self.assertEqual(count('erases'), (staged + 4095) // 4096)
                     self.assertEqual(count('lease'), 0)
                 if ok:
                     if corrupt:
@@ -172,7 +177,7 @@ int download(const uint8_t *data,unsigned n,int failure){
                         self.assertEqual(count(name), 0)
             self.assertTrue(upload(signed))
             self.assertEqual(count('switches'), 1)
-            self.assertEqual(count('erases'), 0xb5000//4096)
+            self.assertEqual(count('erases'), (len(image)+4095)//4096 if model == 'm1' else 0xb5000//4096)
             self.assertGreater(count('progress'), count('erases')+count('writes'))
             self.assertTrue(upload(image, rescue=True))
             for rescue, data in ((False, signed), (True, image)):
