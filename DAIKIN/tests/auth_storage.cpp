@@ -116,4 +116,5 @@ int main(){
  retirementTrust();
 #endif
  puts("production atomic config/pair storage PASS");
+ return 0;
 }
