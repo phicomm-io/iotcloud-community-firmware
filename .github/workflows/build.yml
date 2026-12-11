@@ -1049,10 +1049,13 @@ jobs:
         run: |
           gh release view "$MI_HOME_TAG" --json isPrerelease,isDraft --jq '.isPrerelease and (.isDraft | not)' | grep -qx true
           assets="$(gh release view "$MI_HOME_TAG" --json assets --jq '.assets[].name')"
+          existing="$(mktemp)"
+          trap 'rm -f "$existing"' EXIT
           for file in release-mi-home/*; do
             name="$(basename "$file")"
             if grep -Fxq "$name" <<< "$assets"; then
-              gh release download "$MI_HOME_TAG" --pattern "$name" --output - | cmp - "$file"
+              gh release download "$MI_HOME_TAG" --pattern "$name" --output "$existing" --clobber
+              cmp "$existing" "$file"
             else
               gh release upload "$MI_HOME_TAG" "$file"
             fi
