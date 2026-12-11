@@ -10,7 +10,7 @@ Features, fixes and upgrade requirements for each release.
 
 - **Connection services**. Toggle HTTP, MQTT, LAN UDP and Bemfa independently in the WebUI. Fresh configurations enable HTTP only. The basic management page can re-enable HTTP. OTA, Wi-Fi provisioning and Mi Home pairing pause applicable services and restore the configured state when they end.
 
-- **G3 米家版 / Daikin G2 / G3 Mi Home builds**. The separate G2 and G3 builds support pairing, sensor reporting and clearing pairing when Mi Home Bluetooth is enabled under Connection Services. G3 reports actual battery readings when available. Both models have prebuilt downloads and local build options. Existing G2 Mi Home pairings keep the service active when upgrading from earlier Mi Home builds.
+- **G3 米家版 / Daikin G2 / G3 Mi Home builds**. The separate G2 and G3 builds support pairing, sensor reporting and clearing pairing when Mi Home Bluetooth is enabled under Connection Services. G3 reports actual battery readings when available. Both models have prebuilt downloads and local build options.
 
 - **Daikin connection service settings migration**. v1.1.0-beta.2 fixed the first save of connection service settings after upgrading from a public RC or 0.9 build, preserving existing Wi-Fi and MQTT settings. The issue was introduced in v1.1.0-beta.1 on 2026-12-11.
 
