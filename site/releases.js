@@ -73,6 +73,13 @@ function deviceDownload(model, release, variants, snapshot, native = false) {
  }
  const slug=model==='s30'?'s30-flash':model==='daikin'?'daikin-guide':model==='bry88bba15g'?'daikin-g3-flash':model+'-flash';
  const guide=el('a',t('刷机说明', 'Installation guide'));guide.href=new URL('guides/'+(english?'en/':'')+slug+'.html',siteBase);dialog.append(guide);
+ if (release.tag === 'v1.1.0-beta.1' && (model === 'daikin' || model === 'bry88bba15g')) {
+  const miHome = el('a', t('米家版构建与开源组件', 'Mi Home build and component notices'));
+  miHome.href = new URL('guides/' + (english ? 'en/' : '') + 'open-source-components.html', siteBase);
+  const resources = el('p');
+  resources.append(miHome);
+  dialog.append(resources);
+ }
  if(native&&variants[0][1].checksums)dialog.append(link(t('SHA256 校验文件', 'SHA256 checksums'),variants[0][1].checksums,''));
  button.addEventListener('click',()=>{if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');});
  dialog.addEventListener('close',()=>button.focus());card.append(button,dialog);return card;

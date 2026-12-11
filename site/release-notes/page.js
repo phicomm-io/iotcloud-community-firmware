@@ -92,6 +92,11 @@
           group.append(list);
           const checksum = element('a', t('SHA256 校验文件', 'SHA256 checksums')); checksum.href = '/releases/' + release.tag + '/SHA256SUMS';
           const links = element('p', null, 'notes-actions'); links.append(checksum);
+          if (release.tag === 'v1.1.0-beta.1' && (model === 'daikin' || model === 'bry88bba15g')) {
+            const miHome = element('a', t('米家版构建与开源组件', 'Mi Home build and component notices'));
+            miHome.href = '/guides/' + (english ? 'en/' : '') + 'open-source-components.html';
+            links.append(miHome);
+          }
           if (release.notes === '/releases/' + release.tag + '/notes.md') {
             const notes = element('a', t('完整累计发布说明', 'Complete cumulative notes (Chinese original)')); notes.href = release.notes; links.append(notes);
           }

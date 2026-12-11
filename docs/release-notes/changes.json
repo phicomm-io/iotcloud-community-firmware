@@ -16219,9 +16219,9 @@
         ],
         "variants": [
           "full",
-          "slim",
+          "no-frontend-resources",
           "fresh-air",
-          "fresh-air-slim",
+          "fresh-air-no-frontend-resources",
           "hub"
         ],
         "hardware": [
