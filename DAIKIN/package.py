@@ -78,6 +78,7 @@ if mi_home:
         f"# {manifest['hardware_model']} 米家蓝牙\n\n"
         f"[OTA 固件]({application.name}) · [全量镜像]({factory.name}) · [SHA-256](SHA256SUMS)\n\n"
         "刷入后，在 WebUI 的「连接服务」开启「米家蓝牙」。\n\n"
+        "[开源组件使用说明](https://phicomm-io.github.io/guides/open-source-components.html)\n\n"
         f"协议与参考项目分别适用各自许可证。{source_links}\n",
         encoding='utf-8',
     )

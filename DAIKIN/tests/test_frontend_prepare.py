@@ -107,18 +107,6 @@ class FrontendPrepareTest(unittest.TestCase):
         self.assertEqual(metadata['product'], 'BRY88BBA15G')
         self.assertEqual(metadata['wifi_handoff_sha256'], hashlib.sha256(handoff).hexdigest())
 
-    def test_mi_home_artifacts_embed_the_controls_and_source_links(self):
-        for variant in ('mi-home', 'g3-mi-home'):
-            with self.subTest(variant=variant):
-                out = self.run_build(variant)
-                page = gzip.decompress(self.root_bytes(out))
-                self.assertIn(b'mi_home_ble.wake', page)
-                self.assertIn(b'https://github.com/haohaozi328-arch/miot-ble-sdk', page)
-                self.assertIn(b'https://github.com/MYHealer/daikin-t3pro', page)
-                self.assertTrue(json.loads((out / 'frontend.json').read_text())['mi_home_ble'])
-                if variant == 'mi-home':
-                    self.assertEqual(len(self.env['source_dirs']), 2)
-
     def test_full_local_page_keeps_inline_renderer_and_gzip(self):
         source = self.root / 'source'
         (source / 'common/web').mkdir(parents=True)

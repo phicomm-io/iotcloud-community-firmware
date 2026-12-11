@@ -64,6 +64,7 @@ GROUPS = [
         ('iotcloud-deploy', '自行部署 IoTCloud', '静态前端托管、独立后端与 MQTT 连接', 'IotCloud-部署'),
         ('build-deps', '构建依赖', '工具链、SDK 归档与本地构建', '构建依赖'),
         ('sources', '资源来源', '刷机图片与工具的来源与校验', '资源来源'),
+        ('open-source-components', '开源组件使用说明', '固件组件、米家协议与参考项目的源码和许可证', '开源组件使用说明'),
         ('release-log', '更新日志', '按日期查阅版本变化，也可比较升级差异', 'Release-Log'),
     ]),
 ]
@@ -189,6 +190,7 @@ EN_TITLES = {
  'iotcloud-deploy': ('Deploy IoTCloud', 'China / US nodes, hosting and local devices'),
  'build-deps': ('Build dependencies', 'Toolchains, SDK archives and local builds'),
  'sources': ('Asset sources', 'Image / tool provenance and checksums'),
+ 'open-source-components': ('Open-source component notices', 'Firmware components, the Mi Home protocol and reference projects'),
  'release-log': ('Release Log', 'Release history and upgrade comparisons'),
 }
 EN_GROUP_NAMES = {'m1': 'M1 air quality monitor', 'a1': 'A1 air purifier',
