@@ -27,7 +27,7 @@ static int clientfd;
 static sockaddr_in destination;
 static std::string peerId, deviceId = "02c400000002";
 static uint32_t hubLanBoot = 81;
-static bool localAuthReady = true, otaActive = false, ready = true, heapReady = true;
+static bool localAuthReady = true, otaActive = false, udpRunning = true, ready = true, heapReady = true;
 static ph_auth_state localAuth;
 static ph_auth_store persisted;
 static lc_state lanClient;

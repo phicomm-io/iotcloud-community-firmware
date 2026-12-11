@@ -51,10 +51,11 @@ static esp_err_t logoutHandler(httpd_req_t *req){
   if(context.source==PH_AUTH_HTTP&&!ph_auth_http_logout(&localAuth,header))return jsonResponse(req,"401 Unauthorized","{\"code\":\"unauthorized\"}");
   return jsonResponse(req,"200 OK","{\"code\":\"ok\"}");
 }
+#include "../../common/connection_services_mp.h"
 // HTTP handlers run on the server task; application work is queued below.
 static portMUX_TYPE webMux=portMUX_INITIALIZER_UNLOCKED;
 static volatile bool webPending=false,webDone=true;
-static volatile bool otaActive=false;
+static std::atomic<bool> otaActive{false};
 static String webBody,webResult;
 static unsigned webOperation=0;
 static ph_auth_context webAuthContext;
@@ -95,13 +96,15 @@ static bool publicReadCommand(const String &body,String &response,bool binaryErr
 }
 static esp_err_t commandHandler(httpd_req_t *req){
   if(!authorized(req))return ESP_OK;
-  if(req->content_len<=0||req->content_len>4096)return jsonResponse(req,"413 Payload Too Large","{\"code\":\"invalid_params\",\"message\":\"Command too large\"}");
+  if(req->content_len<=0||req->content_len>(fullHttp ? 4096 : 1024))return jsonResponse(req,"413 Payload Too Large","{\"code\":\"invalid_params\",\"message\":\"Command too large\"}");
   char type[64];if(httpd_req_get_hdr_value_str(req,"Content-Type",type,sizeof(type))!=ESP_OK||strcmp(type,"application/msgpack"))return jsonResponse(req,"415 Unsupported Media Type","{\"code\":\"invalid_params\",\"message\":\"Expected MessagePack\"}");
   String body;if(!body.reserve(req->content_len))return jsonResponse(req,"503 Service Unavailable","{\"code\":\"busy\"}");char buffer[513];int left=req->content_len;
   while(left){int n=httpd_req_recv(req,buffer,min(left,512));if(n<=0)return ESP_FAIL;buffer[n]=0;if(!body.concat(buffer,n))return jsonResponse(req,"503 Service Unavailable","{\"code\":\"busy\"}");left-=n;}
   String response;
   if(!authorized(req))return ESP_OK; // Recheck after receiving the body.
-  if(!otaActive&&publicReadCommand(body,response))return jsonResponse(req,response.startsWith("{")?"503 Service Unavailable":"200 OK",response);
+  if(!fullHttp && !ph_http_basic_command(PH_WIRE_MSGPACK,body.c_str(),body.length()))
+    return jsonResponse(req,"503 Service Unavailable","{\"code\":\"busy\"}");
+  if(fullHttp&&!otaActive&&publicReadCommand(body,response))return jsonResponse(req,response.startsWith("{")?"503 Service Unavailable":"200 OK",response);
   if(webPending||!webDone)return jsonResponse(req,"503 Service Unavailable","{\"code\":\"busy\",\"message\":\"Command still pending\"}");
   if(!captureWebAuthorization(req))return ESP_OK;
   webOperation=0;webBody=body;webDone=false;
@@ -155,6 +158,7 @@ static String backupExecute(){
   }
 }
 static esp_err_t backupHandler(httpd_req_t *req){
+  if(!fullHttp)return jsonResponse(req,"503 Service Unavailable","{\"code\":\"busy\"}");
   if(!authorized(req))return ESP_OK;
   bool passwordSet;portENTER_CRITICAL(&authMux);passwordSet=*webPassword;portEXIT_CRITICAL(&authMux);
   if(!passwordSet)return jsonResponse(req,"403 Forbidden","{\"code\":\"set_web_password_first\"}");
@@ -211,7 +215,17 @@ static esp_err_t uploadFirmware(httpd_req_t *req,bool signedImage,const daikin::
 #ifdef IOTCLOUD_BRY88_SCREEN
   if(g3OnlineBusy||otaActive||screenUploadBusy||screenImage.active||!screenModulePowerBegin())return jsonResponse(req,"503 Service Unavailable","{\"code\":\"busy\"}");
 #endif
-  otaActive=true;uint8_t buffer[1024];int left=req->content_len-envelope;
+  connectionsQuiesced=false;otaActive=true;
+  const uint32_t deadline=millis()+5000;
+  while(!connectionsQuiesced&&!due(millis(),deadline))vTaskDelay(pdMS_TO_TICKS(20));
+  if(!connectionsQuiesced){
+    otaActive=false;
+#ifdef IOTCLOUD_BRY88_SCREEN
+    screenModulePowerEnd();
+#endif
+    return jsonResponse(req,"503 Service Unavailable","{\"code\":\"busy\"}");
+  }
+  uint8_t buffer[1024];int left=req->content_len-envelope;
   static_assert(sizeof(buffer)>=OTA_ENVELOPE_SIZE+daikin::firmwarePrefixSize,"OTA prefix buffer too small");
   OtaFlash flash={partition,0,0};signed_ota verifier;
 #ifdef IOTCLOUD_BRY88_SCREEN
@@ -240,6 +254,7 @@ static esp_err_t uploadFirmware(httpd_req_t *req,bool signedImage,const daikin::
   if(ok){ok=esp_ota_end(flash.handle)==ESP_OK;flash.handle=0;}
   if(flash.handle)esp_ota_abort(flash.handle);
   if(ok)ok=esp_ota_set_boot_partition(partition)==ESP_OK;
+  if(ok){otaRebootPending=true;rebootAt=millis()+1500;}
   otaActive=false;
 #ifdef IOTCLOUD_BRY88_SCREEN
   if(!ok)screenModulePowerEnd(); // On success keep SET low until the restart.
@@ -247,7 +262,6 @@ static esp_err_t uploadFirmware(httpd_req_t *req,bool signedImage,const daikin::
 #endif
   if(!ok)return jsonResponse(req,"400 Bad Request","{\"code\":\"invalid_image\",\"message\":\"Signature, target, digest or flash validation failed\"}");
   prefs.putBool("ota_signed",signedImage);
-  rebootAt=millis()+1500;
   return jsonResponse(req,"202 Accepted","{\"code\":\"accepted\",\"message\":\"Image verified; rebooting\"}");
 }
 static esp_err_t uploadHandler(httpd_req_t *req){
@@ -279,6 +293,7 @@ static esp_err_t infoHandler(httpd_req_t *req){
   String body;serializeWireMP(reply,body);return jsonResponse(req,"200 OK",body);
 }
 static esp_err_t statusHandler(httpd_req_t *req){
+  if(!fullHttp)return jsonResponse(req,"503 Service Unavailable","{\"code\":\"busy\"}");
   if(!authorized(req))return ESP_OK;
   String response;
   if(otaActive||!businessReadSnapshot.copy(response,true,millis()))return jsonResponse(req,"503 Service Unavailable","{\"code\":\"busy\"}");
@@ -310,6 +325,7 @@ static esp_err_t hubApiHandler(httpd_req_t *req){
   if(path=="/api/auth/login"&&req->method==HTTP_POST)return loginHandler(req);
   if(path=="/api/auth/logout"&&req->method==HTTP_POST)return logoutHandler(req);
   if(!authorized(req))return ESP_OK;
+  if(!fullHttp)return jsonResponse(req,"503 Service Unavailable","{\"code\":\"busy\"}");
   const bool deviceCommand=path.startsWith("/api/hub/devices/");
   if(req->content_len>(deviceCommand?int(LAN_V4_REQUEST_MAX):12288)||req->content_len<0)return jsonResponse(req,"413 Payload Too Large","{\"code\":\"invalid_params\"}");
   if(!get&&req->method!=HTTP_DELETE){char type[64]={};if(httpd_req_get_hdr_value_str(req,"Content-Type",type,sizeof(type))!=ESP_OK||strcmp(type,"application/msgpack"))return jsonResponse(req,"415 Unsupported Media Type","{\"code\":\"invalid_params\"}");}

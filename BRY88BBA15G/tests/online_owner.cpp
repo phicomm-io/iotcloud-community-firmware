@@ -17,6 +17,7 @@ using std::min;
 struct String:std::string {using std::string::string;};
 static size_t testStrlcpy(char *out,const char *in,size_t n){size_t len=strlen(in);if(n){memcpy(out,in,std::min(len,n-1));out[std::min(len,n-1)]=0;}return len;}
 #define strlcpy testStrlcpy
+static bool connectionsQuiesced,otaRebootPending;
 static uint32_t now=100;static uint32_t millis(){return now;}static void delay(unsigned n){now+=n;}
 static char version[32]="1.0.0-rc.5";
 static bool g3OnlineBusy,otaActive,screenUploadBusy,screenWeatherBusy;
@@ -77,8 +78,8 @@ bool signed_ota_write(signed_ota *v,const uint8_t *bytes,size_t n){
 bool signed_ota_finish(signed_ota*v){verifyCount++;return signatureValid&&v->received==v->total;}
 #include "../online_ota.inc"
 static void command(const char*name,JsonObjectConst params,const char*expected){DynamicJsonDocument result(4096);assert(!strcmp(g3OnlineCommand(String(name),params,result.to<JsonObject>()),expected));}
-static void runTask(){inWorker=true;g3OnlineWorker(pendingTask);inWorker=false;g3OnlinePoll();assert(!g3OnlineBusy&&!g3Online.busy);}
-static void reset(){response.clear();flash.clear();requested.clear();cutoff=SIZE_MAX;httpLength=-2;httpStatus=200;activate=abortCount=endCount=verifyCount=beginPower=endPower=0;powerHealthy=powerReady=signatureValid=taskAccepted=true;inWorker=false;largest=48000;rebootAt=0;otaActive=g3OnlineBusy=false;g3Online={"idle","","github","","",0,false,false,false,false};}
+static void runTask(){connectionsQuiesced=otaActive;inWorker=true;g3OnlineWorker(pendingTask);inWorker=false;g3OnlinePoll();assert(!g3OnlineBusy&&!g3Online.busy);}
+static void reset(){response.clear();flash.clear();requested.clear();cutoff=SIZE_MAX;httpLength=-2;httpStatus=200;activate=abortCount=endCount=verifyCount=beginPower=endPower=0;powerHealthy=powerReady=signatureValid=taskAccepted=true;inWorker=false;largest=48000;rebootAt=0;otaActive=g3OnlineBusy=otaRebootPending=false;g3Online={"idle","","github","","",0,false,false,false,false};}
 static void image(){response.resize(OTA_ENVELOPE_SIZE+4096);auto p=response.data()+OTA_ENVELOPE_SIZE;p[0]=0xe9;const uint8_t magic[]={0x32,0x54,0xcd,0xab};memcpy(p+32,magic,4);memcpy(p+80,app.project_name,32);memcpy(p+288,&daikin_target,64);}
 static void install(){g3Online.available=true;g3Online.size=response.size();strlcpy(g3Online.url,"https://example.test/release.signed",sizeof(g3Online.url));DynamicJsonDocument empty(64);command("ota.install",empty.to<JsonObject>(),"accepted");runTask();}
 int main(){

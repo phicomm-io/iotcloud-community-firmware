@@ -60,6 +60,7 @@ extern "C" {
 #include "../../common/ota/signed_ota.h"
 }
 #include "web.h"
+#include "../../common/connection_services.h"
 #ifndef IOTCLOUD_HUB
 #include "xiaomi_iot/mi_home_ble.h"
 #endif
@@ -86,7 +87,11 @@ static uint32_t sgpSince=0, nextSample=0, nextSgp=0, nextPublish=0, connectAt=0;
 static volatile uint32_t rebootAt=0;
 static String deviceId, apName, mqttRoot, deviceHostname;
 static portMUX_TYPE mqttMux=portMUX_INITIALIZER_UNLOCKED;
+#ifdef IOTCLOUD_BRY88_SCREEN
+static char *mqttPending=nullptr;
+#else
 static char mqttPending[4097];
+#endif
 static volatile bool mqttQueued=false;
 static bool mqttReceiving=false;
 static size_t mqttReceived=0;
@@ -96,6 +101,26 @@ static constexpr size_t configCapacity=16384;
 static constexpr size_t configCapacity=6144;
 #endif
 static DynamicJsonDocument config(configCapacity);
+static constexpr uint8_t supportedConnections=PH_CONN_HTTP|PH_CONN_MQTT|PH_CONN_UDP|
+#ifdef IOTCLOUD_HUB
+    PH_CONN_BEMFA;
+#else
+    PH_CONN_XIAOMI;
+#endif
+static std::atomic<uint8_t> desiredConnections{PH_CONN_HTTP};
+static std::atomic<bool> connectionsQuiesced{false};
+static std::atomic<bool> fullHttp{true};
+static std::atomic<bool> otaRebootPending{false};
+static bool udpRunning=false;
+static uint32_t connectedSince=0;
+static void loadConnections(){
+  uint8_t legacy=(config["mqtt"]["host"] | "")[0]?PH_CONN_MQTT:0;
+#ifdef IOTCLOUD_HUB
+  if(config["hub"]["bemfa"]["enabled"]==true)legacy|=PH_CONN_BEMFA;
+#endif
+  desiredConnections=ph_connections_desired(config["connections"] | 0,legacy,supportedConnections);
+}
+static bool connectionEnabled(uint8_t service){return (desiredConnections.load() & service)!=0;}
 static bool configRecovery=false;
 #ifdef IOTCLOUD_HUB
 static iotcloud::HubService hubService(config);
@@ -199,12 +224,12 @@ static String loadLegacyConfigText(){
 }
 static bool due(uint32_t now,uint32_t at){return int32_t(now-at)>=0;}
 static bool saveConfigTransaction(DynamicJsonDocument &candidate,bool forceRevoke){
-  if(!localAuthReady){bool saved=persistAuthConfig(candidate,ph_auth_store_empty_value());if(saved)invalidateBusinessStatusCache();return saved;}
+  if(!localAuthReady){bool saved=persistAuthConfig(candidate,ph_auth_store_empty_value());if(saved){loadConnections();invalidateBusinessStatusCache();}return saved;}
   struct Transaction {DynamicJsonDocument *candidate;} transaction{&candidate};
   char password[33];strlcpy(password,candidate["auth"]["password"]|"",sizeof(password));
   bool saved=ph_auth_credential_commit(&localAuth,password,forceRevoke,
     [](void *opaque,const ph_auth_store *store){return persistAuthConfig(*static_cast<Transaction*>(opaque)->candidate,store);},&transaction);
-  memset(password,0,sizeof(password));if(saved)invalidateBusinessStatusCache();return saved;
+  memset(password,0,sizeof(password));if(saved){loadConnections();invalidateBusinessStatusCache();}return saved;
 }
 static bool saveConfig(DynamicJsonDocument &candidate){return saveConfigTransaction(candidate,false);}
 #ifndef IOTCLOUD_BRY88_SCREEN
@@ -288,6 +313,9 @@ static bool g3WifiWorkBusy();
 static const char *g3OnlineCommand(const String &,JsonObjectConst,JsonObject);
 static void g3OnlinePoll();
 #endif
+#ifdef IOTCLOUD_HUB
+static void hubConnectionSettingsChanged(bool mqttChanged, bool bemfaChanged);
+#endif
 #include "commands.inc"
 #include "http.inc"
 #ifdef IOTCLOUD_BRY88_SCREEN
@@ -304,6 +332,11 @@ static bool g3WifiWorkBusy() {
 #ifdef IOTCLOUD_HUB
 #include "hub_lan.inc"
 #include "hub.inc"
+static bool hubBemfaRestart=false;
+static void hubConnectionSettingsChanged(bool mqttChanged, bool bemfaChanged){
+  if(mqttChanged)hubUpstreamChanged();
+  if(bemfaChanged){stopBemfa();hubBemfaRestart=true;}
+}
 #include "home.inc"
 #endif
 static void pollStationRetry(uint32_t now) {
@@ -329,7 +362,6 @@ static void pollStationRetry(uint32_t now) {
 }
 
 static void pollWifi(uint32_t now) {
-  static uint32_t connectedSince = 0;
 #ifdef IOTCLOUD_BRY88_SCREEN
   const bool wifiWorkBusy = g3WifiWorkBusy();
   if (!wifiWorkBusy)
@@ -351,7 +383,7 @@ static void pollWifi(uint32_t now) {
       connectedSince = now;
       if (MDNS.begin(deviceHostname.c_str())) {
         MDNS.addService("http", "tcp", 80);
-        advertiseLanBusiness();
+        if(udpRunning)advertiseLanBusiness();
       }
     }
     if (!needsProvisioning && setupIdle && apActive &&
@@ -410,7 +442,7 @@ void setup(){
     }
   }
   config.shrinkToFit();
-  updatePassword();initLocalAuth();indicator=config["indicator"]|false;
+  loadConnections();updatePassword();initLocalAuth();indicator=config["indicator"]|false;
   customLightSettings=daikin::readLightSettings(config["indicator_rules"],lightSettings);
   // Keep the firmware timer in charge of automatic retries.
   WiFi.setAutoReconnect(false);
@@ -471,8 +503,8 @@ void setup(){
 #endif
   // Confirm local startup once the command server is available.
   if(web)esp_ota_mark_app_valid_cancel_rollback();
-  if(!sensorBoot)sensorBoot=esp_random()|1;sensorUdp.begin(11288);
-  startMqtt();Serial.printf("iotcloud %s %s %s\n",hardwareModel,version,deviceId.c_str());
+  if(!sensorBoot)sensorBoot=esp_random()|1;
+  mqttRestart=true;Serial.printf("iotcloud %s %s %s\n",hardwareModel,version,deviceId.c_str());
 #ifdef IOTCLOUD_BRY88_SCREEN
   // Keep console baud independent of APB when DFS selects the 10 MHz crystal.
   Serial.flush();
@@ -485,11 +517,72 @@ void setup(){
   ESP_ERROR_CHECK(esp_pm_configure(&power));
 #endif
 }
+static bool pollConnections(){
+  const bool ota=otaActive || otaRebootPending
+#ifdef IOTCLOUD_BRY88_SCREEN
+      || screenOtaActive() || screenUploadBusy
+#endif
+      ;
+  const bool pairing=
+#ifdef IOTCLOUD_HUB
+      false;
+#else
+      miHomeBlePairingActive();
+#endif
+  const bool provisioning=WiFi.scanComplete()==WIFI_SCAN_RUNNING ||
+      ((WiFi.getMode() & WIFI_AP) && WiFi.status()!=WL_CONNECTED) || wifiRestart
+#ifdef IOTCLOUD_BRY88_SCREEN
+      || g3WifiSetup != G3WifiSetup::Idle
+#endif
+      ;
+  const bool highMemory=pairing || provisioning
+#ifdef IOTCLOUD_BRY88_SCREEN
+      || g3OnlineBusy || screenWeatherBusy
+#endif
+      ;
+  const bool paused=ota || highMemory;
+  const uint8_t running=ph_connections_running(desiredConnections,ota,highMemory,
+                                                (!ota && !provisioning && pairing) ? PH_CONN_XIAOMI : 0);
+  fullHttp=(running & PH_CONN_HTTP)!=0;
+  static bool wasPaused=false;
+  if(!paused && wasPaused)mqttRestart=true;
+  if(!(running & PH_CONN_MQTT) && mqtt)stopMqtt();
+
+  const bool wantUdp=(running & PH_CONN_UDP)!=0;
+  if(!wantUdp && udpRunning){
+    sensorUdp.stop();
+    lan_v4_server_release(&lanBusinessServer);
+    udpRunning=false;
+    if(connectedSince)mdns_service_remove("_openiot","_udp");
+#ifdef IOTCLOUD_HUB
+    hubLanReset();
+#endif
+  }else if(wantUdp && !udpRunning){
+    udpRunning=sensorUdp.begin(11288);
+    if(udpRunning && connectedSince)advertiseLanBusiness();
+  }
+#ifdef IOTCLOUD_HUB
+  if(paused && !wasPaused){stopBemfa();hubResetInbox();}
+  if(!paused && (wasPaused || hubBemfaRestart)){
+    hubBemfaRestart=false;
+    if(!hubReload)startBemfa();
+  }
+  const bool bleQuiesced=true;
+#else
+  const bool bleQuiesced=miHomeBleSetEnabled(running & PH_CONN_XIAOMI);
+#endif
+  wasPaused=paused;
+  connectionsQuiesced=ota && bleQuiesced;
+  return paused;
+}
+
 void loop(){
   uint32_t now=millis();
+  const bool connectionsPaused=pollConnections();
   pollLocalControls(now);
-  if(!otaActive){pollSessions();pollLanPairing();}
-  pollBusinessStatusCache(now);pollLanBusiness();
+  if(udpRunning){pollSessions();pollLanPairing();pollLanBusiness();}
+  if(!connectionsPaused)
+    pollBusinessStatusCache(now);
   if(webPending){
     if(webAuthRequired&&!localAuthContextValid(&webAuthContext)){
       webResult="{\"code\":\"unauthorized\"}";
@@ -522,7 +615,8 @@ void loop(){
   static bool previousHcho=false,previousPm10=false;
   if(previousHcho!=hchoPresent||previousPm10!=sensorPresent(PM10)){previousHcho=hchoPresent;previousPm10=sensorPresent(PM10);haBirth=true;}
   #ifdef IOTCLOUD_HUB
-  pollHub(now);pollHubHttpCommand(millis());
+  if(!connectionsPaused)pollHub(now);
+  pollHubHttpCommand(millis());
   const bool outputReady=mqttConnected||hubReady();
 #else
   const bool outputReady=mqttConnected;
@@ -530,7 +624,7 @@ void loop(){
   if(haBirth&&outputReady){haBirth=false;discovery();}
   if(outputReady&&due(now,nextPublish)){nextPublish=now+5000;publishState();}
 #ifndef IOTCLOUD_HUB
-  if (miHomeBleSetEnabled(!otaActive && !rebootAt)) {
+  if (miHomeBleStarted()) {
     static uint32_t nextMiHomeSample = 0;
     if (due(now, nextMiHomeSample)) {
       nextMiHomeSample = now + 10000;
@@ -547,7 +641,7 @@ void loop(){
     miHomeBlePoll(now);
   }
 #endif
-  if(mqttRestart){mqttRestart=false;startMqtt();}
+  if(mqttRestart&&!connectionsPaused){mqttRestart=false;startMqtt();}
   if(wifiRestart){wifiRestart=false;startWifi();}
   pollIndicators(now);
   pollWifi(millis());
@@ -555,7 +649,7 @@ void loop(){
   pollG3PortalDns(millis());
 #endif
   #ifdef IOTCLOUD_HUB
-  pollHome(millis());
+  if(!connectionsPaused)pollHome(millis());
   #endif
   if(!otaActive&&rebootAt&&due(now,rebootAt))ESP.restart();
   // Local serial console uses the same bounded command dispatcher. Credentials

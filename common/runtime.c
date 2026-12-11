@@ -780,16 +780,16 @@ static bool feature_worker_should_stop(void){
   unlock();return stop;
 }
 #endif
+#include "connection_services_mico.h"
 static void feature_worker(mico_thread_arg_t arg) {
   UNUSED_PARAMETER(arg);
 #ifdef FEATURE_DEVICE_A1
   /* Restart after OTA must never replay a press from the suspended worker. */
   a1_input_clear();
 #endif
-  char *wire = malloc(FEATURE_WIRE_MAX + 1);
+  char *wire = NULL;
   feature_config_t *c = malloc(sizeof(*c));
-  if (!wire || !c) {
-    free(wire);
+  if (!c) {
     free(c);
 #ifdef PHICOMM_DEVICE_OTA
     watchdog_binding_enable(false);lock();worker_running=false;worker_ready=false;unlock();
@@ -802,30 +802,41 @@ static void feature_worker(mico_thread_arg_t arg) {
 #ifdef PHICOMM_DEVICE_OTA
   lock();worker_ready=true;unlock();
 #endif
-  udp = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-  if (udp >= 0) {
-#ifdef FEATURE_DEVICE_A1
-    int broadcast=1;setsockopt(udp,SOL_SOCKET,SO_BROADCAST,&broadcast,sizeof(broadcast));
-#endif
-    struct sockaddr_in a;
-    memset(&a, 0, sizeof(a));
-    a.sin_family = AF_INET;
-    a.sin_port = htons(FEATURE_PORT);
-    a.sin_addr.s_addr = INADDR_ANY;
-    if (bind(udp, (struct sockaddr *)&a, sizeof(a)) < 0) {
-      close(udp);
-      udp = -1;
-    }
-  }
-#ifdef FEATURE_DEVICE_A1
-  lan_business_start(boot_id,"a1",A1_VERSION);
-#else
-  lan_business_start(boot_id,"m1",M1_VERSION);
-#endif
   for (;;) {
 #ifdef PHICOMM_DEVICE_OTA
     if(feature_worker_should_stop())break;
 #endif
+    bool want_udp=(ph_mico_connections() & PH_CONN_UDP) && !ph_mico_connections_paused();
+    if (!want_udp && udp>=0) {
+      lan_business_stop();
+      close(udp);udp=-1;
+      free(wire);wire=NULL;
+    } else if (want_udp && udp<0) {
+      wire=malloc(FEATURE_WIRE_MAX+1);
+      if(wire) {
+        udp = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+        if (udp >= 0) {
+#ifdef FEATURE_DEVICE_A1
+          int broadcast=1;setsockopt(udp,SOL_SOCKET,SO_BROADCAST,&broadcast,sizeof(broadcast));
+#endif
+          struct sockaddr_in a;
+          memset(&a, 0, sizeof(a));
+          a.sin_family = AF_INET;
+          a.sin_port = htons(FEATURE_PORT);
+          a.sin_addr.s_addr = INADDR_ANY;
+          if (bind(udp, (struct sockaddr *)&a, sizeof(a)) < 0) {
+            close(udp);
+            udp = -1;
+          }
+        }
+#ifdef FEATURE_DEVICE_A1
+        if(udp>=0)lan_business_start(boot_id,"a1",A1_VERSION);
+#else
+        if(udp>=0)lan_business_start(boot_id,"m1",M1_VERSION);
+#endif
+        if(udp<0){free(wire);wire=NULL;}
+      }
+    }
 #ifdef FEATURE_DEVICE_A1
     a1_input_poll();
 #endif
@@ -908,7 +919,7 @@ static void feature_worker(mico_thread_arg_t arg) {
       }
     }
     group_poll(c,now);
-    for(unsigned i=0;i<c->peer_count;i++)sensor_poll(c,i,now,state.mqtt_connected);
+    if(udp>=0)for(unsigned i=0;i<c->peer_count;i++)sensor_poll(c,i,now,state.mqtt_connected);
     if ((uint32_t)(now - tick_at) >= 5000) {
       tick_at = now;
       feature_sample_t current[FEATURE_MAX_PEERS];
@@ -932,9 +943,9 @@ static void feature_worker(mico_thread_arg_t arg) {
       service_cache_changed(SERVICE_CACHE_STATUS);
     }
 #endif
-    lan_client_poll();
-    lan_business_poll();
     if (udp >= 0) {
+      lan_client_poll();
+      lan_business_poll();
       fd_set fds;
       FD_ZERO(&fds);
       FD_SET(udp, &fds);

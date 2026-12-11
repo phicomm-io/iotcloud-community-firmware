@@ -697,3 +697,20 @@ static void backup_finish(bool ok) {
     mico_rtos_unlock_mutex(&a1_lock);
 }
 #include "../common/backup_mico.inc"
+
+#define CONNECTION_RECORD ((app_storage_t *)a1_config)->bemfa.connection_services
+#define CONNECTION_LEGACY ((a1_config->mqtt_host[0] && ((app_storage_t *)a1_config)->bemfa.mqtt_enabled ? PH_CONN_MQTT : 0) | (((app_storage_t *)a1_config)->bemfa.enabled ? PH_CONN_BEMFA : 0))
+#define CONNECTION_LOCK() mico_rtos_lock_mutex(&a1_config_lock)
+#define CONNECTION_UNLOCK() mico_rtos_unlock_mutex(&a1_config_lock)
+#define CONNECTION_RESERVE() true
+#define CONNECTION_RELEASE() (void)0
+#define CONNECTION_SAVE() flush_locked()
+static bool connections_high_memory(void)
+{
+    mico_rtos_lock_mutex(&a1_lock);
+    bool active=a1_state.scan_busy || a1_state.ap_active || a1_state.wifi_trial_active;
+    mico_rtos_unlock_mutex(&a1_lock);
+    return active;
+}
+#define CONNECTION_HIGH_MEMORY connections_high_memory()
+#include "../common/connection_services_mico.inc"

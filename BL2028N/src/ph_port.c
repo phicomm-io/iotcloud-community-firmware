@@ -23,6 +23,7 @@ extern void set_printf_port(unsigned char);
 #include "button.h"
 #include "indicator.h"
 #include "port_internal.h"
+#include "../common/connection_services_mp.h"
 #include "factory_mac.h"
 #include "boot_trace.h"
 #include "memory_policy.h"
@@ -388,6 +389,16 @@ static bool get_text(const ph_value *p,const char *key,char *out,size_t cap) {
 #define PH_RELEASE_IMAGE_SUFFIX ".rbl"
 #include "update.inc"
 bool bl_scan_busy(void) {return scan_state!=0;}
+bool bl_wifi_provisioning(void) {
+ return Main_IsOpenAccessPointMode() || scan_state==1 || scan_state==2;
+}
+uint8_t bl_connections(void) {
+ return ph_connections_desired(bl_device.settings.connection_services,
+     *CFG_GetMQTTHost()?PH_CONN_MQTT:0,PH_S30_SERVICES);
+}
+bool bl_http_basic(void) {
+ return bl_ota_pending || bl_wifi_provisioning() || !(bl_connections() & PH_CONN_HTTP);
+}
 static const char *platform_action(void *unused,const char *action,const ph_value *p,ph_writer *w,bool admin) {
  (void)unused;ph_value values,v;char section[24],a[128]={0},b[128]={0},c[128]={0};int64_t port;
  bool restart_after_save=false;
@@ -400,6 +411,21 @@ static const char *platform_action(void *unused,const char *action,const ph_valu
   phw_end(w);return "ok";
  }
  if(!admin)return "unauthorized";
+ if(!strcmp(action,"services.get")||!strcmp(action,"services.set")) {
+  uint8_t desired=bl_connections();
+  bool write=!strcmp(action,"services.set");
+  if(write) {
+   if(!ph_connections_parse(p,PH_S30_SERVICES,&desired))return "invalid_params";
+   uint8_t previous=bl_device.settings.connection_services;
+   bl_device.settings.connection_services=desired | PH_CONN_SAVED;
+   if(!save(NULL,&bl_device.settings)){
+    bl_device.settings.connection_services=previous;return "storage_error";
+   }
+   ph_status_cache_suspend(&bl_device,!(desired & PH_CONN_HTTP));
+  } else if(p->count)return "invalid_params";
+  ph_connections_write(w,PH_S30_SERVICES,desired);
+  return write?"accepted":"ok";
+ }
  if(!strncmp(action,"ota.",4)&&strcmp(action,"ota.start"))return update_action(action,p,w);
  if(!strcmp(action,"wifi.scan")) {
   if(p->count)return "invalid_params";
@@ -540,7 +566,7 @@ int PH_BL_TakeLinkRecovery(void) {
  if(!bl_ready)return 0;
  lock();
  bool allowed=Main_IsConnectedToWiFi()&&!Main_IsOpenAccessPointMode()&&
-  !bl_ota_pending&&!bl_scan_busy()&&!reboot_pending&&!reset_requested;
+  !bl_ota_pending&&!bl_wifi_provisioning()&&!reboot_pending&&!reset_requested;
  bool recover=PH_BL_LinkTakeRecovery(allowed);unlock();return recover;
 }
 static void mqtt_step(uint32_t t) {
@@ -548,7 +574,7 @@ static void mqtt_step(uint32_t t) {
   * available to setup scans, page transfers and OTA until it is useful. */
  lock();
  bool start=!mqtt_started&&(!mqtt_attempted||(uint32_t)(t-mqtt_attempt_at)>=5000u)&&
-  !bl_ota_pending&&!bl_scan_busy()&&Main_IsConnectedToWiFi()&&*CFG_GetMQTTHost();
+  (bl_connections() & PH_CONN_MQTT)&&!bl_ota_pending&&!bl_wifi_provisioning()&&Main_IsConnectedToWiFi()&&*CFG_GetMQTTHost();
  if(start) {
   ph_status_cache_suspend(&bl_device,true);
   start=xPortGetFreeHeapSize()>=PH_MQTT_START_HEAP;
@@ -564,7 +590,7 @@ static void network_thread(beken_thread_arg_t arg) {
   uint32_t t=now(NULL);unsigned reset=0;char url[128]="";bool restart=false;
   scan_step(t);mqtt_step(t);
   char clock_host[64];lock();memcpy(clock_host,bl_device.settings.ntp_host,sizeof(clock_host));
-  bool clock_enabled=Main_IsConnectedToWiFi()&&!bl_ota_pending&&!bl_scan_busy();unlock();
+  bool clock_enabled=Main_IsConnectedToWiFi()&&!bl_ota_pending&&!bl_wifi_provisioning();unlock();
   PH_BL_LinkPoll(clock_enabled&&!Main_IsOpenAccessPointMode());
 #ifdef PH_HOST_TEST
   /* Socket harnesses are deterministic and do not contact public clock
@@ -593,8 +619,9 @@ static void network_thread(beken_thread_arg_t arg) {
    }
   }
   bool upgrading=bl_ota_pending;
+  bool udp_paused=upgrading||bl_wifi_provisioning()||!(bl_connections() & PH_CONN_UDP);
 #ifdef PH_S30_LAN_V4
-  if(upgrading)ph_lan_v4_pause(&udp_state);else ph_lan_v4_poll(&udp_state);
+  if(udp_paused)ph_lan_v4_pause(&udp_state);else ph_lan_v4_poll(&udp_state);
 #endif
   unlock();
   if(reset) {
@@ -603,7 +630,7 @@ static void network_thread(beken_thread_arg_t arg) {
    CFG_Save_IfThereArePendingChanges();HAL_RebootModule();
   }
   if(restart)HAL_RebootModule();
-  if(upgrading) {
+  if(udp_paused) {
 #ifdef PH_S30_LAN_V4
    PH_BL_MdnsPoll(false);
 #endif

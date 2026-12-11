@@ -116,6 +116,7 @@ static ph_http_action prepare(ph_http_exchange *x)
     }
     return a;
 }
+#include "../../common/connection_services_mico.h"
 static ph_http_action begin(ph_http_exchange *x)
 {
     const ph_http_request *r=x->request;
@@ -138,6 +139,8 @@ static ph_http_action begin(ph_http_exchange *x)
     if(!strcmp(r->method,"OPTIONS")) {
         response(x,*x->response.cors?200:403,"text/plain","",0);return PH_HTTP_REPLY;
     }
+    if ((ph_mico_connections_paused() || !(ph_mico_connections() & PH_CONN_HTTP)) &&
+        !ph_http_basic_path(r->path)) {ph_http_busy(x);return PH_HTTP_REPLY;}
     if(!strcmp(r->method,"GET") && route_matches(r->path,"/api/v1/info")){
         http_auth_info(&product,x);return PH_HTTP_REPLY;
     }
@@ -203,7 +206,8 @@ static void complete(ph_http_exchange *x)
     }
     if(operation==RESTORE){const char *code=device_backup_import(product.body,product.used);ph_http_message(&product,x,!strcmp(code,"accepted")?202:!strcmp(code,"busy")?409:400,code);return;}
 #if defined(PHICOMM_STATUS_MODEL) && PHICOMM_STATUS_MODEL == 2
-    if(product.control_credit && ph_http_control_command(&product,x))return;
+    if(!ph_mico_connections_paused() && (ph_mico_connections() & PH_CONN_HTTP) &&
+       product.control_credit && ph_http_control_command(&product,x))return;
 #endif
     ph_http_command_mp(&product,x,product.body,product.used);
     /* Request is borrowed synchronously; response owns all output bytes. */
@@ -230,7 +234,7 @@ static void release(ph_http_exchange *x,bool sent)
     }
     upload_open=false;
 }
-static unsigned admission(void) { return ota_job_active()?2:PH_HTTP_CLIENT_SLOTS; }
+static unsigned admission(void) { return (ph_mico_connections_paused() || !(ph_mico_connections() & PH_CONN_HTTP))?2:PH_HTTP_CLIENT_SLOTS; }
 static const ph_http_app app={begin,prepare,body_chunk,complete,release,admission};
 int AppHttpdStart(void) { return ph_http_start(&app,PH_HTTP_CLIENT_SLOTS); }
 int AppHttpdStop(void) { return ph_http_stop(); }

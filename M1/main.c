@@ -246,9 +246,9 @@ static void alarm_load_locked(m1_alarm_config_t *out)
         memset(out, 0, sizeof(*out));
     /* Older threshold-only records retain their limits and revision. A new
      * or unrecognised alarm extension always starts with both buzzers off. */
-    if (out->reserved[0] != M1_ALARM_SCHEMA || (out->reserved[1] & ~3u) || out->reserved[2]) {
+    if (out->reserved[0] != M1_ALARM_SCHEMA || (out->reserved[1] & ~3u)) {
         out->reserved[0] = M1_ALARM_SCHEMA;
-        out->reserved[1] = out->reserved[2] = 0;
+        out->reserved[1] = 0;
     }
 }
 
@@ -274,6 +274,7 @@ const char *m1_alarm_set(bool pm25, uint16_t low, uint16_t high, uint32_t revisi
         uint8_t old[20];
         uint8_t *live = ((app_storage_t *)app_config)->reserved_controller_config;
         memcpy(old, live, sizeof(old));
+        next.reserved[2]=live[offsetof(m1_alarm_config_t,reserved)+2];
         uint16_t *pair = pm25 ? next.pm25 : next.hcho;
         pair[0] = low; pair[1] = high;
         next.magic = M1_ALARM_MAGIC; next.revision++;
@@ -690,3 +691,20 @@ static void backup_finish(bool ok) {
     mico_rtos_unlock_mutex(&m1_lock);
 }
 #include "../common/backup_mico.inc"
+
+#define CONNECTION_RECORD ((app_storage_t *)app_config)->reserved_controller_config[offsetof(m1_alarm_config_t,reserved)+2]
+#define CONNECTION_LEGACY (app_config->mqtt_host[0] ? PH_CONN_MQTT : 0)
+#define CONNECTION_LOCK() mico_rtos_lock_mutex(&config_lock)
+#define CONNECTION_UNLOCK() mico_rtos_unlock_mutex(&config_lock)
+#define CONNECTION_RESERVE() true
+#define CONNECTION_RELEASE() (void)0
+#define CONNECTION_SAVE() (mico_system_context_update(m1_context)==kNoErr)
+static bool connections_high_memory(void)
+{
+    mico_rtos_lock_mutex(&m1_lock);
+    bool active=m1_state.scan_busy || m1_state.ap_active || m1_state.wifi_trial_active || m1_state.mcu_updating;
+    mico_rtos_unlock_mutex(&m1_lock);
+    return active;
+}
+#define CONNECTION_HIGH_MEMORY connections_high_memory()
+#include "../common/connection_services_mico.inc"

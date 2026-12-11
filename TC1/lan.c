@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "lan.h"
+#include "../common/connection_services_mico.h"
 #include "main.h"
 #include "user_wifi.h"
 #include "mico_system.h"
@@ -31,7 +32,7 @@ static void tc1_lan_worker(mico_thread_arg_t arg)
     mico_rtos_lock_mutex(&tc1_lan_lock);tc1_lan_ready=true;mico_rtos_unlock_mutex(&tc1_lan_lock);
     for(;;){
         mico_rtos_lock_mutex(&tc1_lan_lock);bool stop=tc1_lan_stop_requested;mico_rtos_unlock_mutex(&tc1_lan_lock);
-        if(stop)break;
+        if(stop || !(ph_mico_connections() & PH_CONN_UDP) || tc1_wifi_provisioning())break;
         lan_business_network_ready(wifi_status == WIFI_STATE_CONNECTED);
         lan_business_poll();fd_set fds;FD_ZERO(&fds);FD_SET(udp,&fds);struct timeval wait={0,100000};
         if(select(udp+1,&fds,NULL,NULL,&wait)<=0)continue;
@@ -57,6 +58,7 @@ finish:
 }
 OSStatus tc1_lan_start(void)
 {
+    if (!(ph_mico_connections() & PH_CONN_UDP) || tc1_wifi_provisioning())return kNoErr;
     if(!tc1_lan_initialized){
         if(!tc1_lan_lock_ready)tc1_lan_lock_ready=mico_rtos_init_mutex(&tc1_lan_lock)==kNoErr;
         if(!tc1_lan_lock_ready)return kNoMemoryErr;

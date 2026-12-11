@@ -1,3 +1,4 @@
+#include "../common/connection_services_mico.h"
 #include "../common/firmware_variant_defs.h"
 #include "../common/ota/mode.h"
 #include "a1.h"
@@ -33,7 +34,7 @@ static uint8_t discovery_language;
 static a1_config_t session_config;
 static bool same_connection(const a1_config_t *, const a1_config_t *);
 static bool session_current(void)
-{ a1_config_t c; a1_config_get(&c); return bemfa_primary_enabled() && same_connection(&session_config, &c); }
+{ a1_config_t c; a1_config_get(&c); return (ph_mico_connections() & PH_CONN_MQTT) && same_connection(&session_config, &c); }
 static void mqtt_status(unsigned status)
 { mico_rtos_lock_mutex(&a1_lock); a1_state.mqtt_status = status; a1_state.mqtt_connected = status == MQTT_READY; mico_rtos_unlock_mutex(&a1_lock); }
 
@@ -568,6 +569,7 @@ static bool filter_priority(bool due) {
 }
 static int session_prepare(void *context,ph_mqtt_connection *spec) {
     (void)context;
+    if (!(ph_mico_connections() & PH_CONN_MQTT) || ph_mico_connections_paused()) return PH_MQTT_PREPARE_WAIT;
         ota_job_poll();
         a1_config_get(&cfg); mqtt_state_get(&state);
         if (cleanup_pending && state.wifi_connected && !same_connection(&session_config, &cfg)) {
@@ -576,7 +578,7 @@ static int session_prepare(void *context,ph_mqtt_connection *spec) {
             mico_rtos_lock_mutex(&a1_lock); a1_state.mqtt_cleanup_warning = result != MQTT_SUCCESS; mico_rtos_unlock_mutex(&a1_lock);
             cleanup_pending = false;
         }
-        if (!bemfa_primary_enabled() || !cfg.mqtt_host[0] || !state.wifi_connected) { mqtt_status(MQTT_DISCONNECTED); return PH_MQTT_PREPARE_WAIT; }
+        if (!cfg.mqtt_host[0] || !state.wifi_connected) { mqtt_status(MQTT_DISCONNECTED); return PH_MQTT_PREPARE_WAIT; }
         if (!mqtt_account_init(&account, MQTT_TOPIC_TMCP, "a1", cfg.mqtt_user, a1_id)) {
             mqtt_status(MQTT_CONFIG_ERROR); return PH_MQTT_PREPARE_WAIT;
         }
@@ -681,7 +683,7 @@ static bool session_valid(void *context) {
     (void)context;
     a1_config_get(&current);
     mqtt_state_get(&state);
-    return bemfa_primary_enabled() && state.wifi_connected && same_connection(&cfg, &current);
+    return (ph_mico_connections() & PH_CONN_MQTT) && !ph_mico_connections_paused() && state.wifi_connected && same_connection(&cfg, &current);
 }
 static bool session_initial_ready(void *context) {
     (void)context;
@@ -709,23 +711,37 @@ static void session_event(void *context,unsigned event,int rc) {
     else if(event==PH_MQTT_READY){cleanup_pending=true;mqtt_status(MQTT_READY);}
     else {mqtt_state_get(&state);if(state.mqtt_status==MQTT_READY)mqtt_status(MQTT_DISCONNECTED);}
 }
+static bool mqtt_running;
+static bool session_stop(void *context)
+{
+    (void)context;
+    return !ph_mico_mqtt_enabled() && !ph_mqtt_receipt_pending();
+}
+
 static void mqtt_worker(mico_thread_arg_t arg) {
     if(!ph_mqtt_startup_wait(&mqtt_startup,(uint32_t)arg) ||
        !ph_mqtt_owner_init(&account,8192,&mqtt_owner_thread,ingress_accept)) {
-        mqtt_status(MQTT_CONFIG_ERROR);mico_rtos_delete_thread(NULL);return;
+        mqtt_status(MQTT_CONFIG_ERROR);goto finish;
     }
     const ph_mqtt_session_hooks hooks={NULL,session_prepare,session_subscription,
-        session_initial,session_cycle,session_closing,session_event,NULL,session_initial_ready,session_valid};
+        session_initial,session_cycle,session_closing,session_event,session_stop,session_initial_ready,session_valid};
     ph_mqtt_session_run(&client,&hooks);
+    ph_mqtt_owner_end();
+finish:
+    mqtt_status(MQTT_DISCONNECTED);
+    __atomic_store_n(&mqtt_running,false,__ATOMIC_RELEASE);
+    mico_rtos_delete_thread(NULL);
 }
 OSStatus a1_mqtt_start(void)
 {
+    if(!ph_mico_mqtt_enabled() || __atomic_exchange_n(&mqtt_running,true,__ATOMIC_ACQ_REL))return kNoErr;
     uint32_t generation=ph_mqtt_startup_prepare(&mqtt_startup);
     /* GCC stack gates include a 4 KiB SDK/RTOS reserve. Keep this allocation
      * at 12 KiB: live startup can lack a contiguous 16 KiB heap block. */
     OSStatus rc=mico_rtos_create_thread(&mqtt_owner_thread,MICO_APPLICATION_PRIORITY,
         "a1_mqtt",mqtt_worker,12288,generation);
     ph_mqtt_startup_publish(&mqtt_startup,generation,rc==kNoErr);
+    if(rc!=kNoErr)__atomic_store_n(&mqtt_running,false,__ATOMIC_RELEASE);
     if(rc!=kNoErr)mqtt_error("thread",rc);
     return rc;
 }

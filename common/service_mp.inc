@@ -266,6 +266,16 @@ static ph_buf *mp_dispatch_authenticated(mp_request *r,const void *raw,size_t le
     else if(!strcmp(action,"ota.status.get")||(!strcmp(action,"status.get")&&active)){ota_job_status_mp(&w);code="ok";}
     else if(active&&strcmp(action,"ota.check.get")&&strcmp(action,"ota.sources.get")&&strcmp(action,"ota.notes.get")){code="busy";record_receipt=false;mp_empty(&w);}
 #endif
+    else if(!strcmp(action,"services.get")||!strcmp(action,"services.set")){
+        uint8_t desired=ph_mico_connections();
+        phw_begin(&w,NULL,false);
+        if(query)code=p->count?"invalid_params":"ok";
+        else if(!http)code="unauthorized";
+        else if(!ph_connections_parse(p,PH_MICO_SERVICES,&desired))code="invalid_params";
+        else code=ph_mico_save_connections(desired);
+        if(!strcmp(code,"ok")||!strcmp(code,"accepted"))ph_connections_write(&w,PH_MICO_SERVICES,desired);
+        phw_end(&w);
+    }
     else if(!strcmp(action,"lan.pair")||!strcmp(action,"lan.pair.get")){
         ph_value v;char peer[13],ip[16],password[33]={0};int64_t scopes;
         bool start=!strcmp(action,"lan.pair");

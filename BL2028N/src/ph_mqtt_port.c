@@ -33,7 +33,7 @@ static void workspace_release(void *unused) {(void)unused;}
 static void cache_budget(void) {
  bool pending=ph_mqtt_receipt_pending();
  bl_lock();
- if(pending||bl_scan_busy())ph_status_cache_suspend(&bl_device,true);
+ if(pending||bl_http_basic())ph_status_cache_suspend(&bl_device,true);
  else ph_status_cache_budget(&bl_device,ph_os_free_heap(),SERVICE_MEMORY_RESERVE+PH_OUTPUT_MAX+32u);
  bl_unlock();
 }
@@ -123,12 +123,12 @@ static void sensor_grant_arrived(MessageData *d) {
  memset(token,0,sizeof(token));
 }
 static bool session_valid(void *unused) {
- (void)unused;bl_lock();bool valid=!bl_ota_pending&&Main_IsConnectedToWiFi()&&!PH_BL_MqttTlsEnabled()&&port==(unsigned)CFG_GetMQTTPort()&&
+ (void)unused;bl_lock();bool valid=(bl_connections() & PH_CONN_MQTT)&&!bl_ota_pending&&!bl_wifi_provisioning()&&Main_IsConnectedToWiFi()&&!PH_BL_MqttTlsEnabled()&&port==(unsigned)CFG_GetMQTTPort()&&
  !strcmp(host,CFG_GetMQTTHost())&&!strcmp(user,CFG_GetMQTTUserName())&&!strcmp(password,CFG_GetMQTTPass());bl_unlock();return valid;
 }
 static int prepare(void *unused,ph_mqtt_connection *spec) {
  (void)unused;bl_lock();
- if(bl_ota_pending||!Main_IsConnectedToWiFi()||!*CFG_GetMQTTHost()){bl_mqtt_status=MQTT_DISCONNECTED;bl_unlock();return PH_MQTT_PREPARE_WAIT;}
+ if(!(bl_connections() & PH_CONN_MQTT)||bl_ota_pending||bl_wifi_provisioning()||!Main_IsConnectedToWiFi()||!*CFG_GetMQTTHost()){bl_mqtt_status=MQTT_DISCONNECTED;bl_unlock();return PH_MQTT_PREPARE_WAIT;}
  if(PH_BL_MqttTlsEnabled()||strlen(CFG_GetMQTTHost())>=sizeof(host)||strlen(CFG_GetMQTTPass())>=sizeof(password)||
   !mqtt_account_init(&account,MQTT_TOPIC_TMCP,PH_MODEL,CFG_GetMQTTUserName(),bl_device.mac)) {
   bl_mqtt_status=MQTT_CONFIG_ERROR;bl_unlock();return PH_MQTT_PREPARE_WAIT;
@@ -243,7 +243,7 @@ static bool owner_stop(void *unused) {
  (void)unused;
  /* An MQTT ota.start must deliver its captured receipt before teardown. */
  if(ph_mqtt_receipt_pending())return false;
- bl_lock();bool stop=bl_ota_pending||!*CFG_GetMQTTHost();bl_unlock();return stop;
+ bl_lock();bool stop=!(bl_connections() & PH_CONN_MQTT)||bl_ota_pending||bl_wifi_provisioning()||!*CFG_GetMQTTHost();bl_unlock();return stop;
 }
 static void owner(beken_thread_arg_t arg) {
  unsigned char storage[PH_OUTPUT_MAX];workspace=storage;

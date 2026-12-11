@@ -39,7 +39,7 @@ typedef struct {
 typedef struct {
     uint32_t magic, revision;
     uint16_t hcho[2], pm25[2];
-    /* reserved[0]: schema; reserved[1]: HCHO/PM2.5 buzzer mask; [2]: zero. */
+    /* reserved[0]: schema; reserved[1]: HCHO/PM2.5 buzzer mask; [2]: connection services. */
     uint8_t configured, reserved[3];
 } m1_alarm_config_t;
 typedef char m1_alarm_size_check[sizeof(m1_alarm_config_t) == 20 ? 1 : -1];

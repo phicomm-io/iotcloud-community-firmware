@@ -11,6 +11,7 @@ import re
 import tinycss2
 import zopfli.gzip
 from frontend_release import fetch
+from embed_connection_services import embed_connection_services
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -58,6 +59,7 @@ def adapt_http_queue(data, model):
     if b'DeviceHttpQueue' not in html:
         adapter = (ROOT / 'common/web/http_queue.js').read_bytes()
         html = html.replace(marker, marker + b'<script>' + adapter + b'</script>', 1)
+    html = embed_connection_services(html)
     # Compress the final bytes after injection, just like the frontend release.
     # Host-only: the device still serves a normal gzip stream verbatim.
     # M1's full UI is close to its fixed OTA slot. More host-side search keeps

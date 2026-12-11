@@ -20,6 +20,10 @@ void bl_lock(void);
 void bl_unlock(void);
 /* Caller holds bl_lock; includes a timed-out scan still owned by the SDK. */
 bool bl_scan_busy(void);
+bool bl_wifi_provisioning(void);
+/* Caller holds the device lock. */
+uint8_t bl_connections(void);
+bool bl_http_basic(void);
 bool bl_mqtt_start(void);
 void bl_mqtt_stopped(void);
 void bl_mqtt_diagnostics(ph_writer *);

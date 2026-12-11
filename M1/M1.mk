@@ -4,6 +4,13 @@ $(NAME)_INCLUDES := . generated
 $(NAME)_CFLAGS += -fstack-usage
 # Capture SDK SHAUtils frames required by the LAN stack gate as well.
 GLOBAL_CFLAGS += -fstack-usage
+# Keep the full embedded UI and application within the stock 256 KiB slot.
+ifeq ($(PHICOMM_BUILD_COMPILER_EXPECTED),14.3.1)
+GLOBAL_CFLAGS += -Oz -fno-jump-tables -fmerge-all-constants -fipa-pta
+GLOBAL_CFLAGS += -fno-inline-functions -fno-inline-small-functions -fno-tree-switch-conversion
+GLOBAL_CFLAGS += -fno-schedule-insns2 -fno-reorder-blocks
+GLOBAL_LDFLAGS += -Wl,--sort-section=alignment
+endif
 $(NAME)_SOURCES += mcu.c barometer.c bmp3_vendor/bmp3.c
 $(NAME)_SOURCES += co2_source.c display_source.c
 GLOBAL_DEFINES += BMP3_64BIT_COMPENSATION=1

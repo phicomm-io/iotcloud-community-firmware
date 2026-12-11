@@ -2,6 +2,8 @@
 #include "product.h"
 #include <stdlib.h>
 #include <string.h>
+#include "../connection_services_mico.h"
+#include "../connection_services_mp.h"
 void ph_http_busy(ph_http_exchange *x)
 {
  static const unsigned char busy[]={0x81,0xa4,'c','o','d','e',0xa4,'b','u','s','y'};
@@ -28,6 +30,8 @@ static void ph_http_service_status(ph_http_product *p,ph_http_exchange *x,bool q
 }
 void ph_http_command_mp(ph_http_product *p,ph_http_exchange *x,const void *request,size_t length)
 {
+ if ((ph_mico_connections_paused() || !(ph_mico_connections() & PH_CONN_HTTP)) &&
+     !ph_http_basic_command(PH_WIRE_MSGPACK,request,length)) {ph_http_busy(x);return;}
  ph_http_wire_take(p,x,service_http_command_mp(request,length,&p->auth));
  ph_http_service_status(p,x,false);
 }

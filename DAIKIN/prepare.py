@@ -11,6 +11,7 @@ import sys
 root = Path(env['PROJECT_DIR']).parent
 sys.path.insert(0, str(root / 'tools'))
 from frontend_release import fetch
+from embed_connection_services import embed_connection_services
 from check_version import resolve_version
 local = os.environ.get('PHICOMM_FRONTEND_SOURCE')
 screen = env['PIOENV'] == 'bry88bba15g'
@@ -57,7 +58,10 @@ if variant == 'hub':
     standalone = hub_root/'standalone-daikin.html'
     if not (hub_root/'index.html').is_file() or not standalone.is_file():
         raise RuntimeError('Hub shared frontend missing; build the shared frontend with VITE_HUB=1')
-    data = compress_text(standalone.read_bytes())
+    page = standalone.read_bytes()
+    # The exported Hub page starts its UI from its last external script.
+    start = page.rfind(b'<script src="/iotcloud/device-assets/')
+    data = compress_text(embed_connection_services(page, before=start))
 if local:
     inputs = [p for folder in ('common/web', 'DAIKIN/web') for p in (source/folder).rglob('*') if p.is_file() and p.suffix in ('.js','.css','.html','.py')]
     frontend['source_sha256'] = {p.relative_to(source).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(inputs)}
@@ -67,7 +71,7 @@ frontend['gzip_sha256'] = hashlib.sha256(data).hexdigest()
 if variant == 'full':
     # Board settings use the shared UI and the locked command transport.
     extension = (root/'common/web/mi_home_ble.js').read_bytes()
-    page = gzip.decompress(data)
+    page = embed_connection_services(gzip.decompress(data))
     marker = b'UI.start('
     if page.count(marker) != 1:
         raise RuntimeError('Could not locate the Daikin settings entry point')

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #ifdef PHICOMM_BEMFA
+#include "../connection_services_mico.h"
 #include "mico.h"
 #include "bemfa.h"
 #include "bemfa_transport.h"
@@ -40,7 +41,9 @@ typedef struct {
 /* Only the HTTP owner accesses this allocation; status copies scalar atomics. */
 static worker_t *worker;
 void bemfa_status_capture(struct device_network *s) {
-    bemfa_config_flags_get(&s->mqtt_enabled,&s->bemfa_enabled);
+    uint8_t services=ph_mico_connections();
+    s->mqtt_enabled=(services & PH_CONN_MQTT)!=0;
+    s->bemfa_enabled=(services & PH_CONN_BEMFA)!=0;
     s->bemfa_status=__atomic_load_n(&state,__ATOMIC_ACQUIRE);
     s->bemfa_errors=__atomic_load_n(&errors,__ATOMIC_RELAXED);
     s->bemfa_last_error=__atomic_load_n(&last_error,__ATOMIC_RELAXED);
@@ -53,7 +56,7 @@ static void failed(int rc) {
 }
 static bool bemfa_current_config(void) {
     bemfa_config_t c;bemfa_config_get(&c);
-    return c.enabled && c.revision==worker->config.revision && bemfa_network_ready();
+    return (ph_mico_connections() & PH_CONN_BEMFA) && c.revision==worker->config.revision && bemfa_network_ready();
 }
 static bool bemfa_ingress_accept(MessageData *d,messageHandler handler) {
     (void)handler;
@@ -85,7 +88,7 @@ void bemfa_dispatch(void *owner) {
     if(tail==__atomic_load_n(&command_head,__ATOMIC_ACQUIRE))return;
     queued_command item=commands[tail%COMMAND_SLOTS];
     bemfa_config_t c;bemfa_config_get(&c);
-    if(!c.enabled || c.revision!=item.revision || !bemfa_network_ready() ||
+    if(!(ph_mico_connections() & PH_CONN_BEMFA) || c.revision!=item.revision || !bemfa_network_ready() ||
        __atomic_load_n(&state,__ATOMIC_ACQUIRE)!=MQTT_READY ||
        item.session!=__atomic_load_n(&session_generation,__ATOMIC_ACQUIRE)) {
         __atomic_store_n(&command_tail,tail+1,__ATOMIC_RELEASE);return;
@@ -170,6 +173,7 @@ void bemfa_stop(void) {
  * Protocol calls finish before typed business dispatch starts. */
 void bemfa_poll(void *owner) {
     bemfa_config_t c;bemfa_config_get(&c);
+    c.enabled=(ph_mico_connections() & PH_CONN_BEMFA)!=0;
     if(worker && (!c.enabled || c.revision!=worker->config.revision || !bemfa_network_ready())) {
         bemfa_stop();
     }
