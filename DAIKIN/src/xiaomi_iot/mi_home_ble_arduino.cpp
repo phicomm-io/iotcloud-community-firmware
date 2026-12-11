@@ -79,7 +79,8 @@ extern "C" int miBleBackendBegin() {
   advertising->enableScanResponse(true);
 
   uint8_t address[6];
-  const uint8_t *value = NimBLEDevice::getAddress().getVal();
+  const NimBLEAddress bleAddress = NimBLEDevice::getAddress();
+  const uint8_t *value = bleAddress.getVal();
   for (unsigned i = 0; i < 6; i++) address[i] = value[5 - i];
   miHomeBleOnHostSync(address);
   return 0;
