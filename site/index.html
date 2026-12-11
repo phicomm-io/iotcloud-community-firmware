@@ -3,7 +3,9 @@
 <!-- directory-header -->
 <main class="directory-wrap directory-main" id="main">
 <section class="directory-hero">
-<div><h1>IoTCloud 社区固件</h1><p>为智能排插、插座、空气检测仪与净化器提供的开源固件。</p></div>
+<div><h1>IoTCloud 社区固件</h1><p>为智能排插、插座、空气检测仪与净化器提供的开源固件。</p>
+<div class="quick-links"><a class="btn primary" href="guides/quick-start.html">第一次使用</a><a class="btn" href="iotcloud/">IoTCloud 云平台</a><a class="btn" href="local/">本地管理</a><a class="btn" href="demos/platform/">平台演示</a></div>
+</div>
 <a class="update-callout" href="guides/release-log.html"><b>更新动态</b><span><!-- recent-release --> →</span></a>
 </section>
 <section class="directory-devices" id="devices"><h2>按设备查找</h2>
@@ -19,7 +21,6 @@
 </main>
 <div class="legacy-home">
 <section class="section home-details"><div class="wrap">
-<div class="quick-links"><a class="btn primary" href="guides/quick-start.html">第一次使用</a><a class="btn" href="iotcloud/">IoTCloud 设备管理</a><a class="btn" href="local/">本地直连</a></div>
 <p class="compatibility">TC1 的 A1 硬件版本与 A1 空气净化器是不同产品，固件不能混用。TC1 A2 不受支持。M1 / A1 适用于原装 EMW3080B / MK3080B；大金 G2 已验证 BRY88AB151K ESP32 / 4 MB，G1 适配尚未确认；G3 BRY88BBA15G 为 8 MB、独立镜像。</p>
 <div class="connection-grid" id="features"><article class="card"><h3>在家直接用</h3><p>配网后访问设备 IP，即可控制和设置。无需注册平台账号，也可接入自己的 MQTT / Home Assistant。</p><a href="guides/mqtt-link.html">MQTT / Home Assistant →</a></article><article class="card" id="iotcloud"><h3>远程集中管理</h3><p>IoTCloud 用一个账号管理多台设备。China / US 节点的账号与数据独立；也可自行部署。</p><div class="card-links"><a href="guides/iotcloud-connect.html">接入教程</a><a href="guides/iotcloud-deploy.html">自行部署</a></div></article></div>
 <details class="collection" id="m1-mcu"><summary>M1 开源传感器主控</summary><div class="collection-body"><p>独立于 Wi-Fi 模块，扩展颗粒物详情、CO₂ 屏幕显示和 RTTTL 音乐，采用 GPL-3.0。推荐原厂 11.x 使用；17.1.2.3 / 17.x 差异较大、待分析，暂不建议迁移。普通 Wi-Fi OTA 不会更新主控，基本空气读数无需另刷。</p><div class="card-links"><a href="guides/m1-mcu-firmware.html">功能与兼容性</a><a href="guides/m1-mcu-update.html">主控升级</a><a href="{{MCU_URL}}">GPL-3.0 源码</a></div></div></details>

@@ -3,7 +3,9 @@
 <!-- directory-header -->
 <main class="directory-wrap directory-main" id="main">
 <section class="directory-hero">
-<div><h1>IoTCloud Community Firmware</h1><p>Open-source firmware for smart sockets, power strips, air monitors and purifiers.</p></div>
+<div><h1>IoTCloud Community Firmware</h1><p>Open-source firmware for smart sockets, power strips, air monitors and purifiers.</p>
+<div class="quick-links"><a class="btn primary" href="../guides/en/quick-start.html">First use</a><a class="btn" href="../iotcloud/">IoTCloud</a><a class="btn" href="../local/">Local control</a><a class="btn" href="../demos/platform/">Platform demo</a></div>
+</div>
 <a class="update-callout" href="../guides/en/release-log.html"><b>Updates</b><span><!-- recent-release --> →</span></a>
 </section>
 <section class="directory-devices" id="devices"><h2>Find your device</h2>
@@ -19,7 +21,6 @@
 </main>
 <div class="legacy-home">
 <section class="section home-details"><div class="wrap">
-<div class="quick-links"><a class="btn primary" href="../guides/en/quick-start.html">First use</a><a class="btn" href="../iotcloud/">IoTCloud device management</a><a class="btn" href="../local/">Local connection</a></div>
 <p class="compatibility">TC1 A1 hardware and the A1 purifier are different products; their images are not interchangeable. TC1 A2 is unsupported. M1 / A1 require original EMW3080B / MK3080B modules. Daikin G2 is verified on BRY88AB151K ESP32 / 4 MB; G1 compatibility remains unconfirmed. G3 BRY88BBA15G has 8 MB and a separate image.</p>
 <div class="connection-grid" id="features"><article class="card"><h3>Use it at home</h3><p>After Wi-Fi setup, open the device IP to control and configure it. No platform account is required. Your own MQTT / Home Assistant can also run on the LAN.</p><a href="../guides/en/mqtt-link.html">MQTT / Home Assistant →</a></article><article class="card" id="iotcloud"><h3>Manage devices remotely</h3><p>IoTCloud manages multiple devices in one account. China / US accounts and data are separate. Self-hosting is also available.</p><div class="card-links"><a href="../guides/en/iotcloud-connect.html">Connection guide</a><a href="../guides/en/iotcloud-deploy.html">Self-host</a></div></article></div>
 <details class="collection" id="m1-mcu"><summary>M1 open-source sensor controller</summary><div class="collection-body"><p>Separate from the Wi-Fi module, it adds particle details, CO₂ display and RTTTL music under GPL-3.0. Recommended for stock 11.x. Stock 17.1.2.3 / 17.x differs substantially and awaits analysis; migration is discouraged. Wi-Fi OTA does not update this controller. Basic readings do not require it.</p><div class="card-links"><a href="../guides/en/m1-mcu-firmware.html">Features and compatibility</a><a href="../guides/en/m1-mcu-update.html">Update the controller</a><a href="{{MCU_URL}}">GPL-3.0 source</a></div></div></details>

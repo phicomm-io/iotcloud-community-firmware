@@ -24,6 +24,12 @@
 .directory-main a,.directory-footer a { text-decoration: none; }
 .directory-hero { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin: 4px 0 8px; }
 .directory-hero > div { padding: 15px 0 12px; }
+.directory-hero .quick-links { gap: 10px; margin: 18px 0 6px; }
+.directory-hero .btn { justify-content: center; min-height: 44px; }
+@media (max-width: 620px) {
+  .directory-hero .quick-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .directory-hero .btn { padding-inline: 4px; }
+}
 .directory-hero h1 { font-size: clamp(36px, 5vw, 60px); }
 .directory-hero p,.directory-heading p { color: var(--directory-muted); margin-top: 10px; max-width: 730px; font-size: 16px; }
 .directory-hero .update-callout { padding: 12px 16px; border-color: var(--directory-border); border-radius: 11px; }

@@ -183,7 +183,9 @@ class BuildTests(unittest.TestCase):
 
     def test_home_first_use_remains_primary_and_local_follows_iotcloud(self):
         home = (self.out / 'index.html').read_text()
-        actions = re.search(r'<div class="quick-links">(.*?)</div>', home).group(1)
+        hero = re.search(r'<section class="directory-hero">(.*?)</section>', home, re.S).group(1)
+        actions = re.search(r'<div class="quick-links">(.*?)</div>', hero).group(1)
+        self.assertIn('href="demos/platform/"', actions)
         links = re.findall(r'<a class="([^"]+)" href="([^"]+)">([^<]+)</a>', actions)
         self.assertEqual(links[0], ('btn primary', 'guides/quick-start.html', '第一次使用'))
         self.assertEqual([text for css, _, text in links if 'primary' in css.split()], ['第一次使用'])
