@@ -54,7 +54,10 @@ def build(root, output):
                 continue
             target = out / path
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(archive.extractfile(member).read())
+            data = archive.extractfile(member).read()
+            if path.parts[0] == 'licenses':
+                data = b'\n'.join(line.rstrip() for line in data.rstrip().splitlines()) + b'\n'
+            target.write_bytes(data)
     editor = out / 'editor.html'
     editor.write_text(editor.read_text().replace('<header class="app-header">',
         '<header class="app-header"><a href="./">← 返回屏幕演示</a>'))

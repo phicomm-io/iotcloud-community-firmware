@@ -13,7 +13,7 @@ cmake -S tools/screen_wasm -B "$build/wasm" -DSCREEN_SOURCE="$build/source" \
   -DCMAKE_C_FLAGS="-I$sysroot/include/wasm32-wasi -resource-dir=$sysroot/lib/llvm-18/lib/clang/18 -isystem $(clang-18 -print-resource-dir)/include" \
   -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DCMAKE_BUILD_TYPE=MinSizeRel
 cmake --build "$build/wasm" --target screen -j8
-cp "$build/wasm/screen.wasm" site/screen/
+install -m 644 "$build/wasm/screen.wasm" site/screen/screen.wasm
 cp "${LVGL_DIR:-$HOME/.cache/phicomm/sources/lvgl-8.3.11}/LICENCE.txt" site/screen/LVGL.txt
 python3 - <<'PY'
 import hashlib, json
