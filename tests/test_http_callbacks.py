@@ -71,6 +71,7 @@ class Callbacks(unittest.TestCase):
     source=(ROOT/(model+'/http.c' if model!='TC1' else 'TC1/http_server/app_httpd.c')).read_text()
     route=source[source.index('#define HTTP_PENDING_CLIENTS' if model!='TC1' else 'static ph_http_product product;'):]
     route=route.replace('#include "../common/httpd/local_auth.inc"','').replace('#include "../../common/httpd/local_auth.inc"','').replace('../../common/httpd/memory_mp.inc','common/httpd/memory_mp.inc').replace('../common/httpd/memory_mp.inc','common/httpd/memory_mp.inc')
+    route=route.replace('../../common/connection_services_mico.h','common/connection_services_mico.h').replace('../common/connection_services_mico.h','common/connection_services_mico.h')
     if model!='TC1':
      name=model.lower();stubs=(FIXTURE/'mico_mp.inc').read_text().replace('MODEL',model).replace('app_',name+'_')
      stubs+=(FIXTURE/('mcu_mp.inc' if model=='M1' else 'light_mp.inc')).read_text()

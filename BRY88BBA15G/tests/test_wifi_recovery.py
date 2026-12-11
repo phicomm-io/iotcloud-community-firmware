@@ -59,6 +59,8 @@ constexpr int WIFI_STORAGE_RAM = 1, WIFI_STORAGE_FLASH = 2;
 static uint32_t timeMs = 1000, connectAt;
 static bool configRecovery, otaActive, g3OnlineBusy, screenUploadBusy, screenOta;
 static bool g3AccessPointConfigured;
+static uint32_t connectedSince;
+static bool udpRunning;
 static bool screenOtaActive() { return screenOta; }
 static bool g3WifiWorkBusy();
 static uint32_t millis() { return timeMs; }

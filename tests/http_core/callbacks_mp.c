@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "common/httpd/product.h"
+#include "common/connection_services_mico.h"
 #include "common/http_cors.h"
 #include "common/backup.h"
 #include "common/typed_wire.h"
@@ -12,6 +13,7 @@
 #include "common/mqtt/diagnostics.h"
 static bool maximum,command_alias,fail_diagnostics_alloc;
 static unsigned wire_live,wire_allocations,fail_wire_at;
+uint8_t ph_mico_connections(void){return PH_CONN_HTTP;}
 bool service_cache_evict(void){return false;}
 void *ph_wire_malloc(size_t n){wire_allocations++;if(fail_wire_at&&wire_allocations==fail_wire_at)return NULL;if(fail_diagnostics_alloc){fail_diagnostics_alloc=false;return NULL;}void *p=malloc(n);if(p)wire_live++;return p;}
 void ph_wire_free(void *p){if(p){assert(wire_live);wire_live--;free(p);}}
@@ -19,6 +21,7 @@ void ph_mqtt_snapshot(ph_mqtt_diagnostics *d){memset(d,maximum?0xff:0,sizeof(*d)
 ph_http_diagnostics ph_http_snapshot(void){ph_http_diagnostics d;memset(&d,maximum?0xff:0,sizeof(d));if(maximum){d.last_close_rc=d.last_close_errno=d.last_select_rc=d.last_read_rc=d.limit=d.connections=d.connections_get_rc=d.read_errno=INT32_MIN;}return d;}
 static unsigned claims,waiting,queries,commands,aborts,written,finishes,entered,reboots;
 static bool deny,job,fail_write,fail_cap;
+bool ph_mico_connections_paused(void){return job;}
 static unsigned ota_begins,activations;
 static bool fail_activation,activation_uncertain,wire_fail_send,wire_fail_close,wire_server_running;
 static char password[33];
