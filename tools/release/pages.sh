@@ -70,8 +70,6 @@ if workflow.is_file():
   if f'if [ -d {directory} ]; then' not in text:
    line = f'          if [ -d {directory} ]; then cp -a {directory} "$RUNNER_TEMP/public-site/"; fi\n'
    text = text.replace(anchor, line + anchor, 1)
- if "timeout: 1800000" not in text:
-   text = text.replace("        id: deployment", "        with:\n          timeout: 1800000\n        id: deployment")
  workflow.write_text(text)
 PY
 if [[ -d "$target/public/tools" ]]; then
