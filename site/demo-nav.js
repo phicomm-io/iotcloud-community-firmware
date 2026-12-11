@@ -1,5 +1,24 @@
 'use strict';
-(() => {
+// The static platform demo shares its origin with /iotcloud/. Give the demo
+// a fresh storage area before Vue loads server preferences and session tokens.
+if (location.pathname.includes('/demos/platform/')) {
+ for (const name of ['localStorage', 'sessionStorage']) {
+  const items = new Map();
+  Object.defineProperty(window, name, {value: {
+   getItem: key => items.get(key) ?? null,
+   setItem: (key, value) => items.set(key, String(value)),
+   removeItem: key => items.delete(key),
+   clear: () => items.clear()
+  }});
+ }
+ // Use the platform's device aliases so the picker shows distinct models.
+ const models = ['TC1', 'M1', 'A1', 'DAIKIN G2', 'S30-V1B', 'DAIKIN G3'];
+ const aliases = Object.fromEntries(models.map((model, i) => [`aabbccddee0${i + 1}`, model]));
+ localStorage.setItem(`phicomm.names.${location.origin}:demo`, JSON.stringify(aliases));
+ if (location.hash && location.hash !== '#/') history.replaceState(null, '', '#/');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
  const home = document.querySelector('[data-demo-home]');
  if (!home) return;
  const label = home.querySelector('[data-demo-home-label]');
@@ -17,6 +36,10 @@
   links.append(screen);
  }
  function update() {
+  if (platform && location.hash === '#/login') {
+   location.replace('../');
+   return;
+  }
   const english = document.documentElement.lang.startsWith('en');
   if (screen.parentElement) {
    const screenLabel = english ? 'Screen demo' : '屏幕演示';
@@ -37,4 +60,4 @@
   subtree: true, childList: true, attributes: true, attributeFilter: ['lang']
  });
  update();
-})();
+});

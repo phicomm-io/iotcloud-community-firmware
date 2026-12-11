@@ -113,9 +113,9 @@ def render_directory(section, language):
                    for group, (name, zh, en, _, _) in DEVICE_GUIDES.items()]
         content = resource_grid(devices + [
             (base + 'dakin_lvgl/' + ('?lang=en' if english else ''), ('大金 G3 屏幕演示 →', 'Daikin G3 screen →'),
-             ('LVGL 实时渲染，切换页面和配色。', 'Switch pages and palettes in LVGL.')),
+             ('用 LVGL 预览字库、壁纸和配色。', 'Preview fonts, wallpapers and palettes in LVGL.')),
             (base + 'demos/platform/', ('管理平台演示 →', 'Platform demo →'),
-             ('体验多设备管理和数据看板。', 'Explore device management and dashboards.')),
+             ('免登录体验六台模拟设备。', 'Try six simulated devices without signing in.')),
         ], english)
     elif section == 'community':
         content = resource_grid((

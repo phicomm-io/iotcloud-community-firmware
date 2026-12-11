@@ -50,7 +50,7 @@ def build(root, output):
                     raise ValueError('Unexpected preview asset')
                 if path.name == 'index.html':
                     path = Path('editor.html')
-            elif path.name != 'LICENSE' and path.parts[0] != 'licenses':
+            elif path != Path('resources/zh32.iotfnt') and path.name != 'LICENSE' and path.parts[0] != 'licenses':
                 continue
             target = out / path
             target.parent.mkdir(parents=True, exist_ok=True)

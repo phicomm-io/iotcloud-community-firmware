@@ -1,10 +1,60 @@
 #include "lvgl.h"
 #include "fast_image.h"
 #include "screen.h"
+#include "responsive_font.h"
+#include "wallpaper.h"
 #include <math.h>
 #include <string.h>
 
 static screen_model model;
+static uint16_t custom[WALLPAPER_PIXELS];
+static uint8_t font_data[SCREEN_RESOURCE_LIMIT];
+static uint8_t upload[SCREEN_RESOURCE_LIMIT];
+
+uint8_t *font_buffer(unsigned size) {
+  return size <= sizeof(upload) ? upload : NULL;
+}
+
+unsigned set_font(unsigned size) {
+  screen_resources font = {.cache = upload, .capacity = sizeof(upload)};
+  if (size) {
+    if (size > sizeof(upload) || !resources_validate(&font, size)) return 0;
+    memcpy(font_data, upload, size);
+    font.cache = font_data;
+  }
+  screen_font_resources = font;
+  screen_ui_font_invalidate();
+  return font.count;
+}
+
+uint16_t *wallpaper_buffer(void) { return custom; }
+
+// The firmware reads the RGB565 rows after two 4 KiB bank headers.
+static bool read_row(void *context, uint32_t address, void *data, size_t size) {
+  unsigned offset = address - 8192;
+  if (offset >= sizeof(custom) || size > sizeof(custom) - offset) return false;
+  memcpy(data, (uint8_t *)custom + offset, size);
+  return true;
+}
+
+void set_wallpaper(unsigned kind) {
+  static uint16_t pixels[SCREEN_WIDTH * SCREEN_HEIGHT];
+  wallpaper = (screen_wallpaper){.pixels = pixels, .wanted = kind, .read = read_row};
+  if (kind == 4) wallpaper.crc = scene_crc32((uint8_t *)custom, sizeof(custom));
+  for (unsigned row = 0; kind && !wallpaper.ready && row < WALLPAPER_HEIGHT; row++)
+    wallpaper_poll(&wallpaper);
+  model.appearance.wallpaper = kind;
+  model.appearance.custom_crc = wallpaper.crc;
+}
+
+char *sample_text(void) {
+  for (unsigned i = 0; i < model.scene.count; i++) {
+    scene_item *item = &model.scene.item[i];
+    if (item->type == SC_TEXT && item->binding == SC_BIND_EXTERNAL) return item->text;
+  }
+  return NULL;
+}
+
 static uint32_t rgba[SCREEN_WIDTH * SCREEN_HEIGHT];
 static const uint32_t now = 119 * 60000;
 
@@ -53,14 +103,11 @@ static void sample_data(bool english) {
   model.reminders[0].unread = true;
   strcpy(model.reminders[0].title, english ? "Open the window" : "打开窗户，通风换气");
   strcpy(model.reminders[0].text, english ? "Air the room for 15 minutes" : "开窗通风 15 分钟");
-  for (unsigned i = 0; i < model.scene.count; i++) {
-    scene_item *item = &model.scene.item[i];
-    if (item->type == SC_TEXT && item->binding == SC_BIND_EXTERNAL)
-      strcpy(item->text, english ? "TC1 power: 128 W" : "TC1 功率 128 W");
-  }
+  strcpy(sample_text(), english ? "TC1 power: 128 W" : "TC1 功率 128 W");
 }
 
-uint32_t *render(unsigned page, unsigned theme, unsigned day, unsigned minutes, bool english) {
+uint32_t *render(unsigned page, unsigned theme, unsigned day, unsigned minutes, bool english,
+                 unsigned opacity, unsigned dim, unsigned rail) {
   if (!model.scene.pages) {
     init_display();
     sample_data(english);
@@ -69,10 +116,10 @@ uint32_t *render(unsigned page, unsigned theme, unsigned day, unsigned minutes, 
   model.local_day = day;
   model.hour = minutes / 60;
   model.minute = minutes % 60;
-  if (model.appearance.theme != theme) {
-    model.appearance.theme = theme;
-    model.appearance.revision++;
-  }
+  model.appearance.theme = theme;
+  model.appearance.opacity = opacity;
+  model.appearance.dim = dim;
+  model.appearance.page_rail = rail;
   screen_ui(&model, now, true);
   lv_refr_now(NULL);
   return rgba;
