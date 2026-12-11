@@ -13,6 +13,7 @@
 #include <Wire.h>
 #include <Preferences.h>
 #include <nvs.h>
+#include <algorithm>
 #include <memory>
 #include <atomic>
 #include <freertos/semphr.h>
@@ -231,55 +232,41 @@ static void startAccessPoint(){
   WiFi.softAP(apName.c_str());
 #endif
 }
+static constexpr uint32_t wifiRetryFirstMs = 10000, wifiRetryMaxMs = 300000;
+static constexpr uint32_t wifiStartupApMs = 300000;
+static uint32_t wifiRetryDelay = wifiRetryFirstMs, wifiRetryAt = 0, wifiStartedAt = 0;
+static bool wifiRetryScheduled = false, wifiConnectedSinceBoot = false;
+
 #ifdef IOTCLOUD_BRY88_SCREEN
-static constexpr unsigned g3StationAssociated = 1;
-static constexpr unsigned g3StationDisconnected = 2;
-static constexpr uint32_t g3StationBusyRetryMs = 1000;
-static std::atomic<unsigned> g3StationEvents{0};
 static std::atomic<bool> g3StationGotIp{false};
-static unsigned g3FastRetries = 0;
-static bool g3RetryPending = false;
-static uint32_t g3RetryAt = 0;
 
 static void g3WifiEvent(arduino_event_id_t event) {
-  if (event == ARDUINO_EVENT_WIFI_STA_CONNECTED)
-    g3StationEvents.store(g3StationAssociated);
-  else if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
+  if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED)
     g3StationGotIp.store(false);
-    g3StationEvents.fetch_or(g3StationDisconnected);
-  } else if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP)
+  else if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP)
     g3StationGotIp.store(true);
 }
+#endif
 
-static bool g3NeedsProvisioning() {
+static bool wifiNeedsProvisioning() {
   const char *ssid = config["wifi"]["ssid"] | "";
   return configRecovery || !*ssid;
 }
-#endif
 
 static void startWifi(){
   WiFi.setHostname(deviceHostname.c_str());
-#ifdef IOTCLOUD_BRY88_SCREEN
-  const bool openAp = g3NeedsProvisioning();
+  const bool openAp = wifiNeedsProvisioning();
   WiFi.mode(openAp || (WiFi.getMode() & WIFI_AP) ? WIFI_AP_STA : WIFI_STA);
-#else
-  constexpr bool openAp = true;
-  WiFi.mode(WIFI_AP_STA);
-#endif
   WiFi.setSleep(WIFI_PS_MIN_MODEM);
   if (openAp)
     startAccessPoint();
-  const char *ssid=config["wifi"]["ssid"]|"";
-#ifdef IOTCLOUD_BRY88_SCREEN
-  g3FastRetries = 0;
-  g3StationEvents.exchange(0);
-  g3RetryPending = *ssid &&
-                   WiFi.begin(ssid, config["wifi"]["password"] | "") == WL_CONNECT_FAILED;
-  g3RetryAt = millis() + g3StationBusyRetryMs;
-#else
-  if(*ssid)WiFi.begin(ssid,config["wifi"]["password"]|"");
-#endif
-  connectAt=millis();
+  const char *ssid = config["wifi"]["ssid"] | "";
+  if (*ssid)
+    WiFi.begin(ssid, config["wifi"]["password"] | "");
+  connectAt = millis();
+  wifiRetryDelay = wifiRetryFirstMs;
+  wifiRetryAt = connectAt + wifiRetryDelay;
+  wifiRetryScheduled = true;
 }
 #ifdef IOTCLOUD_BRY88_SCREEN
 static bool g3OnlineBusy=false;
@@ -308,44 +295,6 @@ static bool g3WifiWorkBusy() {
   return otaActive || g3OnlineBusy || screenUploadBusy || screenOtaActive();
 }
 
-static void pollG3StationRetry(uint32_t now) {
-  constexpr unsigned fastRetryLimit = 4;
-  constexpr uint32_t fastRetryIntervalMs = 15000;
-  constexpr uint32_t retryIntervalMs = 30000;
-  const unsigned events = g3StationEvents.exchange(0);
-  if (events & g3StationAssociated) {
-    g3FastRetries = 0;
-    g3RetryPending = false;
-  }
-  if (events & g3StationDisconnected) {
-    g3RetryPending = true;
-    g3RetryAt = now + (g3FastRetries < fastRetryLimit ? fastRetryIntervalMs : retryIntervalMs);
-  }
-  if (g3WifiSetup != G3WifiSetup::Idle || !g3RetryPending || !due(now, g3RetryAt) || configRecovery ||
-      g3WifiWorkBusy())
-    return;
-
-  const char *ssid = config["wifi"]["ssid"] | "";
-  if (!*ssid || WiFi.scanComplete() == WIFI_SCAN_RUNNING)
-    return;
-
-  // Avoid interrupting an association while it is still acquiring an IP.
-  wifi_ap_record_t ap;
-  if (esp_wifi_sta_get_ap_info(&ap) == ESP_OK) {
-    g3FastRetries = 0;
-    g3RetryPending = false;
-    return;
-  }
-  // Arduino's one-time fallback can still be connecting. Recheck later if
-  // the driver cannot accept a new request yet.
-  if (esp_wifi_connect() != ESP_OK) {
-    g3RetryAt = now + (g3FastRetries < fastRetryLimit ? g3StationBusyRetryMs : retryIntervalMs);
-    return;
-  }
-  if (g3FastRetries < fastRetryLimit)
-    ++g3FastRetries;
-  g3RetryPending = false;
-}
 #endif
 #include "lan_business.inc"
 #include "mqtt.inc"
@@ -354,25 +303,47 @@ static void pollG3StationRetry(uint32_t now) {
 #include "hub.inc"
 #include "home.inc"
 #endif
+static void pollStationRetry(uint32_t now) {
+  if (!wifiRetryScheduled) {
+    wifiRetryAt = now + wifiRetryFirstMs;
+    wifiRetryScheduled = true;
+  }
+  if (!due(now, wifiRetryAt) || WiFi.scanComplete() == WIFI_SCAN_RUNNING)
+    return;
+#ifdef IOTCLOUD_BRY88_SCREEN
+  // Let an existing association obtain an IP and retain the pending retry.
+  wifi_ap_record_t ap;
+  if (esp_wifi_sta_get_ap_info(&ap) == ESP_OK || esp_wifi_connect() != ESP_OK) {
+    wifiRetryAt = now + 1000;
+    return;
+  }
+#else
+  WiFi.disconnect();
+  WiFi.begin(config["wifi"]["ssid"] | "", config["wifi"]["password"] | "");
+#endif
+  wifiRetryDelay = std::min(wifiRetryDelay * 2, wifiRetryMaxMs);
+  wifiRetryAt = now + wifiRetryDelay;
+}
+
 static void pollWifi(uint32_t now) {
   static uint32_t connectedSince = 0;
 #ifdef IOTCLOUD_BRY88_SCREEN
-  if (!g3WifiWorkBusy())
+  const bool wifiWorkBusy = g3WifiWorkBusy();
+  if (!wifiWorkBusy)
     pollG3WifiProvisioning(now);
-#endif
-  const bool connected = WiFi.status() == WL_CONNECTED;
-  const bool apActive = WiFi.getMode() & WIFI_AP;
-#ifdef IOTCLOUD_BRY88_SCREEN
   constexpr uint32_t apCloseDelay = 5000;
-  const bool needsAp = g3NeedsProvisioning();
-  const bool allowApClose = !needsAp && g3WifiSetup == G3WifiSetup::Idle;
+  const bool setupIdle = g3WifiSetup == G3WifiSetup::Idle;
 #else
+  const bool wifiWorkBusy = otaActive;
   constexpr uint32_t apCloseDelay = 120000;
-  const bool allowApClose = !configRecovery;
-  constexpr bool needsAp = true;
+  constexpr bool setupIdle = true;
 #endif
-
-  if (connected) {
+  const bool needsProvisioning = wifiNeedsProvisioning();
+  const bool apActive = WiFi.getMode() & WIFI_AP;
+  if (WiFi.status() == WL_CONNECTED) {
+    wifiConnectedSinceBoot = true;
+    wifiRetryDelay = wifiRetryFirstMs;
+    wifiRetryScheduled = false;
     if (!connectedSince) {
       connectedSince = now;
       if (MDNS.begin(deviceHostname.c_str())) {
@@ -380,8 +351,8 @@ static void pollWifi(uint32_t now) {
         advertiseLanBusiness();
       }
     }
-    if (allowApClose && apActive && uint32_t(now - connectedSince) > apCloseDelay &&
-        uint32_t(now - connectAt) > apCloseDelay)
+    if (!needsProvisioning && setupIdle && apActive &&
+        uint32_t(now - connectedSince) > apCloseDelay && uint32_t(now - connectAt) > apCloseDelay)
       WiFi.softAPdisconnect(true);
   } else {
     if (connectedSince) {
@@ -391,12 +362,14 @@ static void pollWifi(uint32_t now) {
       MDNS.end();
       connectedSince = 0;
     }
-    if (needsAp && !apActive)
+    if (wifiWorkBusy || !setupIdle)
+      return;
+    const bool startupFailed = !wifiConnectedSinceBoot && uint32_t(now - wifiStartedAt) >= wifiStartupApMs;
+    if (!apActive && (needsProvisioning || startupFailed))
       startAccessPoint();
+    if (!needsProvisioning)
+      pollStationRetry(now);
   }
-#ifdef IOTCLOUD_BRY88_SCREEN
-  pollG3StationRetry(now);
-#endif
 }
 
 // Called by loop and by bounded HAP waits; never re-enters homeSpan.poll().
@@ -406,7 +379,11 @@ static void pollLocalControls(uint32_t now){
   static uint32_t pressedAt=0;static bool pressed=false,handled=false;
   if(digitalRead(34)==LOW){
     if(!pressed){pressed=true;handled=false;pressedAt=now;}
-    else if(!handled&&!otaActive&&uint32_t(now-pressedAt)>=5000){handled=true;startWifi();}
+    else if(!handled&&!otaActive&&uint32_t(now-pressedAt)>=5000){
+      handled=true;
+      startAccessPoint();
+      startWifi();
+    }
   }else{pressed=false;handled=false;}
   #endif
   pollIndicators(now);
@@ -432,13 +409,12 @@ void setup(){
   config.shrinkToFit();
   updatePassword();initLocalAuth();indicator=config["indicator"]|false;
   customLightSettings=daikin::readLightSettings(config["indicator_rules"],lightSettings);
-#ifdef IOTCLOUD_BRY88_SCREEN
+  // Keep the firmware timer in charge of automatic retries.
   WiFi.setAutoReconnect(false);
+#ifdef IOTCLOUD_BRY88_SCREEN
   WiFi.onEvent(g3WifiEvent);
-  WiFi.mode(WIFI_STA);
-#else
-  WiFi.mode(WIFI_AP_STA);
 #endif
+  WiFi.mode(WIFI_STA);
   deviceId=WiFi.macAddress();deviceId.replace(":","");deviceId.toLowerCase();
   String hostnameModel=hardwareModel;hostnameModel.toLowerCase();
   char hostname[64];
@@ -448,6 +424,7 @@ void setup(){
   #ifdef IOTCLOUD_BRY88_SCREEN
   screenInit();
   #endif
+  wifiStartedAt = millis();
   startWifi();
   #ifndef IOTCLOUD_BRY88_SCREEN
   pmBus.begin(23,22,100000);thBus.begin(19,21,100000);pmBus.setTimeOut(50);thBus.setTimeOut(50);
