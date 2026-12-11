@@ -35,8 +35,13 @@ class S30SensorMP(unittest.TestCase):
             for field in samples[0][0]['sensors'].values():self.assertFalse(field['valid']);self.assertIsNone(field['value'])
             self.assertTrue(samples[1][0]['sensors']['power']['valid'])
             self.assertGreater(samples[1][0]['sensors']['power']['value'],100)
+            self.assertEqual(samples[1][0]['power_sample'],
+                             {'watts':samples[1][0]['sensors']['power']['value'],
+                              'age_ms':0, 'report_interval_ms':15000})
             self.assertFalse(samples[2][0]['sensors']['power']['valid'])
             self.assertEqual(samples[2][0]['sensors']['power']['age_ms'],5000)
+            self.assertEqual(samples[2][0]['power_sample'],
+                             {'watts': None, 'age_ms': None, 'report_interval_ms': 15000})
             self.assertEqual(samples[3][0]['sensors']['power']['value'],0)
             # Reuse the complete, already compiled M1 fixture's product stubs;
             # only the scenario main is changed. No M1 consumer implementation copy.

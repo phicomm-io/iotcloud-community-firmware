@@ -27,6 +27,8 @@ float PowerPulseCountToKwh(uint32_t pulse_count);
 /* A copy of the existing pulse calculation, never a second measurement. */
 typedef struct { float watts; uint32_t age_ms; bool valid; } tc1_power_sample_t;
 void PowerSampleRead(tc1_power_sample_t *out);
+#define TC1_POWER_REPORT_INTERVAL_MS 5000u
+void PowerDisplaySampleRead(tc1_power_sample_t *out);
 /* MQTT owner: invalidate before a new session; only a new IRQ sample restores freshness. */
 void PowerSampleInvalidate(void);
 /* Local CF counter window, independent of MQTT session freshness. One worker

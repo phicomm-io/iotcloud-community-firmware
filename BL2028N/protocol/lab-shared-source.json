@@ -315,7 +315,7 @@
     "web/page.js": {
       "source": "frontend/S30/web/page.js",
       "upstream_sha256": "2ac47b0f85931cabbdfe4130e9b8a2edcba8937d0adeff8e6663231e6da86aed",
-      "sha256": "86d87e5ba456facfd7d170c3f22b461a2e536ae086ed561a3b757dda13c5b89a"
+      "sha256": "0ea62755f1a45cd7142cf69be3c64fe6825f1e10903b93d3d23138f960e901f7"
     },
     "protocol/udp/packet.h": {
       "source": "common/feature_wire.inc",
@@ -394,7 +394,7 @@
   },
   "adaptation_patch_sha256": {
     "protocol/lab-openbeken.patch": "e3ff45d2ed9ba63d2d2dbf56fc2832db3d9574458512c0296637acb43553de75",
-    "web/frontend-openbeken.patch": "f66ad41c5a6a792bbddd7410fd757d40b82d518b833244a8d71e99cb3dcbde8b",
+    "web/frontend-openbeken.patch": "7bf6a9004f359afc96fadb37c2fcbfb5af3366bf5699e5d3db462dd1fec9ce25",
     "patches/mdns-init-checked.patch": "d13b6c9d2c92aa4ea9b121a62398d3063f20a796512dae82f6f8bd82bc0b2d83"
   },
   "source_snapshot": {

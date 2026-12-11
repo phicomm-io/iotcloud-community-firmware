@@ -2,6 +2,35 @@
 
 各版本的功能、修复与升级要求。
 
+## v1.0.0-rc.9
+
+RC9 为候选测试版本，汇总上一公开候选版 RC7 到 RC9 的累计改动，包含 RC8 标签引入的修复。升级前备份配置，并选择与设备型号及变体一致的镜像。
+RC9 is a release candidate. These notes cover all changes since RC7, the previous public candidate, including the fixes introduced at the RC8 tag. Back up your settings and select the image for your model and variant.
+
+- **TC1 和 S30M-V1B 功率显示 / TC1 and S30M-V1B power displays**。设备随功率样本上报采样时间差和上报周期。首页在短暂无新样本时保留最近读数，到两个周期后才显示「—」。TC1 为 10 秒，S30M-V1B 为 30 秒。
+  Devices report the sample age and reporting interval with each power reading. The home page keeps the last reading between reports and shows a dash after two reporting intervals, 10 seconds on TC1 and 30 seconds on S30M-V1B.
+
+- **TC1 网络内存余量 / TC1 network memory headroom**。为网络和实时操作系统预留 8 KiB 内存。
+  Reserve 8 KiB of memory for networking and the real-time operating system.
+
+- **HTTP、MQTT 与局域网发现内存占用 / HTTP, MQTT, and LAN discovery memory use**。按实际大小分配设备能力数据的缓存，减少 HTTP 和 MQTT 状态回复的复制。MQTT 发送可复用消息缓冲区，局域网发现等到网络就绪后再分配缓冲区。
+  Size device capability caches to the encoded data and reduce copies when serving HTTP and MQTT status replies. Reuse MQTT send buffers and defer LAN discovery buffer allocation until the network is ready.
+
+- **A1 与 Home Assistant 控制 / A1 control from Home Assistant**。修复 A1 使用联动主题时收不到 Home Assistant 控制命令的问题。
+  Restore Home Assistant command delivery to A1 when linkage topics are in use.
+
+- **大金 G3 免拆迁移 / Daikin G3 wireless migration**。修复迁移工具生成的临时 MQTT 根证书，避免设备因证书缺少 CA 标记而拒绝连接。免拆迁移要求原厂 ESP32 支持下载根证书，已验证 V01.02.00。旧版若不支持，使用串口安装 ESP32。
+  Mark the temporary MQTT root certificate as a CA so the stock device accepts it. Wireless migration requires stock ESP32 firmware that can download a root certificate, as verified on V01.02.00. Use serial installation for older builds without that capability.
+
+- **大金 G3 Wi-Fi 恢复和换网 / Daikin G3 Wi-Fi recovery and network changes**。改善已配网设备掉线后的重连。换网时先试连并取得 IP，再写入新配置。试连超时或保存失败会恢复原配置。
+  Improve reconnection after a configured device drops off Wi-Fi. Test new credentials and obtain an IP address before saving them. A timeout or save failure restores the previous settings.
+
+- **大金 G3 原厂配网与 MCU 握手 / Daikin G3 stock provisioning and MCU handshake**。恢复对已验证原厂配网流程的支持。在未保存原厂网关标识时，仍向原厂 MCU 返回兼容的网关标识。
+  Restore support for the verified stock provisioning flow. The ESP32 supplies a compatible gateway identity to the stock MCU when no original gateway identity is saved.
+
+- **大金 G3 屏幕升级指南 / Daikin G3 screen update guide**。补充 WebUI 升级条件、镜像核对和常见故障的恢复步骤。用局域网浏览器直接打开 G3 设备网页，并选择与 ESP32 固件配套的屏幕镜像。
+  Document the WebUI requirements, image checks, and recovery steps for common failures. Open the G3 device page directly over the LAN and select the screen image that matches the ESP32 release.
+
 ## v1.0.0-rc.7
 
 ### 发布后补充 / Post-publication additions

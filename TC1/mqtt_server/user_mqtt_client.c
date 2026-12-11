@@ -9,6 +9,7 @@
 #include "../../common/a1_decimal.h"
 #include "../../common/ha_json.h"
 #include "../../common/sensor_mp.h"
+#include "../../common/power_sample_mp.h"
 #include "../../common/ha_command.h"
 /**
  ******************************************************************************
@@ -134,12 +135,17 @@ static int power_sensor_cycle(bool *handled) {
         ph_sensor_snapshot_begin(&w,account.mac,power_sensor_boot,sequence,1);
         ph_sensor_reading_write(&w,"power",sample.watts,sample.valid,sample.age_ms);
     }
-    ph_sensor_finish(&w);ph_buf *payload=phw_take(&w);
+    phw_end(&w);
+    if(!metadata){
+        PowerDisplaySampleRead(&sample);
+        ph_power_sample_write(&w,sample.watts,sample.valid,sample.age_ms,TC1_POWER_REPORT_INTERVAL_MS);
+    }
+    phw_end(&w);ph_buf *payload=phw_take(&w);
     if(!payload)return MQTT_SUCCESS;
     int rc=service_sender(topic,payload->buf,payload->len,metadata);ph_buf_free(payload);
     if(rc==MQTT_SUCCESS){
         if(metadata){power_sensor_metadata=true;power_sensor_wait=0;}
-        else{power_sensor_sequence=sequence;power_sensor_wait=5000;}
+        else{power_sensor_sequence=sequence;power_sensor_wait=TC1_POWER_REPORT_INTERVAL_MS;}
     }
     return rc;
 }

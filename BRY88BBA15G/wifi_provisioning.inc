@@ -61,7 +61,7 @@ static void clearG3WifiTrial() {
 }
 
 static void closeG3SetupAccessPoint() {
-  if (!g3NeedsProvisioning() && (WiFi.getMode() & WIFI_AP)) {
+  if (!wifiNeedsProvisioning() && (WiFi.getMode() & WIFI_AP)) {
     if (WiFi.mode(WIFI_STA))
       g3AccessPointConfigured = false;
   }
@@ -115,7 +115,7 @@ static void pollG3WifiProvisioning(uint32_t now) {
     g3WifiDeadline = millis() + 4000;
   } else if (!saved) {
     WiFi.disconnect(false, false);
-    if (hadTrial && !g3NeedsProvisioning() && (WiFi.getMode() & WIFI_AP)) {
+    if (hadTrial && !wifiNeedsProvisioning() && (WiFi.getMode() & WIFI_AP)) {
       // Deliver the failed result over the hotspot before restoring the old link.
       g3WifiSetup = G3WifiSetup::Rollback;
       g3WifiDeadline = millis() + 1500;

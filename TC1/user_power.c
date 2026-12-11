@@ -67,6 +67,18 @@ static struct {
     uint16_t coefficient;
     bool ready;
 } local_power;
+/* The automation worker publishes its completed CF window to display readers.
+ * A short scheduler critical section keeps the reading and tick together. */
+static uint32_t display_mw, display_at;
+static bool display_ready;
+void PowerDisplaySampleRead(tc1_power_sample_t *out) {
+    mico_rtos_suspend_all_thread();
+    uint32_t age = mico_rtos_get_time() - display_at;
+    if (age >= 2 * TC1_POWER_REPORT_INTERVAL_MS) display_ready = false;
+    *out = (tc1_power_sample_t){display_mw / 1000.0f, age, display_ready};
+    mico_rtos_resume_all_thread();
+}
+
 bool PowerLocalSampleRead(uint32_t *milliwatts) {
     if(!milliwatts||!local_power.ready)return false;
     uint32_t now=mico_rtos_get_time(),count=__atomic_load_n(&power_session_pulses,__ATOMIC_RELAXED);
@@ -85,7 +97,13 @@ bool PowerLocalSampleRead(uint32_t *milliwatts) {
     for(unsigned i=0;i<5;i++){pulses+=local_power.pulses[i];duration+=local_power.elapsed[i];}
     uint64_t mw=(pulses*coefficient*1000u+duration/2u)/duration;
     if(coefficient<POWER_COEFFICIENT_MIN_X100||coefficient>POWER_COEFFICIENT_MAX_X100||mw>25000000u)return false;
-    *milliwatts=(uint32_t)mw;return true;
+    *milliwatts=(uint32_t)mw;
+    mico_rtos_suspend_all_thread();
+    display_mw = *milliwatts;
+    display_at = now;
+    display_ready = true;
+    mico_rtos_resume_all_thread();
+    return true;
 }
 
 float GetPowerCoefficient(void) {
