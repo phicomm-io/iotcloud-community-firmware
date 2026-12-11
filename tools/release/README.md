@@ -22,15 +22,16 @@ built and validated separately. DAIKIN v1
 catalog entries authenticate each signed payload's exact full/hub image label
 and require the downloadable raw application to be the same payload.
 
-Stable and RC v1+ tags at a clean, exact commit on `main` may publish firmware. Branch builds
+Stable and RC v1+ tags publish from an exact, clean commit on `main`. Beta tags publish from `dev`. Branch builds
 and a manual signing dry run do not promote an OTA manifest. New manifests use
 `/ota/v1/<model>/<variant>/latest.json`; legacy paths stop at the v1.0.0 bridge.
 The v0.x archive retains its original asset and metadata shape.
 
 `VERSION` contains the numeric core, for example `1.0.0`. Candidate tags are
-`v1.0.0-rc` or `v1.0.0-rc.N`, where N is a nonnegative integer without leading
-zeros. The ordering is `rc < rc.0 < rc.1 < stable`; commit suffixes are build
-identities, not release tags. The tagged core must match `VERSION`.
+`v1.1.0-beta.N` for early testing and `v1.1.0-rc.N` for release qualification.
+N is a nonnegative integer without leading zeros. Historical bare `rc` tags
+remain valid. Precedence is `beta.N < rc < rc.0 < rc.1 < stable`. Commit
+suffixes identify individual builds. The tagged core must match `VERSION`.
 
 Candidates are GitHub prereleases with `--latest=false`. They have immutable
 R2 assets under `/releases/<tag>/` and a separate `/releases/candidates.json`

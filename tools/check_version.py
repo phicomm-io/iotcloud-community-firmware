@@ -22,7 +22,7 @@ def git(root, *args):
 def resolve_version(root=ROOT, tag=None):
     root = Path(root).resolve()
     if tag and not TAG_PATTERN.fullmatch(tag):
-        raise ValueError(f'Invalid release tag: {tag}; expected vMAJOR.MINOR.PATCH[-rc[.N]]')
+        raise ValueError(f'Invalid release tag: {tag}; expected vMAJOR.MINOR.PATCH[-beta.N|-rc[.N]]')
     try:
         if Path(git(root, 'rev-parse', '--show-toplevel')).resolve() != root:
             raise ValueError('Source directory is not the Git repository root')

@@ -25,7 +25,7 @@ def body(manifest, locale):
 </div>
 <section id="notes-candidates" aria-labelledby="notes-candidates-title" hidden>
 <h2 id="notes-candidates-title">{t('Beta 下载（RC）', 'Beta downloads (RC)')}</h2>
-<p>{t('RC 用于 Beta 测试。请按设备型号和固件类型选择。', 'RC builds are for beta testing. Choose your device model and firmware variant.')}</p>
+<p>{t('Beta 用于功能预览，RC 用于正式发布前验证。请按设备型号和固件类型选择。', 'Beta builds are for preview testing. RC builds are for release qualification. Choose your device model and firmware variant.')}</p>
 <p id="notes-candidate-status" role="status" aria-live="polite"></p>
 <div id="notes-candidate-downloads"></div>
 </section>

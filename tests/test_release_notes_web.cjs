@@ -34,6 +34,13 @@ function mounted({url='https://phicomm-io.github.io/guides/release-log.html', lo
   return {dom,app,controller,field,change,submit,read,close(){controller.destroy();dom.window.close();}};
 }
 
+test('beta downloads sort numerically before the RC for the same version', () => {
+  const versions = ['1.1.0-rc.1', '1.1.0', '1.1.0-beta.10', '1.1.0-beta.2'];
+  assert.deepEqual(versions.sort(Notes.compareVersions), ['1.1.0-beta.2', '1.1.0-beta.10', '1.1.0-rc.1', '1.1.0']);
+  assert.equal(Notes.parseVersion('v1.1.0-beta.1-abcdef').version, '1.1.0-beta.1');
+  assert.throws(() => Notes.parseVersion('v1.1.0-beta'), error => error.code === 'UNKNOWN_BUILD');
+});
+
 test('browser verifies, freezes and reuses one consistent manifest/catalog snapshot', async()=>{
   const calls=[];const result=await Client.snapshot('',{fetch:fetched(resources(),calls),crypto:webcrypto});
   assert.equal(calls.length,3);assert.ok(Object.isFrozen(result.manifest.releases[0].targets));
@@ -262,7 +269,7 @@ async function controllerHomepage({locale='zh',releases=[],fallback=false,candid
 test('the real homepage reads strict MCU RC tags, orders candidates numerically and retains Wi-Fi stable', async()=>{
   const release=(tag_name,extra={})=>({tag_name,draft:false,prerelease:false,assets:[{name:'m1-mcu-ota.bin'},{name:'release.json'}],...extra});
   const valid=['v0.9.9','v1.0.0-rc.2','v1.0.0-rc','v0.9.10','v1.0.0-rc.10','v1.0.0-rc.0'];
-  const invalid=['v01.0.0','v1.0.0-rc.01','v1.0.0-rc1','v1.0.0-RC','v1.0.0-beta.1',
+  const invalid=['v01.0.0','v1.0.0-rc.01','v1.0.0-rc1','v1.0.0-RC','v1.0.0-beta.01',
     'v1.0.0-rc-abcdef','v1.0.0-abcdef','1.0.0-rc','v9007199254740992.0.0','v1.0.0-rc.9007199254740992','v1.0.0-rc\n'];
   for(const locale of ['zh','en']){
     const p=await controllerHomepage({locale,releases:[...valid.map(tag=>release(tag)),...invalid.map(tag=>release(tag)),
@@ -391,8 +398,8 @@ test('homepage displays only the latest numeric RC and explains Beta stability i
       assert.equal(area.children.length,1);assert.match(area.querySelector('h3').textContent,/v1\.0\.0-rc\.10/);
       assert.equal(area.querySelectorAll('a[href$=".ota.bin.signed"]').length,10);
       assert.ok([...area.querySelectorAll('a')].filter(a=>a.pathname.startsWith('/releases/')).every(a=>a.pathname.includes('/v1.0.0-rc.10/')));
-      assert.match(d.getElementById('candidate-release-status').textContent,locale==='en'?/beta testing/:/Beta 测试/);
-      assert.match(d.querySelector('.version-note').textContent,locale==='en'?/beta testing/:/Beta 测试/);
+      assert.match(d.getElementById('candidate-release-status').textContent,locale==='en'?/preview testing/:/Beta 用于功能预览/);
+      assert.match(d.querySelector('.version-note').textContent,locale==='en'?/preview testing/:/Beta 用于功能预览/);
       assert.match(d.querySelector('#latest h3').textContent,/^v0\.9\.27/);
     }finally{p.close();}
   }
@@ -406,7 +413,7 @@ test('candidate comparison hides old RC choices while accepting an installed old
       assert.equal(p.field('from').value,'1.0.0-rc.1');assert.equal(p.app.dataset.reportState,'complete');
       assert.ok(p.field('result').querySelector('.notes-target a').pathname.includes('/v1.0.0-rc.10/'));
       assert.ok([...p.field('candidate-downloads').querySelectorAll('a')].filter(a=>a.pathname.startsWith('/releases/')).every(a=>a.pathname.includes('/v1.0.0-rc.10/')));
-      assert.match(p.field('candidate-status').textContent,locale==='en'?/beta testing/:/Beta 测试/);
+      assert.match(p.field('candidate-status').textContent,locale==='en'?/preview testing/:/Beta 用于功能预览/);
     }finally{p.close();}
   }
 });
