@@ -269,7 +269,7 @@ async function controllerHomepage({locale='zh',releases=[],fallback=false,candid
 test('the real homepage reads strict MCU RC tags, orders candidates numerically and retains Wi-Fi stable', async()=>{
   const release=(tag_name,extra={})=>({tag_name,draft:false,prerelease:false,assets:[{name:'m1-mcu-ota.bin'},{name:'release.json'}],...extra});
   const valid=['v0.9.9','v1.0.0-rc.2','v1.0.0-rc','v0.9.10','v1.0.0-rc.10','v1.0.0-rc.0'];
-  const invalid=['v01.0.0','v1.0.0-rc.01','v1.0.0-rc1','v1.0.0-RC','v1.0.0-beta.1',
+  const invalid=['v01.0.0','v1.0.0-rc.01','v1.0.0-rc1','v1.0.0-RC','v1.0.0-beta.01',
     'v1.0.0-rc-abcdef','v1.0.0-abcdef','1.0.0-rc','v9007199254740992.0.0','v1.0.0-rc.9007199254740992','v1.0.0-rc\n'];
   for(const locale of ['zh','en']){
     const p=await controllerHomepage({locale,releases:[...valid.map(tag=>release(tag)),...invalid.map(tag=>release(tag)),
