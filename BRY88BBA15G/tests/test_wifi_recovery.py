@@ -13,13 +13,13 @@ class G3WifiRecovery(unittest.TestCase):
     def test_saved_station_retries_and_manual_setup_ap(self):
         main = ROOT / 'DAIKIN/src/main.cpp'
         source = main.read_text()
-        retry_state = source[source.index('static constexpr unsigned g3StationAssociated'):
-                             source.index('static bool g3NeedsProvisioning()')]
+        retry_state = source[source.index('static constexpr uint32_t wifiRetryFirstMs'):
+                             source.index('static bool wifiNeedsProvisioning()')]
         production = retry_state + '\n'.join(
             function(main, name) for name in (
                 'static bool due(',
                 'static void startAccessPoint(){',
-                'static bool g3NeedsProvisioning()',
+                'static bool wifiNeedsProvisioning()',
                 'static void startWifi(){',
             )
         )
@@ -27,8 +27,9 @@ class G3WifiRecovery(unittest.TestCase):
         production += '\n' + source[:source.index('static bool saveG3WifiTrial()')]
         production += source[source.index('static void clearG3WifiTrial()'):]
         production += '\n' + function(main, 'static bool g3WifiWorkBusy() {')
-        production += '\n' + function(main, 'static void pollG3StationRetry(')
+        production += '\n' + function(main, 'static void pollStationRetry(')
         production += '\n' + function(main, 'static void pollWifi(')
+        production += '\n' + function(ROOT / 'BRY88BBA15G/wifi_portal.inc', 'static size_t g3PortalDnsReply(')
         runtime = ROOT / 'BRY88BBA15G/runtime.inc'
         command = function(runtime, 'static void screenCommand(')
         token = command[command.index('  size_t end = 0;'):command.index('  // The maintenance receiver')]
@@ -37,6 +38,7 @@ class G3WifiRecovery(unittest.TestCase):
         production += '  const char *p = frame; const size_t n = std::strlen(p);\n'
         production += token + button + '\n}\n'
         fixture = r'''
+#include <algorithm>
 #include <atomic>
 #include <cassert>
 #include <cstdint>
@@ -195,45 +197,63 @@ static void gotIp() {
 int main() {
     startWifi();
     assert(WiFi.attempts == 1 && WiFi.getMode() == WIFI_STA);
+    associateStation("saved-network");
+    gotIp();
+    poll(1500);
     uint32_t now = 2000;
-    for (unsigned retries = 0; retries < 4; ++retries) {
-        loseStation();
-        poll(now);
-        poll(now + 14999);
-        assert(WiFi.attempts == retries + 1 && recoveryApStarts == 0);
-        now += 15000;
-        poll(now);
-        assert(WiFi.attempts == retries + 2);
-        now += 2000;
-    }
     loseStation();
     poll(now);
-    poll(now + 29999);
-    assert(WiFi.attempts == 5);
+    for (uint32_t interval : {10000, 20000, 40000, 80000}) {
+        const unsigned attempts = WiFi.attempts;
+        poll(now + interval - 1);
+        assert(WiFi.attempts == attempts && recoveryApStarts == 0);
+        now += interval;
+        poll(now);
+        assert(WiFi.attempts == attempts + 1);
+        loseStation();
+    }
+    const unsigned attemptsBeforePause = WiFi.attempts;
+    now += 160000;
     WiFi.scan = WIFI_SCAN_RUNNING;
-    poll(now + 30000);
-    assert(WiFi.attempts == 5);
+    poll(now);
+    assert(WiFi.attempts == attemptsBeforePause);
     WiFi.scan = 0;
     bool *busy[] = {&otaActive, &screenOta, &screenUploadBusy, &g3OnlineBusy};
     for (bool *state : busy) {
         *state = true;
-        poll(now + 30000);
-        assert(WiFi.attempts == 5);
+        poll(now);
+        assert(WiFi.attempts == attemptsBeforePause);
         *state = false;
     }
-    now += 30001;
+    WiFi.mode(WIFI_AP_STA); // The recovery configuration is already serving its AP.
+    configRecovery = true;
     poll(now);
-    assert(WiFi.attempts == 6 && !recoveryApStarts);
+    assert(WiFi.attempts == attemptsBeforePause);
+    configRecovery = false;
+    WiFi.mode(WIFI_STA);
+    poll(now);
+    assert(WiFi.attempts == attemptsBeforePause + 1 && !recoveryApStarts);
+    loseStation();
+    for (unsigned cappedRetries = 0; cappedRetries < 2; ++cappedRetries) {
+        const unsigned attempts = WiFi.attempts;
+        poll(now + 299999);
+        assert(WiFi.attempts == attempts);
+        now += 300000;
+        poll(now);
+        assert(WiFi.attempts == attempts + 1 && !recoveryApStarts);
+        loseStation();
+    }
+    const unsigned attemptsBeforeSetup = WiFi.attempts;
     associateStation("saved-network");
     gotIp();
     poll(now + 1000);
-    assert(g3FastRetries == 0 && mdnsStarts == 1);
+    assert(wifiRetryDelay == wifiRetryFirstMs && mdnsStarts == 2);
 
     // The key disconnects STA even if the old router is still in range.
     timeMs = now + 2000;
     pressNetworkKey("ble_cfg 1800");
     assert(recoveryApStarts == 1 && WiFi.getMode() == WIFI_AP);
-    assert(!WiFi.associated && WiFi.attempts == 6 && !std::strcmp(config.ssid, "saved-network"));
+    assert(!WiFi.associated && WiFi.attempts == attemptsBeforeSetup && !std::strcmp(config.ssid, "saved-network"));
     const uint32_t deadline = g3WifiDeadline;
     for (unsigned n = 1; n <= 3; ++n) {
         poll(now + 2000 + n * 2200);
@@ -241,11 +261,11 @@ int main() {
     }
     assert(dhcpConfigurations == 1 && buttonReplies == 4 && g3WifiDeadline == deadline);
     poll(deadline - 1);
-    assert(WiFi.attempts == 6 && WiFi.getMode() == WIFI_AP);
+    assert(WiFi.attempts == attemptsBeforeSetup && WiFi.getMode() == WIFI_AP);
     poll(deadline);
-    assert(WiFi.getMode() == WIFI_STA && WiFi.attemptedSsid == "saved-network" && WiFi.attempts == 7);
+    assert(WiFi.getMode() == WIFI_STA && WiFi.attemptedSsid == "saved-network" && WiFi.attempts == attemptsBeforeSetup + 1);
 
-    // Commit and close the setup AP only after DHCP on the new network.
+    // Commit only after DHCP on the new network then hand its IP to the page.
     associateStation("saved-network");
     gotIp();
     poll(deadline + 1000);
@@ -263,12 +283,16 @@ int main() {
     poll(timeMs + 10);
     assert(saves == 1 && !std::strcmp(config.ssid, "new-network") &&
            !std::strcmp(g3WifiTrialStatus, "success") && driverStorage == WIFI_STORAGE_FLASH);
-    const uint32_t connectedAt = timeMs;
+    const uint32_t handoff = g3WifiDeadline;
+    poll(handoff - 1);
     pressNetworkKey("ble_cfg 1800");
-    assert(WiFi.getMode() == WIFI_STA && recoveryApStarts == 2 && g3TrialPassword[0] == 0);
+    assert(WiFi.getMode() == WIFI_AP_STA && g3TrialPassword[0] == 0);
+    poll(handoff);
+    pressNetworkKey("ble_cfg 1800");
+    assert(WiFi.getMode() == WIFI_STA && recoveryApStarts == 2);
 
     // An unrelated DHCP result or storage failure restores the prior connection.
-    timeMs = connectedAt + 6000;
+    timeMs = handoff + 6000;
     pressNetworkKey("ble_cfg");
     assert(queueG3WifiTrial("bad-network", "bad-password"));
     poll(timeMs + 100);
@@ -306,14 +330,52 @@ int main() {
 
     WiFi.mode(WIFI_STA);
     config.ssid = "new-network";
+    timeMs = UINT32_MAX - 100;
     startWifi();
     loseStation();
-    poll(UINT32_MAX - 100);
+    poll(timeMs);
     const unsigned attempts = WiFi.attempts;
-    poll(14898);
+    poll(9898);
     assert(WiFi.attempts == attempts);
-    poll(14899);
+    poll(9899);
     assert(WiFi.attempts == attempts + 1);
+
+    // Only a boot which has never obtained Wi-Fi may open the automatic AP.
+    WiFi.mode(WIFI_STA);
+    wifiConnectedSinceBoot = false;
+    wifiStartedAt = timeMs;
+    startWifi();
+    loseStation();
+    const unsigned apStartsBeforeTimeout = recoveryApStarts;
+    const uint32_t fallbackAt = wifiStartedAt + 300000;
+    poll(fallbackAt - 1);
+    assert(recoveryApStarts == apStartsBeforeTimeout && WiFi.getMode() == WIFI_STA);
+    otaActive = true;
+    poll(fallbackAt);
+    assert(recoveryApStarts == apStartsBeforeTimeout);
+    otaActive = false;
+    poll(fallbackAt + 1);
+    assert(recoveryApStarts == apStartsBeforeTimeout + 1 && WiFi.getMode() == WIFI_AP_STA);
+    associateStation("new-network");
+    gotIp();
+    poll(fallbackAt + 2);
+    poll(fallbackAt + 5003);
+    assert(WiFi.getMode() == WIFI_STA);
+    loseStation();
+    poll(fallbackAt + 600000);
+    assert(recoveryApStarts == apStartsBeforeTimeout + 1 && WiFi.getMode() == WIFI_STA);
+
+    uint8_t dns[512] = {0xab,0xcd,1,0,0,1,0,0,0,0,0,0,1,'x',0,0,1,0,1};
+    assert(g3PortalDnsReply(dns, 18, sizeof(dns)) == 0);
+    assert(g3PortalDnsReply(dns, 19, sizeof(dns)) == 35);
+    assert(dns[0] == 0xab && dns[1] == 0xcd && dns[7] == 1 &&
+           dns[31] == 192 && dns[32] == 168 && dns[33] == 0 && dns[34] == 1);
+    dns[2] = 1;
+    dns[16] = 28;
+    assert(g3PortalDnsReply(dns, 19, sizeof(dns)) == 19 && dns[7] == 0);
+    dns[2] = 1;
+    dns[12] = 0xc0;
+    assert(g3PortalDnsReply(dns, 19, sizeof(dns)) == 0);
 }
 '''
         with tempfile.TemporaryDirectory() as directory:
@@ -322,7 +384,7 @@ int main() {
             source.write_text(fixture + production + '\n' + scenarios)
             subprocess.run(
                 ['c++', '-std=c++11', '-Wall', '-Wextra', '-Werror',
-                 '-fsanitize=address,undefined', str(source), '-o', str(binary)],
+                 '-fsanitize=address,undefined', '-fno-pie', '-no-pie', str(source), '-o', str(binary)],
                 check=True,
             )
             subprocess.run([str(binary)], check=True, timeout=10)
