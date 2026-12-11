@@ -1,0 +1,474 @@
+#ifndef IOTCLOUD_HUB
+#include "mi_home_ble.h"
+
+#include <atomic>
+#include <math.h>
+#include <string.h>
+
+#include <nvs.h>
+#include <esp_random.h>
+#include <Arduino.h>
+
+#include "esp_log.h"
+
+extern "C" void miot_port_esp32_crypto_init(void);
+
+extern "C" {
+#include "miot_ble/miot_auth.h"
+#include "miot_ble/miot_beacon.h"
+#include "miot_ble/miot_device.h"
+}
+
+// Implemented by the selected BLE backend.
+extern "C" {
+int miBleBackendBegin(void);
+int miBleBackendAdvertise(const uint8_t *frame, size_t len, bool bound,
+                          bool solicited, const uint8_t mac[6], uint8_t counter);
+bool miBleBackendStop(void);
+int miBleBackendNotify(uint16_t chr, const uint8_t *data, size_t len);
+}
+
+namespace {
+
+constexpr const char *TAG = "mi-home-ble";
+constexpr const char *kNvsNamespace = "t3pro";
+constexpr const char *kNvsIdentity = "ident";
+constexpr const char *kNvsCounter = "fcnt";
+constexpr uint32_t kFrameGapMs = 1500;
+constexpr uint32_t kSpecGapMs = 5000;
+constexpr uint32_t kPairingTimeoutMs = 90000;
+// A gateway drops frames whose counter went backwards after a reboot.
+constexpr uint32_t kBootJump = 20000;
+
+miot_auth_t auth{};
+miot_device_t dev{};
+miot_port_t port{};
+uint8_t macAir[6]{};
+uint8_t frame[32]{};
+size_t frameLen = 0;
+uint32_t frameCounter = 1;
+uint32_t lastAdvMs = 0;
+uint32_t lastSpecMs = 0;
+size_t advSlot = 0;
+std::atomic<bool> enabled{false}, started{false};
+constexpr uint32_t kPhoneWakeMs = 120000;
+std::atomic<uint32_t> phoneWakeUntil{0};
+
+bool phoneWakeActive(uint32_t now) {
+  const uint32_t until = phoneWakeUntil.load(std::memory_order_relaxed);
+  return until && static_cast<int32_t>(until - now) > 0;
+}
+constexpr uint32_t kNewRegistrationPending = 1u << 10;
+std::atomic<uint32_t> registrationEvents{0};
+std::atomic<uint32_t> pairingStartedAt{0};
+std::atomic<bool> hostReady{false}, connected{false};
+std::atomic<bool> loggedIn{false};
+bool boundState = false;
+struct Property {
+  uint8_t service;
+  uint16_t id;
+  uint8_t type;
+  uint16_t object;
+};
+
+constexpr uint16_t kBatteryBeaconObject = 0x5003;
+constexpr Property kProperties[] = {
+    {7, 1001, MIOT_TYPE_FLOAT, MB_OBJ_TEMP_F32_5C},
+    {7, 1002, MIOT_TYPE_U8, MB_OBJ_HUM_U8_5C},
+    {8, 1029, MIOT_TYPE_U16, MB_OBJ_CO2_U16},
+    {4, 1003, MIOT_TYPE_U8, kBatteryBeaconObject},
+};
+constexpr size_t kPropertyCount = sizeof(kProperties) / sizeof(kProperties[0]);
+constexpr size_t kBatterySlot = kPropertyCount - 1;
+std::atomic<float> sensorValues[kPropertyCount]{{NAN}, {NAN}, {NAN}, {NAN}};
+
+bool specValue(size_t slot, miot_spec_value_t &out) {
+  const float value = sensorValues[slot].load(std::memory_order_relaxed);
+  if (!isfinite(value)) return false;
+  const auto &property = kProperties[slot];
+  out.siid = property.service;
+  out.piid = property.id;
+  out.type = property.type;
+  switch (property.type) {
+    case MIOT_TYPE_U8: out.val.u8 = static_cast<uint8_t>(value); break;
+    case MIOT_TYPE_U16: out.val.u16 = static_cast<uint16_t>(value); break;
+    default: out.val.f = value; break;
+  }
+  return true;
+}
+
+bool readSpecProperty(void *, uint8_t siid, uint16_t piid, miot_spec_value_t *out) {
+  for (size_t i = 0; i < kPropertyCount; ++i) {
+    if (kProperties[i].service == siid && kProperties[i].id == piid)
+      return specValue(i, *out);
+  }
+  return false;
+}
+
+uint32_t portTime(void *) {
+  return static_cast<uint32_t>(millis());
+}
+
+int portRandom(void *, uint8_t *out, size_t len) {
+  esp_fill_random(out, len);
+  return 0;
+}
+
+void registrationEvent(void *, miot_registration_event_t event) {
+  if (event == MIOT_REG_STARTED) {
+    const bool alreadyPending =
+        registrationEvents.load(std::memory_order_relaxed) & kNewRegistrationPending;
+    const uint32_t pending = (!auth.bound || alreadyPending) ? kNewRegistrationPending : 0;
+    if (pending) pairingStartedAt.store(millis(), std::memory_order_relaxed);
+    registrationEvents.store(event | pending, std::memory_order_release);
+  } else {
+    registrationEvents.fetch_or(event, std::memory_order_relaxed);
+  }
+}
+
+bool persistIdentity(const miot_auth_identity_t *identity) {
+  nvs_handle_t handle;
+  esp_err_t err = nvs_open(kNvsNamespace, NVS_READWRITE, &handle);
+  if (err == ESP_OK) {
+    err = nvs_set_blob(handle, kNvsIdentity, identity, sizeof(*identity));
+    if (err == ESP_OK) err = nvs_commit(handle);
+    nvs_close(handle);
+  }
+  if (err != ESP_OK) ESP_LOGW(TAG, "identity save failed: %d", (int)err);
+  return err == ESP_OK;
+}
+
+void saveIdentity(void *, const miot_auth_identity_t *identity) {
+  // Standard registration can offer the new identity before sending REG_OK.
+  if (!(registrationEvents.load(std::memory_order_relaxed) & kNewRegistrationPending))
+    persistIdentity(identity);
+}
+
+int notifyAuthResult(void *, const uint8_t *data, size_t len) {
+  const uint32_t events = registrationEvents.load(std::memory_order_relaxed);
+  const bool completesLogin = len == 4 && data[0] == MIOT_AUTH_R_LOGIN_OK &&
+                              auth.logged_in;
+  const bool completesRegistration =
+      len == 4 && data[0] == MIOT_AUTH_R_REG_OK &&
+      (events & MIOT_REG_CERT_RECEIVED);
+  const bool pending = events & kNewRegistrationPending;
+  if (completesRegistration && pending && !(events & MIOT_REG_DID_DECODED))
+    return -1;
+
+  // The phone may write its first encrypted request immediately after LOGIN_OK.
+  if (completesLogin)
+    miot_device_set_session_keys(&dev, miot_auth_session_keys(&auth));
+  const int result = miBleBackendNotify(0x0010, data, len);
+  if (completesLogin && result == 0) loggedIn = true;
+  if (completesRegistration && result == 0 && pending && persistIdentity(&auth.id))
+    registrationEvents.fetch_and(~kNewRegistrationPending, std::memory_order_relaxed);
+  return result;
+}
+
+bool loadIdentity(void *, miot_auth_identity_t *identity) {
+  nvs_handle_t handle;
+  if (nvs_open(kNvsNamespace, NVS_READONLY, &handle) != ESP_OK) return false;
+  size_t size = sizeof(*identity);
+  esp_err_t err = nvs_get_blob(handle, kNvsIdentity, identity, &size);
+  nvs_close(handle);
+  return err == ESP_OK && size == sizeof(*identity);
+}
+
+void loadCounter() {
+  nvs_handle_t handle;
+  uint32_t stored = 1;
+  if (nvs_open(kNvsNamespace, NVS_READONLY, &handle) == ESP_OK) {
+    if (nvs_get_u32(handle, kNvsCounter, &stored) != ESP_OK) stored = 1;
+    nvs_close(handle);
+  }
+  frameCounter = stored + kBootJump;
+  if (nvs_open(kNvsNamespace, NVS_READWRITE, &handle) != ESP_OK) return;
+  nvs_set_u32(handle, kNvsCounter, frameCounter);
+  nvs_commit(handle);
+  nvs_close(handle);
+}
+
+void saveCounter() {
+  nvs_handle_t handle;
+  if (nvs_open(kNvsNamespace, NVS_READWRITE, &handle) != ESP_OK) return;
+  nvs_set_u32(handle, kNvsCounter, frameCounter);
+  nvs_commit(handle);
+  nvs_close(handle);
+}
+
+void buildFrame(uint32_t now) {
+  if (!hostReady) return;
+  miot_beacon_cfg_t config{};
+  config.pid = kMiHomeBleProductId;
+  memcpy(config.mac_air, macAir, sizeof(macAir));
+
+  if (!miHomeBleBound()) {
+    int length = miot_beacon_frame_hello(&config, frameCounter, 2, frame,
+                                         sizeof(frame));
+    if (length < 0) {
+      frameLen = 0;
+      return;
+    }
+    // Solicited: the App waits for this bit before it starts connecting.
+    frame[1] = 0x2A;
+    frameLen = static_cast<size_t>(length);
+    return;
+  }
+
+  memcpy(config.beacon_key, auth.id.bind_key, 16);
+  // The third broadcast slot alternates between CO₂ and available battery data.
+  size_t slot = advSlot;
+  miot_spec_value_t value{};
+  if (advSlot == 2 && frameCounter % 2 == 0 && specValue(kBatterySlot, value))
+    slot = kBatterySlot;
+  advSlot = (advSlot + 1) % 3;
+  if (slot != kBatterySlot && !specValue(slot, value)) {
+    frameLen = 0;
+    return;
+  }
+  uint8_t objects[7];
+  const uint16_t object = kProperties[slot].object;
+  size_t used;
+  switch (value.type) {
+    case MIOT_TYPE_U8: used = miot_beacon_obj_u8(objects, object, value.val.u8); break;
+    case MIOT_TYPE_U16: used = miot_beacon_obj_u16(objects, object, value.val.u16); break;
+    default: used = miot_beacon_obj_f32(objects, object, value.val.f); break;
+  }
+  int length = miot_beacon_frame_v5_nomac(&config, frameCounter, objects, used,
+                                          frame, sizeof(frame));
+  if (length < 0) {
+    frameLen = 0;
+    return;
+  }
+  if (phoneWakeActive(now)) frame[1] |= 0x02;
+  frameLen = static_cast<size_t>(length);
+}
+
+void startAdvertising(uint32_t now) {
+  if (!enabled || !hostReady || connected) return;
+  lastAdvMs = now;
+  if (frameLen == 0) {
+    miBleBackendStop();
+    return;
+  }
+  const bool bound = miHomeBleBound();
+  const bool solicited = (frame[1] & 0x02) != 0;
+  miBleBackendAdvertise(frame, frameLen, bound, solicited, macAir,
+                        static_cast<uint8_t>(frameCounter));
+
+}
+
+bool authCommand(const uint8_t *data, size_t len) {
+  if (len == 1 && data[0] == 0xA4) return true;
+  if (len != 4) return false;
+  if (data[1] || data[2] || data[3]) return false;
+  return data[0] == 0x24 || (data[0] & 0x7F) == 0x22;
+}
+
+void specReport() {
+  miot_spec_value_t values[kPropertyCount]{};
+  size_t count = 0;
+  for (size_t i = 0; i < kPropertyCount; ++i) {
+    if (specValue(i, values[count])) ++count;
+  }
+  if (count) miot_device_send_props_changed(&dev, values, count);
+}
+
+}  // namespace
+
+static void begin() {
+  if (started) return;
+  miot_port_esp32_crypto_init();
+  loadCounter();
+
+  port.send_notify = [](void *, const uint8_t *data, size_t len) {
+    return miBleBackendNotify(0x0010, data, len);
+  };
+  port.time_now = portTime;
+  port.random = portRandom;
+
+  miot_device_init(&dev, &port);
+  miot_device_attach(&dev, nullptr, 0, readSpecProperty, nullptr, nullptr);
+
+  miot_auth_port_t authPort{};
+  authPort.notify_0010 = notifyAuthResult;
+  authPort.notify_0019 = [](void *, const uint8_t *data, size_t len) {
+    return miBleBackendNotify(0x0019, data, len);
+  };
+  authPort.save = saveIdentity;
+  authPort.load = loadIdentity;
+  authPort.random = portRandom;
+  authPort.registration_event = registrationEvent;
+  miot_auth_init(&auth, &authPort);
+
+  miot_auth_prepare(&auth);
+
+  started = true;
+  int backend = miBleBackendBegin();
+  if (backend != 0) {
+    ESP_LOGE(TAG, "BLE backend failed: %d", backend);
+    started = false;
+    return;
+  }
+}
+
+
+bool miHomeBleSetEnabled(bool wanted) {
+  bool wasEnabled = enabled.exchange(wanted);
+  if (wanted) {
+    if (!wasEnabled) {
+      lastAdvMs = 0;
+      begin();
+    }
+    return started;
+  }
+  return !started || miBleBackendStop();
+}
+
+void miHomeBlePoll(uint32_t now) {
+  if (!miHomeBleStarted()) return;
+  miot_auth_poll(&auth, now);
+
+  const bool bound = miHomeBleBound();
+  if (bound != boundState) {
+    boundState = bound;
+    advSlot = 0;
+    buildFrame(now);
+    if (!connected) startAdvertising(now);
+  }
+
+  if (connected) {
+    if ((registrationEvents.load(std::memory_order_relaxed) & kNewRegistrationPending) &&
+        !miHomeBlePairingActive()) {
+      miBleBackendStop();
+      return;
+    }
+    if (loggedIn && (lastSpecMs == 0 || now - lastSpecMs >= kSpecGapMs)) {
+      lastSpecMs = now;
+      specReport();
+    }
+    return;
+  }
+
+  if (!hostReady) return;
+  const bool wakeChanged = bound && frameLen &&
+      phoneWakeActive(now) != ((frame[1] & 0x02) != 0);
+  if (!wakeChanged && lastAdvMs != 0 && now - lastAdvMs < kFrameGapMs) return;
+  if (!boundState) {
+    // The unbound heartbeat is also the scan response the App filters on.
+    buildFrame(now);
+    startAdvertising(now);
+    frameCounter++;
+    return;
+  }
+  frameCounter++;
+  if ((frameCounter % 10) == 0) saveCounter();
+  buildFrame(now);
+  startAdvertising(now);
+}
+
+void miHomeBleUpdate(float temperature, float humidity, float co2, float battery) {
+  // As in the standalone firmware, retain the last valid sensor sample.
+  if (temperature >= -40.0f && temperature <= 85.0f)
+    sensorValues[0].store(roundf(temperature * 10.0f) / 10.0f, std::memory_order_relaxed);
+  if (isfinite(humidity))
+    sensorValues[1].store(roundf(fminf(100.0f, fmaxf(0.0f, humidity))), std::memory_order_relaxed);
+  if (co2 >= 0.0f && co2 <= UINT16_MAX)
+    sensorValues[2].store(co2, std::memory_order_relaxed);
+  sensorValues[kBatterySlot].store(battery >= 0.0f && battery <= 100.0f ? battery : NAN,
+                                   std::memory_order_relaxed);
+}
+
+bool miHomeBleStarted() { return enabled && started; }
+bool miHomeBlePairingActive() {
+  if (!(registrationEvents.load(std::memory_order_acquire) & kNewRegistrationPending))
+    return false;
+  return millis() - pairingStartedAt.load(std::memory_order_relaxed) < kPairingTimeoutMs;
+}
+bool miHomeBleBound() {
+  return auth.bound && !(registrationEvents.load(std::memory_order_relaxed) &
+                         kNewRegistrationPending);
+}
+bool miHomeBleRequestPhoneConnection() {
+  if (!miHomeBleStarted() || !miHomeBleBound()) return false;
+  phoneWakeUntil.store(millis() + kPhoneWakeMs, std::memory_order_relaxed);
+  return true;
+}
+
+bool miHomeBleForgetBinding() {
+  nvs_handle_t handle;
+  esp_err_t err = nvs_open(kNvsNamespace, NVS_READWRITE, &handle);
+  if (err == ESP_OK) {
+    err = nvs_erase_all(handle);
+    if (err == ESP_OK) err = nvs_commit(handle);
+    nvs_close(handle);
+  }
+  if (err != ESP_OK) return false;
+  memset(&auth.id, 0, sizeof(auth.id));
+  auth.bound = 0;
+  miot_auth_on_disconnect(&auth);
+  registrationEvents.fetch_and(~kNewRegistrationPending, std::memory_order_relaxed);
+  loggedIn = false;
+  miot_device_session_reset(&dev);
+  miBleBackendStop();
+  boundState = false;
+  phoneWakeUntil = 0;
+  lastAdvMs = 0;
+  frameCounter = 1;
+  buildFrame(millis());
+  return true;
+}
+
+void miHomeBleOnHostSync(const uint8_t mac[6]) {
+  for (unsigned i = 0; i < 6; i++) macAir[i] = mac[5 - i];
+  hostReady = true;
+  advSlot = 0;
+  boundState = miHomeBleBound();
+  buildFrame(millis());
+  startAdvertising(millis());
+}
+
+void miHomeBleOnConnect() {
+  connected = true;
+}
+
+void miHomeBleOnDisconnect() {
+  const uint32_t events = registrationEvents.load(std::memory_order_relaxed);
+  if (events & kNewRegistrationPending) {
+    memset(&auth.id, 0, sizeof(auth.id));
+    auth.bound = 0;
+    registrationEvents.store(0, std::memory_order_relaxed);
+  }
+  connected = false;
+  loggedIn = false;
+  miot_auth_on_disconnect(&auth);
+  miot_device_session_reset(&dev);
+  // Backend resumes advertising on the disconnect event.
+}
+
+void miHomeBleOnGattWrite(uint16_t chr, const uint8_t *data, size_t len) {
+  if (!miHomeBleStarted() || !data || !len) return;
+  switch (chr) {
+    case 0x0010:
+      if (authCommand(data, len)) {
+        if (data[0] == MIOT_AUTH_CMD_LOGIN) {
+          loggedIn = false;
+          miot_device_session_reset(&dev);
+        }
+        miot_auth_on_0010(&auth, data, len);
+        break;
+      }
+      [[fallthrough]];
+    case 0x001A:
+    case 0x001B:
+      miot_device_on_rx(&dev, data, len);
+      break;
+    case 0x0019:
+      miot_auth_on_0019(&auth, data, len);
+      break;
+    default:
+      break;
+  }
+}
+
+#endif

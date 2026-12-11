@@ -64,6 +64,20 @@ if local:
     patch = subprocess.check_output(['git','-C',str(source),'diff','--binary','HEAD','--','common/web','DAIKIN/web'])
     frontend['tracked_patch_sha256'] = hashlib.sha256(patch).hexdigest()
 frontend['gzip_sha256'] = hashlib.sha256(data).hexdigest()
+if variant == 'full':
+    # Board settings use the shared UI and the locked command transport.
+    extension = (root/'common/web/mi_home_ble.js').read_bytes()
+    page = gzip.decompress(data)
+    marker = b'UI.start('
+    if page.count(marker) != 1:
+        raise RuntimeError('Could not locate the Daikin settings entry point')
+    script = page.rfind(b'<script>', 0, page.index(marker))
+    if script < 0:
+        raise RuntimeError('Daikin settings script is missing')
+    page = page[:script] + b'<script>' + extension + b'</script>' + page[script:]
+    data = gzip.compress(page, mtime=0)
+    frontend['mi_home_settings_sha256'] = hashlib.sha256(extension).hexdigest()
+    frontend['adapted_gzip_sha256'] = hashlib.sha256(data).hexdigest()
 out = root/'DAIKIN/generated'/env['PIOENV']
 out.mkdir(parents=True, exist_ok=True)
 (out/'web.h').write_text('#pragma once\nstatic const unsigned char web_data[] = {' + ','.join(map(str,data)) + '};\n')

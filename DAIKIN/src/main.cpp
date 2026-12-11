@@ -60,6 +60,9 @@ extern "C" {
 #include "../../common/ota/signed_ota.h"
 }
 #include "web.h"
+#ifndef IOTCLOUD_HUB
+#include "xiaomi_iot/mi_home_ble.h"
+#endif
 
 // BRY88AX151K family, tested BRY88AB151K board wiring; see README.
 static TwoWire pmBus(0), thBus(1);
@@ -526,6 +529,24 @@ void loop(){
 #endif
   if(haBirth&&outputReady){haBirth=false;discovery();}
   if(outputReady&&due(now,nextPublish)){nextPublish=now+5000;publishState();}
+#ifndef IOTCLOUD_HUB
+  if (miHomeBleSetEnabled(!otaActive && !rebootAt)) {
+    static uint32_t nextMiHomeSample = 0;
+    if (due(now, nextMiHomeSample)) {
+      nextMiHomeSample = now + 10000;
+      const auto freshReading = [now](Sensor sensor) {
+        return readings[sensor].valid(now) ? readings[sensor].value : NAN;
+      };
+#ifdef IOTCLOUD_BRY88_SCREEN
+      const float battery = screenBatteryPercent(now);
+#else
+      constexpr float battery = 90.0f;
+#endif
+      miHomeBleUpdate(freshReading(TEMPERATURE), freshReading(HUMIDITY), freshReading(CO2), battery);
+    }
+    miHomeBlePoll(now);
+  }
+#endif
   if(mqttRestart){mqttRestart=false;startMqtt();}
   if(wifiRestart){wifiRestart=false;startWifi();}
   pollIndicators(now);

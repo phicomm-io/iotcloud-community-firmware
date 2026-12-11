@@ -30,6 +30,8 @@ Project-maintained code uses GPL-3.0. SDKs and third-party components retain the
 | 统一前端 | [frontend.lock.json](frontend.lock.json) 固定完整提交和压缩包 SHA-256，构建缓存位于 `build/frontend/<提交>`。第三方组件见对应前端版本的源码、依赖锁和制品内声明 |
 | ARM GCC / newlib、Python、PlatformIO、构建与测试工具 | 工具链和 Python 获取方式见[构建依赖](docs/public/build-deps.md)；Node 测试依赖见 [package-lock.json](package-lock.json)。各工具许可随包保留 |
 
+| MIoT BLE SDK：[DAIKIN/src/xiaomi_iot/miot-ble-sdk](DAIKIN/src/xiaomi_iot/miot-ble-sdk/) | 米家 BLE 研究组件。[许可](DAIKIN/src/xiaomi_iot/miot-ble-sdk/LICENSE)与[声明](DAIKIN/src/xiaomi_iot/miot-ble-sdk/NOTICE.md)随源码保留 |
+
 ## 历史 WebUI 许可文本 / Historical WebUI notices
 
 [licenses/](licenses/README.md)保留 jQuery、Chartist、Material Design Lite 和 getmdl-select 的历史许可文本。当前设备界面的组件清单见固定前端版本。

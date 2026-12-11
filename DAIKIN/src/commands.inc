@@ -293,6 +293,10 @@ static void capabilities(JsonObject out){
   if(!strcmp(name,"co2.calibrate")||!strcmp(name,"indicator.set"))continue;
 #endif
   a.add(name);}
+#ifndef IOTCLOUD_HUB
+  a.add("mi_home_ble.unbind");
+  a.add("mi_home_ble.wake");
+#endif
 #ifdef IOTCLOUD_BRY88_SCREEN
   for(auto name:{"screen.link.get","screen.link.set","screen.media.begin","screen.media.chunk","screen.media.commit","screen.media.cancel","screen.media.get","screen.push.send","screen.push.update","screen.push.get","screen.push.dismiss","screen.push.select","screen.stream.get","screen.stream.set","screen.stream.start","screen.stream.stop","ota.sources.get","ota.check","ota.check.get","ota.install","ota.status.get","screen.calibration.get","screen.calibration.start","screen.calibration.cancel","screen.page.get","screen.page.set","screen.diagnostics.get","screen.diagnostics.start","screen.diagnostics.read","screen.diagnostics.stop","screen.settings.get","screen.settings.set","screen.appearance.get","screen.appearance.set","screen.font.get","screen.font.begin","screen.font.chunk","screen.font.commit","screen.font.cancel","screen.wallpaper.get","screen.wallpaper.begin","screen.wallpaper.chunk","screen.wallpaper.commit","screen.wallpaper.cancel","screen.layout.get","screen.layout.begin","screen.layout.chunk","screen.layout.commit","screen.data.push","screen.data.series","screen.display.get","screen.display.set","screen.resources.get","screen.module.get","screen.module.set","screen.reminders.get","screen.reminders.configure","screen.reminders.set","screen.reminders.delete","screen.reminders.push","screen.reminders.ack","screen.weather.get","screen.weather.set","screen.weather.refresh","screen.update.get","screen.update.start","screen.update.install","screen.update.cancel","screen.startup.get","screen.startup.set","screen.recovery.get","screen.recovery.hold","screen.recovery.resume","screen.recovery.enter","screen.boot.read","screen.boot.result.get"})a.add(name);
 #endif
@@ -378,7 +382,9 @@ static String execute(const String &body,bool binary=true){
      phv_get(&envelope,"action",&readAction)){
     const bool mediaStatus=phv_equal_text(&readAction,"screen.media.get")||phv_equal_text(&readAction,"screen.push.get");
     const bool shortStatus=phv_equal_text(&readAction,"screen.link.get")||phv_equal_text(&readAction,"screen.stream.get");
-    if(mediaStatus){
+    if(phv_equal_text(&readAction,"mi_home_ble.unbind")||phv_equal_text(&readAction,"mi_home_ble.wake")){
+      requestCapacity=1024;replyCapacity=1024;
+    }else if(mediaStatus){
       // Both reject all params. Keep the full queue/history reply budget.
       requestCapacity=1024;
     } else if(shortStatus||phv_equal_text(&readAction,"screen.calibration.get")||phv_equal_text(&readAction,"screen.calibration.start")||phv_equal_text(&readAction,"screen.calibration.cancel")||phv_equal_text(&readAction,"screen.weather.get")||phv_equal_text(&readAction,"screen.module.get")||phv_equal_text(&readAction,"screen.page.get")||phv_equal_text(&readAction,"screen.page.set")||phv_equal_text(&readAction,"screen.diagnostics.get")||phv_equal_text(&readAction,"screen.diagnostics.start")||phv_equal_text(&readAction,"screen.diagnostics.read")||phv_equal_text(&readAction,"screen.diagnostics.stop")||phv_equal_text(&readAction,"diagnostics.get")){
@@ -421,6 +427,16 @@ static String execute(const String &body,bool binary=true){
     else if(action.startsWith("ota."))code=g3OnlineCommand(action,params,data);
 #endif
     else if(action=="status.get")state(data);
+#ifndef IOTCLOUD_HUB
+    else if(action=="mi_home_ble.unbind"){
+      if(params.size())code="invalid_params";
+      else if(miHomeBleForgetBinding())data["cleared"]=true;
+      else code="storage_error";
+    }else if(action=="mi_home_ble.wake"){
+      if(params.size())code="invalid_params";
+      else if(!miHomeBleRequestPhoneConnection())code="not_ready";
+    }
+#endif
     else if(action=="diagnostics.get")diagnostics(data);
     else if(action=="binding.status.get")sessionStatus(data);
     else if(action=="capabilities.get")capabilities(data);
