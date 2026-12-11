@@ -36,7 +36,7 @@ static bool tc1_restore_commit(void *opaque,const ph_auth_store *store)
     backup_job *job=calloc(1,sizeof(*job));
     if(!job || mico_rtos_create_thread(NULL,MICO_APPLICATION_PRIORITY,"restore",backup_reboot,1024,(mico_thread_arg_t)job)!=kNoErr){free(job);free(before);tc1_config_release();args->result="busy";return false;}
     *before=*user_config;__typeof__(sys_config->micoSystemConfig) previous=sys_config->micoSystemConfig;
-    tc1_status_lock();memcpy(user_config,&next->app,sizeof(next->app));user_config->local_auth=*store;tc1_status_unlock();
+    tc1_status_lock();memcpy(user_config,&next->app,sizeof(next->app));ph_auth_store_assign(&user_config->local_auth,store);tc1_status_unlock();
     snprintf(sys_config->micoSystemConfig.name,sizeof(sys_config->micoSystemConfig.name),"%s",next->name);
     snprintf(sys_config->micoSystemConfig.ssid,sizeof(sys_config->micoSystemConfig.ssid),"%s",next->ssid);
     snprintf(sys_config->micoSystemConfig.user_key,sizeof(sys_config->micoSystemConfig.user_key),"%s",next->password);

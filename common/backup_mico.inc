@@ -84,7 +84,7 @@ static bool backup_restore_commit(void *opaque,const ph_auth_store *auth_store)
     if(restore_version==9 || restore_version==10)m1_display_upgrade_remote(&((app_storage_t *)BACKUP_LIVE)->display);
     BACKUP_LIVE->version=BACKUP_VERSION;
 #endif
-    ((app_storage_t *)BACKUP_LIVE)->local_auth=*auth_store;
+    ph_auth_store_assign(&((app_storage_t *)BACKUP_LIVE)->local_auth,auth_store);
     BACKUP_LIVE->revision=before->base.revision+1;
     bool ok=mico_system_context_update(BACKUP_CONTEXT)==kNoErr;
     if(!ok)memcpy(BACKUP_LIVE,before,sizeof(*before));

@@ -58,6 +58,12 @@ struct ph_auth_state { ph_auth_ops ops; ph_auth_store store;
  uint32_t local_boot[PH_AUTH_PAIR_SLOTS];
  uint32_t generation,credential_epoch; char credential[33]; };
 void ph_auth_store_empty(ph_auth_store *);
+/* Apply the pairing change passed to a credential commit callback. */
+static inline void ph_auth_store_assign(ph_auth_store *destination,const ph_auth_store *source)
+{
+    if(source)*destination=*source;
+    else ph_auth_store_empty(destination);
+}
 /* Immutable empty trailer for synchronous commits; avoids large stack copies. */
 const ph_auth_store *ph_auth_store_empty_value(void);
 bool ph_auth_store_valid(const ph_auth_store *);
@@ -115,6 +121,7 @@ bool ph_auth_password_changed(ph_auth_state *);
  * The adapter must keep config coherent; if the durable result is uncertain,
  * it must enter recovery and reject authorization, including queued contexts,
  * until storage is reloaded. False alone does not prove storage unchanged.
+ * The callback receives NULL to clear pairings, or a store to preserve them.
  * force_revoke is used by backup restore, even when its password is unchanged. */
 typedef bool (*ph_auth_commit_fn)(void *,const ph_auth_store *);
 bool ph_auth_credential_commit(ph_auth_state *,const char *new_password,bool force_revoke,

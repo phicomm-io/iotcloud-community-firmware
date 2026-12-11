@@ -78,7 +78,8 @@ static bool m1_config_commit(void *opaque,const ph_auth_store *auth_store)
         mico_rtos_unlock_mutex(&config_lock); return false;
     }
     m1_config_t old = *app_config;
-    const ph_auth_store *auth_before=device_local_auth()?&device_local_auth()->store:NULL;AUTH_STORE=*auth_store;
+    const ph_auth_store *auth_before=device_local_auth()?&device_local_auth()->store:NULL;
+    ph_auth_store_assign(&AUTH_STORE,auth_store);
     memcpy(app_config, c, sizeof(*c));
     app_config->revision = old.revision + 1;
     feature_config_storage_t *features = &((app_storage_t *)app_config)->features;
@@ -320,7 +321,7 @@ static bool m1_reset_commit(void *opaque,const ph_auth_store *auth_store)
         if(full)config_recovery=false;
         if (full) appRestoreDefault_callback(app_config, sizeof(*old));
         else { app_config->ssid[0] = 0; app_config->wifi_password[0] = 0; app_config->web_password[0] = 0; }
-        AUTH_STORE=*auth_store;
+        ph_auth_store_assign(&AUTH_STORE,auth_store);
         ok = mico_system_context_update(m1_context) == kNoErr;
         if (!ok) { memcpy(app_config, old, sizeof(*old)); config_recovery=was_recovery || config_commit_uncertain; }
         mico_rtos_lock_mutex(&m1_lock);
@@ -335,9 +336,8 @@ static bool m1_reset_commit(void *opaque,const ph_auth_store *auth_store)
 
 bool m1_reset(bool full)
 {
-    const ph_auth_store *empty=ph_auth_store_empty_value();
     return device_local_auth()?ph_auth_credential_commit(device_local_auth(),"",true,m1_reset_commit,&full):
-        m1_reset_commit(&full,empty);
+        m1_reset_commit(&full,NULL);
 }
 
 void m1_state_get(m1_state_t *out)

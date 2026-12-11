@@ -18,7 +18,7 @@ static bool tc1_auth_password_commit(void *opaque,const ph_auth_store *store)
     char before[33];memcpy(before,user_config->web_password,33);
     const ph_auth_store *previous=&device_local_auth()->store;
     tc1_status_lock();memset(user_config->web_password,0,33);
-    memcpy(user_config->web_password,password,strlen(password));user_config->local_auth=*store;tc1_status_unlock();
+    memcpy(user_config->web_password,password,strlen(password));ph_auth_store_assign(&user_config->local_auth,store);tc1_status_unlock();
     bool ok=!device_config_recovery()&&mico_system_context_update(sys_config)==kNoErr;
     if(!ok){tc1_status_lock();memcpy(user_config->web_password,before,33);user_config->local_auth=*previous;tc1_status_unlock();}
     memset(before,0,sizeof(before));mico_rtos_unlock_mutex(&tc1_auth_config_lock);tc1_config_release();return ok;
@@ -44,7 +44,7 @@ static bool tc1_auth_reset_commit(void *opaque,const ph_auth_store *store)
         sys_config->micoSystemConfig.user_keyLength=0;sys_config->micoSystemConfig.key[0]=0;
         sys_config->micoSystemConfig.keyLength=0;user_config->web_password[0]=0;
     }
-    user_config->local_auth=*store;
+    ph_auth_store_assign(&user_config->local_auth,store);
     if(err==kNoErr)err=mico_system_context_update(sys_config);
     if(err!=kNoErr){tc1_status_lock();*user_config=*before;tc1_status_unlock();
         sys_config->micoSystemConfig=previous;config_recovery=recovery||config_commit_uncertain;}

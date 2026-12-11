@@ -91,7 +91,7 @@ int main(){
  assert(deliver(authPacket("auth_unpair",peer,"token",token.c_str(),8))!=ack);
  now+=30000;assert(deliver(unpair)!=ack);
  // Receiver password pairing and failed durable write never create a grant.
- assert(ph_auth_credential_commit(&localAuth,"adminfjr",false,[](void*,const ph_auth_store*s){persisted=*s;strcpy(currentPassword,"adminfjr");return true;},nullptr));
+ assert(ph_auth_credential_commit(&localAuth,"adminfjr",false,[](void*,const ph_auth_store*s){ph_auth_store_assign(&persisted,s);strcpy(currentPassword,"adminfjr");return true;},nullptr));
  wire=deliver(pair);ph_value root,v;assert(phv_parse(PH_WIRE_MSGPACK,wire.data(),wire.size(),&root)&&phv_get(&root,"code",&v)&&phv_equal_text(&v,"auth_required"));
  key=secretReply(deliver(authPacket("auth_pair",peer,"password","adminfjr")),"key");assert(ph_auth_init(&localAuth,&ops,&persisted));token=secretReply(deliver(authPacket("auth_resume",peer,"key",key.c_str())),"token");
  assert(ph_auth_token_decode(token.c_str(),read.token));assert(!deliver(encode(read)).empty());

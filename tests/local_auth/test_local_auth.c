@@ -194,7 +194,7 @@ static bool commit_password(void *u,const ph_auth_store *store){
     /* Auth lock must cover both pairing trailer and credential write. */
     assert(pthread_mutex_trylock(&c->f->mutex)!=0);
     if(c->fail)return false;
-    c->f->disk=*store;strcpy(c->f->password,c->password);++c->f->saves;
+    ph_auth_store_assign(&c->f->disk,store);strcpy(c->f->password,c->password);++c->f->saves;
     return true;
 }
 static void test_stateless_http_epoch(void){

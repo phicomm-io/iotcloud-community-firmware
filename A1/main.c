@@ -120,7 +120,7 @@ static bool a1_reset_commit(void *opaque,const ph_auth_store *auth_store)
         if(full)config_recovery=false;
         if (full) appRestoreDefault_callback(a1_config, sizeof(*old));
         else { a1_config->ssid[0] = 0; a1_config->wifi_password[0] = 0; a1_config->web_password[0] = 0; }
-        AUTH_STORE=*auth_store;
+        ph_auth_store_assign(&AUTH_STORE,auth_store);
         ok = mico_system_context_update(a1_context) == kNoErr;
         if (!ok) { memcpy(a1_config, old, sizeof(*old)); config_recovery=was_recovery || config_commit_uncertain; }
         else {
@@ -139,9 +139,8 @@ static bool a1_reset_commit(void *opaque,const ph_auth_store *auth_store)
 
 bool a1_reset(bool full)
 {
-    const ph_auth_store *empty=ph_auth_store_empty_value();
     return device_local_auth()?ph_auth_credential_commit(device_local_auth(),"",true,a1_reset_commit,&full):
-        a1_reset_commit(&full,empty);
+        a1_reset_commit(&full,NULL);
 }
 
 void a1_state_get(a1_state_t *out)
@@ -198,7 +197,8 @@ static bool a1_config_commit(void *opaque,const ph_auth_store *auth_store)
     mico_rtos_unlock_mutex(&a1_lock);
     if (!valid) { mico_rtos_unlock_mutex(&a1_config_lock); return false; }
     a1_config_t old = *a1_config;
-    const ph_auth_store *auth_before=device_local_auth()?&device_local_auth()->store:NULL;AUTH_STORE=*auth_store;
+    const ph_auth_store *auth_before=device_local_auth()?&device_local_auth()->store:NULL;
+    ph_auth_store_assign(&AUTH_STORE,auth_store);
     uint8_t *stored_language = &((app_storage_t *)a1_config)->features.language;
     uint8_t old_language = *stored_language;
     if (language >= 0) *stored_language = language;

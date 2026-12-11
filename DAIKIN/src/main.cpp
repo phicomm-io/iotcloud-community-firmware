@@ -230,7 +230,9 @@ static bool saveConfigTransaction(DynamicJsonDocument &candidate,bool forceRevok
   struct Transaction {DynamicJsonDocument *candidate;} transaction{&candidate};
   char password[33];strlcpy(password,candidate["auth"]["password"]|"",sizeof(password));
   bool saved=ph_auth_credential_commit(&localAuth,password,forceRevoke,
-    [](void *opaque,const ph_auth_store *store){return persistAuthConfig(*static_cast<Transaction*>(opaque)->candidate,store);},&transaction);
+    [](void *opaque,const ph_auth_store *store){
+      return persistAuthConfig(*static_cast<Transaction*>(opaque)->candidate,store?store:ph_auth_store_empty_value());
+    },&transaction);
   memset(password,0,sizeof(password));if(saved){loadConnections();invalidateBusinessStatusCache();}return saved;
 }
 static bool saveConfig(DynamicJsonDocument &candidate){return saveConfigTransaction(candidate,false);}
