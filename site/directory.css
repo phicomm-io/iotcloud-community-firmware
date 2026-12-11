@@ -46,7 +46,7 @@
 .directory-main .art-light { fill: var(--art-light); }
 .directory-main .art-ink { fill: var(--art-ink); }
 .directory-main .art-cutout { fill: var(--art-cutout); }
-.directory-grid .card-links { display: flex; align-items: center; gap: 18px; margin-top: 12px; padding: 10px 0; border-top: 1px solid var(--directory-border); font-size: 14px; }
+.directory-grid .card-links { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 12px; padding: 10px 0; border-top: 1px solid var(--directory-border); font-size: 14px; }
 .directory-grid .card-links a { color: var(--directory-muted); }
 .directory-grid .card-links .download-link { color: var(--accent); font-weight: 750; margin-inline-start: auto; }
 .directory-resources { margin-top: 33px; }
@@ -138,3 +138,10 @@
 }
 
 .directory-main .firmware-variant .panel-intro { margin-block: 5px 10px; }
+
+@media(max-width:1050px) {
+  .directory-header .directory-wrap { flex-wrap:wrap; gap:10px; padding-block:10px; }
+  .directory-header .site-nav { order:3; width:100%; margin:0; justify-content:space-between; flex-wrap:wrap; }
+  .directory-theme { margin-inline-start:auto; }
+  .directory-grid .card-links { gap:7px; }
+}

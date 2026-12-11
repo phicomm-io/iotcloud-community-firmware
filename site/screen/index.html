@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>大金 G3 · LVGL 屏幕演示</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../directory.css">
+  <script src="../theme.js"></script>
+  <script src="screen.js" defer></script>
+  <style>
+    main { display:grid; grid-template-columns: minmax(0, 420px) minmax(0, 340px); justify-content:center; align-items:center; gap:5vw; padding:24px 0 }
+    canvas { display:block; width:min(100%, 50vh); height:auto; margin:auto; border-radius:10px; box-shadow:0 10px 35px #17294224 }
+    h1 { font-size:28px; margin:12px 0 6px }
+    p { color:var(--directory-muted); margin-bottom:16px }
+    nav, .controls { display:flex; flex-wrap:wrap; gap:12px; margin:14px 0 }
+    label { flex:1; min-width:115px }
+    select { display:block; margin-top:4px; width:100% }
+    @media(max-width:680px) {
+      main { display:flex; flex-direction:column-reverse; align-items:stretch; gap:4px; padding:8px 0 16px }
+      h1 { font-size:21px; margin:0 }
+      nav, .controls, p { margin:6px 0; font-size:13px }
+      canvas { width:min(100%, 36vh) }
+    }
+  </style>
+</head>
+<body class="directory-page">
+<main class="directory-wrap">
+  <canvas width="480" height="854" aria-label="G3 LVGL" role="img"></canvas>
+  <section>
+    <nav><a id="home" href="../">← 返回首页</a><a id="demos" href="../demos/">全部演示</a><a id="local" href="../local/">本地管理</a></nav>
+    <h1>大金 G3 屏幕演示</h1>
+    <p id="status" role="status">正在加载 LVGL…</p>
+    <div class="controls">
+      <label><span>屏幕页面</span><select id="page" disabled></select></label>
+      <label><span>配色</span><select id="theme" disabled></select></label>
+    </div>
+    <nav><a id="web" href="../demos/daikin-g3/">G3 网页演示</a><a id="editor" href="editor.html">布局编辑器</a><a id="source" href="https://github.com/phicomm-io/iotcloud-community-firmware/tree/dev/tools/screen_wasm">构建源码</a><a href="SCREEN_SOURCE">LVGL UI</a></nav>
+  </section>
+</main>
+</body>
+</html>

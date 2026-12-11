@@ -55,6 +55,10 @@ def directory_footer(base, language, alternate):
             f'{"简体中文" if english else "English"}</a></div></div></footer>')
 
 
+def demo_url(base, group):
+    return base + 'demos/' + ('s30-v1b' if group == 's30' else group) + '/'
+
+
 def directory_cards(base, language, section):
     english = language == 'en'
     home = base + ('en/' if english else '')
@@ -69,6 +73,11 @@ def directory_cards(base, language, section):
         download_label = {'home': ('下载 →', 'Download →'), 'downloads': ('查看固件 →', 'View firmware →'),
                           'docs': ('固件下载 ↗', 'Firmware downloads ↗')}[section][english]
         use_link = f'<a href="{guides}{usage}.html">{use_label}</a>' if section != 'downloads' else ''
+        if section == 'home':
+            use_link += f'<a href="{demo_url(base, group)}">{"Demo" if english else "演示"}</a>'
+            if group == 'daikin-g3':
+                screen = base + 'dakin_lvgl/' + ('?lang=en' if english else '')
+                use_link += f'<a href="{screen}">{"Screen" if english else "屏幕"}</a>'
         rows.append(
             f'<article class="device-card" data-device="{DOWNLOAD_MODELS[group]}">'
             f'<div class="device-info">{device_art(group)}<div><h3>{name}</h3><p>{en if english else zh}</p></div></div>'
@@ -89,6 +98,8 @@ def render_directory(section, language):
     home = base + ('en/' if english else '')
     guides = base + ('guides/en/' if english else 'guides/')
     title, description = {
+        'demos': (('在线演示', 'Live demos'),
+                  ('使用示例数据体验设备操作、G3 屏幕和管理平台。', 'Explore device controls, the G3 screen and the platform with sample data.')),
         'community': (('社群与反馈', 'Community and feedback'),
                       ('交流安装与使用经验，反馈固件问题，或参与项目贡献。', 'Share installation and usage tips, report firmware issues, or contribute.')),
         'downloads': (('固件下载', 'Firmware downloads'),
@@ -97,7 +108,16 @@ def render_directory(section, language):
                  ('按型号找安装与使用文档，或从常见问题开始排查。', 'Find installation and user guides by model, or start with troubleshooting.')),
     }[section]
     title, description = title[english], description[english]
-    if section == 'community':
+    if section == 'demos':
+        devices = [(demo_url(base, group), (name + ' 网页演示 →', name + ' web demo →'), (zh, en))
+                   for group, (name, zh, en, _, _) in DEVICE_GUIDES.items()]
+        content = resource_grid(devices + [
+            (base + 'dakin_lvgl/' + ('?lang=en' if english else ''), ('大金 G3 屏幕演示 →', 'Daikin G3 screen →'),
+             ('LVGL 实时渲染，切换页面和配色。', 'Switch pages and palettes in LVGL.')),
+            (base + 'demos/platform/', ('管理平台演示 →', 'Platform demo →'),
+             ('体验多设备管理和数据看板。', 'Explore device management and dashboards.')),
+        ], english)
+    elif section == 'community':
         content = resource_grid((
             (QQ_GROUP, ('加入 QQ 群 ↗', 'Join QQ group ↗'), ('IoTCloud 社群 · 1021750178', 'IoTCloud community · 1021750178')),
             (PUBLIC_LINKS['COMMUNITY_URL'] + '/issues', ('提交问题 ↗', 'Report an issue ↗'), ('在 GitHub 留下型号、固件版本和问题现象。', 'Include your model, firmware version, and what happened on GitHub.')),
@@ -146,6 +166,8 @@ def header(base, language="zh", current=None, directory=False):
         ('community', home + 'community/', '社群', 'Community'),
         ('source', PUBLIC_LINKS['FIRMWARE_URL'], '源码', 'Source'),
     )
+    if directory:
+        links = (*links[:2], ('demos', home + 'demos/', '演示', 'Demos'), *links[2:])
     nav = ''.join(f'<a href="{href}"{" aria-current=page" if section == current else ""}>'
                   f'{en if english else zh}</a>' for section, href, zh, en in links)
     if directory:
@@ -752,6 +774,10 @@ def main():
         shutil.rmtree(out / 'demos')
     shutil.copytree(bundle / 'demos', out / 'demos')
     add_navigation(out)
+    for language, path in (('zh', 'demos/'), ('en', 'en/demos/')):
+        (out / path).mkdir(exist_ok=True)
+        (out / path / 'index.html').write_text(render_directory('demos', language))
+        directory_paths.append(path)
     from screen_preview import build as build_screen_preview
     build_screen_preview(ROOT,out)
     if not (bundle / 'local/index.html').is_file():
