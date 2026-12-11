@@ -527,7 +527,7 @@ static bool ingress_accept(MessageData *d,messageHandler handler) {
     return false;
 }
 
-static a1_config_t cfg,current;
+static a1_config_t current;
 static mqtt_state_t state;
 /* Both subscription strings remain immutable until owner deinitialization.
  * Account base includes its NUL; suffix sizes below include the slash. */
@@ -575,15 +575,15 @@ static int session_prepare(void *context,ph_mqtt_connection *spec) {
     (void)context;
     if (!(ph_mico_connections() & PH_CONN_MQTT) || ph_mico_connections_paused()) return PH_MQTT_PREPARE_WAIT;
         ota_job_poll();
-        a1_config_get(&cfg); mqtt_state_get(&state);
-        if (cleanup_pending && state.wifi_connected && !same_connection(&session_config, &cfg)) {
+        a1_config_get(&current); mqtt_state_get(&state);
+        if (cleanup_pending && state.wifi_connected && !same_connection(&session_config, &current)) {
             int result = mqtt_cleanup_reconnect(&client, &account, session_config.mqtt_host,
                 session_config.mqtt_port, session_config.mqtt_user, session_config.mqtt_password, cleanup_all);
             mico_rtos_lock_mutex(&a1_lock); a1_state.mqtt_cleanup_warning = result != MQTT_SUCCESS; mico_rtos_unlock_mutex(&a1_lock);
             cleanup_pending = false;
         }
-        if (!cfg.mqtt_host[0] || !state.wifi_connected) { mqtt_status(MQTT_DISCONNECTED); return PH_MQTT_PREPARE_WAIT; }
-        if (!mqtt_account_init(&account, MQTT_TOPIC_TMCP, "a1", cfg.mqtt_user, a1_id)) {
+        if (!current.mqtt_host[0] || !state.wifi_connected) { mqtt_status(MQTT_DISCONNECTED); return PH_MQTT_PREPARE_WAIT; }
+        if (!mqtt_account_init(&account, MQTT_TOPIC_TMCP, "a1", current.mqtt_user, a1_id)) {
             mqtt_status(MQTT_CONFIG_ERROR); return PH_MQTT_PREPARE_WAIT;
         }
         strcpy(base, account.base);
@@ -591,14 +591,14 @@ static int session_prepare(void *context,ph_mqtt_connection *spec) {
         mqtt_leaf(&account, "command", wildcard, sizeof(wildcard));
         mqtt_leaf(&account, "ha/command", ha_command_topic, sizeof(ha_command_topic));
         mqtt_leaf(&account, "availability", availability_topic, sizeof(availability_topic));
-        session_config = cfg;discovery_language=device_language_get();
+        session_config = current;discovery_language=device_language_get();
         feature_mqtt_session(&account);
         feature_revision=feature_config_revision();
         count=feature_mqtt_filters(feature_filters,sizeof(feature_filters)/sizeof(feature_filters[0]));
         if(count>sizeof(feature_filters)/sizeof(feature_filters[0]))return PH_MQTT_PREPARE_WAIT;
         rediscover=false;
-        *spec=(ph_mqtt_connection){&account,cfg.mqtt_host,cfg.mqtt_user,cfg.mqtt_password,
-            client_id,availability_topic,cfg.mqtt_port,5000,mqtt_socket_read,A1_VERSION,PHICOMM_FIRMWARE_VARIANT};
+        *spec=(ph_mqtt_connection){&account,session_config.mqtt_host,session_config.mqtt_user,session_config.mqtt_password,
+            client_id,availability_topic,session_config.mqtt_port,5000,mqtt_socket_read,A1_VERSION,PHICOMM_FIRMWARE_VARIANT};
         return PH_MQTT_PREPARE_READY;
 }
 static bool session_subscription(void *context,unsigned index,ph_mqtt_subscription *out) {
@@ -628,7 +628,7 @@ static int session_cycle(void *context) {
             int rc=ota_service(base);if(rc!=MQTT_SUCCESS)return rc;
             if(ota_job_active())return MQTT_SUCCESS;
             mqtt_state_get(&state); a1_config_get(&current);
-            if (!state.wifi_connected || !same_connection(&cfg, &current)) return PH_MQTT_RECONFIGURE;
+            if (!state.wifi_connected || !same_connection(&session_config, &current)) return PH_MQTT_RECONFIGURE;
             uint8_t language=device_language_get();
             if(language!=discovery_language){discovery_language=language;rediscover=true;}
             uint32_t current_feature_revision=feature_config_revision();
@@ -687,7 +687,7 @@ static bool session_valid(void *context) {
     (void)context;
     a1_config_get(&current);
     mqtt_state_get(&state);
-    return (ph_mico_connections() & PH_CONN_MQTT) && !ph_mico_connections_paused() && state.wifi_connected && same_connection(&cfg, &current);
+    return ph_mico_mqtt_enabled() && state.wifi_connected && same_connection(&session_config, &current);
 }
 static bool session_initial_ready(void *context) {
     (void)context;
@@ -699,8 +699,9 @@ static void session_closing(void *context,bool connected,int rc) {
     if(rc<0)mqtt_error("session",rc);
         mico_rtos_lock_mutex(&a1_lock); a1_state.mqtt_connected = false; mico_rtos_unlock_mutex(&a1_lock);
         a1_config_get(&current);
-        if(!same_connection(&cfg,&current))ota_forget();
-        if (connected && !same_connection(&cfg, &current)) {
+        bool changed = !same_connection(&session_config, &current);
+        if (changed) ota_forget();
+        if (connected && changed) {
             int cleanup = cleanup_all();
             cleanup_pending = false;
             mico_rtos_lock_mutex(&a1_lock); a1_state.mqtt_cleanup_warning = cleanup != MQTT_SUCCESS; mico_rtos_unlock_mutex(&a1_lock);

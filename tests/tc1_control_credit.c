@@ -15,6 +15,10 @@ static void persist_observer(void);
 #include "mico.h"
 #include "common/httpd/product.h"
 #include <errno.h>
+#include "common/connection_services_mico.h"
+uint8_t ph_mico_connections(void){return PH_CONN_HTTP;}
+const char *ph_mico_save_connections(uint8_t desired){(void)desired;return "accepted";}
+bool ph_mico_connections_paused(void){return false;}
 
 uint32_t test_clock_ms=123000,test_heap_free=1024u*1024u;
 size_t test_heap_live_bytes;

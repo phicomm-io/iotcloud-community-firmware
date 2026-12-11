@@ -5,7 +5,6 @@
 #include "../common/typed_wire.h"
 #include "mico_socket.h"
 #include "user_gpio.h"
-#include "http_server/web_log.h"
 #include "mqtt_server/user_mqtt_client.h"
 #include "ota_server/signed_adapter.h"
 

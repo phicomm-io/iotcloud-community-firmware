@@ -164,7 +164,6 @@ void schedule_p_count_task(mico_thread_arg_t arg) {
 int application_start(void) {
     if(!tc1_status_guard_init())return kNoMemoryErr;
     service_init();
-    WebLogInit();
     if(!tc1_ota_init())return kNoMemoryErr;
     int i;tc1_log("start version[%s]", VERSION);
 

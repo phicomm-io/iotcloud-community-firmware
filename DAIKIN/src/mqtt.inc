@@ -85,9 +85,18 @@ static void mqttEvent(void *,esp_event_base_t,int32_t eventId,void *eventData){
   if(eventId!=MQTT_EVENT_DATA||event->retain)return; // Never execute retained commands.
   if(event->current_data_offset==0){
     if(mqttQueued)return;
-    if(String(event->topic,event->topic_len)=="homeassistant/status"){if(String(event->data,event->data_len)=="online")haBirth=true;return;}
-    mqttSensorCommand=String(event->topic,event->topic_len)==sensorRoot+"/command";
-    mqttReceiving=(String(event->topic,event->topic_len)==mqttRoot+"/command"||String(event->topic,event->topic_len)==sensorRoot+"/command")&&event->total_data_len>0&&event->total_data_len<=4096&&!mqttQueued;
+    const char *topic=event->topic;
+    size_t length=event->topic_len;
+    if(length==sizeof("homeassistant/status")-1 && !memcmp(topic,"homeassistant/status",length)){
+      if(event->data_len==6 && !memcmp(event->data,"online",6))haBirth=true;
+      return;
+    }
+    auto commandTopic=[&](const String &root){
+      return length==root.length()+sizeof("/command")-1 &&
+             !memcmp(topic,root.c_str(),root.length()) && !memcmp(topic+root.length(),"/command",sizeof("/command")-1);
+    };
+    mqttSensorCommand=commandTopic(sensorRoot);
+    mqttReceiving=(mqttSensorCommand||commandTopic(mqttRoot))&&event->total_data_len>0&&event->total_data_len<=4096;
     mqttReceived=0;
   }
   if(!mqttReceiving||event->current_data_offset!=(int)mqttReceived||event->data_len<=0||event->data_len>event->total_data_len-event->current_data_offset||mqttReceived+size_t(event->data_len)>4096){mqttReceiving=false;return;}

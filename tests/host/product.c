@@ -80,8 +80,6 @@ bool a1_control_apply(a1_control_t *r,bool button,bool broadcast){
 }
 #define WORKER mqtt_worker
 #else
-#define WEB_LOG_H
-#define web_log(...) ((void)0)
 #include "../../TC1/mqtt_server/user_mqtt_client.c"
 /* This harness has no concurrent SDK configuration restore transaction. The
  * real production guard is linked and initialized, rather than stubbing locks. */

@@ -1,4 +1,3 @@
-#include "http_server/web_log.h"
 
 #include "main.h"
 #include "user_gpio.h"

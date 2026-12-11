@@ -262,12 +262,12 @@ class HTTPMessagePackStackGate(unittest.TestCase):
 
     def test_integer_ota_progress_counts_logging_but_not_decimal(self):
         frames={'download_worker':32,'ota_fetch':1896,'fetch_write':176,
-                'OtaServerStatusHandler':24,'WebLog':192}
+                'OtaServerStatusHandler':24}
         with redirect_stdout(io.StringIO()):check_tc1_ota_progress(frames,6144)
-        absent=dict(frames);del absent['WebLog']
+        absent=dict(frames);del absent['OtaServerStatusHandler']
         with self.assertRaisesRegex(ValueError,'missing .su'):
             check_tc1_ota_progress(absent,6144)
-        frames['WebLog']=2000
+        frames['OtaServerStatusHandler']=2000
         with self.assertRaisesRegex(ValueError,'>6144'):
             check_tc1_ota_progress(frames,6144)
 

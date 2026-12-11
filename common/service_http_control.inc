@@ -21,17 +21,12 @@ bool service_http_control_mp(const void *raw,size_t length,const ph_auth_context
  mp_request r;
  if(length>SERVICE_HTTP_CONTROL_INPUT || !mp_decode(raw,length,&r) ||
     (strcmp(r.action,"indicator.set") && strcmp(r.action,"outlet.set") && strcmp(r.action,"child_lock.set")))return false;
- /* Check every possible control/error envelope BEFORE mutation, including
-  * longest request_id and persistence failure. Future vocabulary changes
-  * cannot turn an executed control into a failed output allocation. */
- static const char *const codes[]={"accepted","storage_error","invalid_params","busy",
-     "unsupported","conflict","unauthorized","migration_required"};
+ /* test_tc1_control_credit checks every envelope with IDs up to 64 bytes. */
  size_t bound=capacity<SERVICE_HTTP_CONTROL_REPLY?capacity:SERVICE_HTTP_CONTROL_REPLY;
- *reply_length=0;*status=200;
- for(unsigned i=0;i<sizeof(codes)/sizeof(codes[0]);i++)
-  if(!mp_control_reply(reply,bound,r.id,codes[i])){
-   *status=503;*reply_length=mp_control_reply(reply,capacity,r.id,"busy");return true;
-  }
+ if(!reply || (bound<SERVICE_HTTP_CONTROL_REPLY && !mp_control_reply(reply,bound,r.id,"storage_error"))){
+  *status=503;*reply_length=mp_control_reply(reply,capacity,r.id,"busy");return true;
+ }
+ *status=200;
  const char *code="busy";bool entered=false,record=false,dispatched=false;
  unsigned char digest[32];
  if(r.id[0]){

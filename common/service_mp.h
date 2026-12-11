@@ -33,7 +33,7 @@ ph_buf *service_http_query_mp(const char *,const ph_auth_context *);
  * Other actions keep the ordinary dispatcher. A consumed credit belongs to
  * the existing receipt table, otherwise the HTTP owner releases it. */
 #define SERVICE_HTTP_CONTROL_INPUT 256u
-#define SERVICE_HTTP_CONTROL_REPLY 160u
+#define SERVICE_HTTP_CONTROL_REPLY 144u
 void *service_http_control_credit(void);
 void service_http_control_credit_free(void *);
 bool service_http_control_mp(const void *,size_t,const ph_auth_context *,

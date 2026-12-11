@@ -80,7 +80,7 @@ typedef struct {
  struct {bool received;} scd40,barometer;
  bool wifi_connected;unsigned brightness_requested,mqtt_status;
 } mqtt_state_t;
-static m1_config_t live,cfg,current,session_config;
+static m1_config_t live,current,session_config;
 static m1_display_config_t display;
 static mqtt_state_t state;
 static struct {bool wifi_connected,mqtt_connected,mcu_sensor_details,mqtt_cleanup_warning;

@@ -334,9 +334,8 @@ def check_tc1_ota_decimal(frames,budget,symbols=None):
 
 def check_tc1_ota_progress(frames,budget,symbols=None,decimal=False):
     if decimal:return check_tc1_ota_decimal(frames,budget,symbols)
-    # Integer-only percentage logging retains WebLog, then SDK printf/RTOS
-    # within the unchanged reserve. The public float state does no formatting.
-    names=['download_worker','ota_fetch','fetch_write','OtaServerStatusHandler','WebLog']
+    # SDK printf/RTOS stack is covered by the 3072-byte reserve.
+    names=['download_worker','ota_fetch','fetch_write','OtaServerStatusHandler']
     missing=set(names)-frames.keys()
     if missing:raise ValueError('OTA progress integer: missing .su frames '+str(sorted(missing)))
     size=sum(frames[n] for n in names)

@@ -83,7 +83,7 @@ static struct printbuf *port_dispatch(void *user,const void *bytes,size_t length
     else if(!receipt_key(s,&request,context))return NULL;
     /* Include both allocator blocks and metadata before any product mutation.
      * The fixed reserve is shared with HTTP/MQTT; no lower UDP-only margin. */
-    if(s->ops.free_heap(s->ops.user)<PH_SERVICE_MEMORY_RESERVE+4096u+sizeof(struct printbuf)+64u)return NULL;
+    if(s->ops.prepare_reply(s->ops.user)<PH_SERVICE_MEMORY_RESERVE+4096u+sizeof(struct printbuf)+64u)return NULL;
     ph_writer reserved;
     if(!phw_init_capacity(&reserved,PH_WIRE_MSGPACK,4096u))return NULL;
     size_t written;
@@ -99,7 +99,7 @@ static lan_v4_ops server_ops(ph_lan_v4 *s)
 }
 bool ph_lan_v4_init(ph_lan_v4 *s,const char *local,uint32_t boot,ph_auth_state *auth,const ph_lan_v4_ops *ops)
 {
-    if(!s||!local||!lv4_id(local)||!boot||!auth||!ops||!ops->now||!ops->free_heap||!ops->digest||!ops->dispatch)return false;
+    if(!s||!local||!lv4_id(local)||!boot||!auth||!ops||!ops->now||!ops->prepare_reply||!ops->digest||!ops->dispatch)return false;
     memset(s,0,sizeof(*s));strcpy(s->local,local);s->boot=boot;s->auth=auth;s->ops=*ops;return true;
 }
 bool ph_lan_v4_sensor_grant(ph_lan_v4 *s,const char *peer,const char *token,uint32_t boot)

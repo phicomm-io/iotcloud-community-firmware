@@ -9,7 +9,6 @@
 #include "user_gpio.h"
 #include "mqtt_server/user_mqtt_client.h"
 #include "timed_task/timed_task.h"
-#include "http_server/web_log.h"
 #include "user_wifi.h"
 #include "http_server/app_httpd.h"
 

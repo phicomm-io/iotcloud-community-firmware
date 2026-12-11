@@ -1,4 +1,3 @@
-#include "http_server/web_log.h"
 
 #include "mico.h"
 #include "ota_server.h"  // 使用相对路径，因为ota_server.c和ota_server.h在同一目录下

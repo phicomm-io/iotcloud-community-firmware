@@ -32,7 +32,6 @@
  * <h2><center>&copy; COPYRIGHT 2014 MXCHIP Inc.</center></h2>
  ******************************************************************************
  */
-#include "http_server/web_log.h"
 
 #include "main.h"
 #include "status_guard.h"

@@ -84,8 +84,6 @@ trap 'rm -rf "$output"' EXIT
 "$output/a1-fresh-air"
 "${compiler[@]}" -std=c99 -Wall -Wextra -Werror tests/test_mqtt_account.c -o "$output/mqtt-account"
 "$output/mqtt-account"
-"${compiler[@]}" -std=c99 -Wall -Wextra -Werror -Itests/stubs -ITC1 tests/test_web_log.c -o "$output/web-log"
-"$output/web-log"
 for device in M1 A1 TC1; do
     "${compiler[@]}" -std=gnu99 -Wall -Wextra -Werror -DHOST_$device -Itests/host tests/test_migration.c -o "$output/migrate-$device"
     "$output/migrate-$device"

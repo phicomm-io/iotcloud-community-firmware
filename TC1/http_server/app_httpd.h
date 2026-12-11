@@ -32,6 +32,5 @@
  */
 #pragma once
 #include "auth.h"
-#include "web_log.h"
 int AppHttpdStart(void);
 int AppHttpdStop(void);

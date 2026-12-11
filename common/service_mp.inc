@@ -253,16 +253,14 @@ static ph_buf *mp_dispatch_authenticated(mp_request *r,const void *raw,size_t le
     bool cached_query=(!strcmp(action,"status.get")||!strcmp(action,"capabilities.get"))&&!active;
     if(!cached_query&&!phw_init(&w,PH_WIRE_MSGPACK)){service_command_leave();return NULL;}
     if(!strcmp(action,"status.get")&&!active){
-        ph_value view;bool valid=phv_keys(p,"|view|");
-        if(phv_get(p,"view",&view))valid=valid&&(phv_equal_text(&view,"full")||phv_equal_text(&view,"live"));
-        if(valid){payload=mp_cached(0);code=payload?"ok":"busy";}
-    }else if(!strcmp(action,"capabilities.get")&&phv_keys(p,"")){
+        payload=mp_cached(0);code=payload?"ok":"busy";
+    }else if(!strcmp(action,"capabilities.get")){
         if(active){service_product_capabilities_mp(&w,update_capability_names,true);code="ok";}
         else{payload=mp_cached(1);code=payload?"ok":"busy";}
     }else if(!strcmp(action,"diagnostics.get")&&!active){service_product_diagnostics_mp(&w);code="ok";}
-    else if(!strcmp(action,"info.get")&&phv_keys(p,"")){service_product_info_mp(&w);code="ok";}
+    else if(!strcmp(action,"info.get")){service_product_info_mp(&w);code="ok";}
 #ifdef PHICOMM_DEVICE_OTA
-    else if(!strcmp(action,"ota.cancel")&&phv_keys(p,"")){code=ota_job_cancel()?"accepted":"busy";mp_empty(&w);}
+    else if(!strcmp(action,"ota.cancel")){code=ota_job_cancel()?"accepted":"busy";mp_empty(&w);}
     else if(!strcmp(action,"ota.status.get")||(!strcmp(action,"status.get")&&active)){ota_job_status_mp(&w);code="ok";}
     else if(active&&strcmp(action,"ota.check.get")&&strcmp(action,"ota.sources.get")&&strcmp(action,"ota.notes.get")){code="busy";record_receipt=false;mp_empty(&w);}
 #endif

@@ -17,7 +17,7 @@ typedef struct {
 typedef struct {
     void *user;
     uint32_t (*now)(void *);
-    size_t (*free_heap)(void *);
+    size_t (*prepare_reply)(void *);
     bool (*digest)(void *,const void *,size_t,uint8_t[32]);
     /* The response capacity is independently owned and reserved before this
      * call. Write exactly once; false admission means no service/side effect.

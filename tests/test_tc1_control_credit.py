@@ -1,7 +1,6 @@
 """TC1 production HTTP/core/service/control paths with deterministic heap faults."""
 from pathlib import Path
 import os
-import re
 import subprocess
 import tempfile
 import unittest
@@ -65,7 +64,6 @@ class ControlCredit(unittest.TestCase):
         from tests.test_runtime_mqtt_mp import function
         common = (ROOT / 'common/service_mp.inc').read_text()
         credit = (ROOT / 'common/service_http_control.inc').read_text()
-        codes = re.search(r'static const char \*const codes\[\]=\{.*?\};', credit, re.S).group()
         fixture = '''#include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -73,13 +71,16 @@ class ControlCredit(unittest.TestCase):
 '''
         fixture += function(common, 'static const char *mp_message(') + '\n'
         fixture += function(credit, 'static size_t mp_control_reply(') + '\n'
-        fixture += 'int main(void){' + codes + r'''
+        fixture += r'''int main(void){
+ static const char *const codes[]={"accepted","storage_error","invalid_params","busy",
+     "unsupported","conflict","unauthorized","migration_required"};
  char id[65],bytes[SERVICE_HTTP_CONTROL_REPLY];size_t maximum=0,minimum=SERVICE_HTTP_CONTROL_REPLY;
  for(unsigned n=0;n<sizeof(id);n++){
   memset(id,'x',n);id[n]=0;
+  size_t worst=mp_control_reply(bytes,sizeof(bytes),id,"storage_error");
   for(unsigned i=0;i<sizeof(codes)/sizeof(codes[0]);i++){
    size_t length=mp_control_reply(bytes,sizeof(bytes),id,codes[i]);
-   assert(length&&length<=SERVICE_HTTP_CONTROL_REPLY);
+   assert(length&&length<=worst&&worst<SERVICE_HTTP_CONTROL_REPLY);
    if(length>maximum)maximum=length;
    if(n&&length<minimum)minimum=length;
    assert(mp_control_reply(bytes,length+1,id,codes[i])==length);

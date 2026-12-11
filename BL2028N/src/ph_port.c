@@ -533,7 +533,12 @@ static void scan_step(uint32_t t) {
  }
 }
 #ifdef PH_S30_LAN_V4
-static size_t lan_free_heap(void *unused) {(void)unused;return xPortGetFreeHeapSize();}
+static size_t lan_prepare_reply(void *unused) {
+ (void)unused;
+ /* Only a new reply needs space. ACK, PULL and discarded frames keep the cache. */
+ ph_status_cache_suspend(&bl_device,true);
+ return xPortGetFreeHeapSize();
+}
 static bool lan_digest(void *unused,const void *bytes,size_t n,uint8_t out[32]) {
  (void)unused;return PH_BL_Sha256(bytes,n,out);
 }
@@ -662,9 +667,6 @@ static void network_thread(beken_thread_arg_t arg) {
     char source[16];
     if(inet_ntop(AF_INET,&remote.sin_addr,source,sizeof(source))) {
      lock();
-     /* A response is independently allocated by the adapter before dispatch.
-      * Reclaim optional cache bytes before that admission, not inside it. */
-     ph_status_cache_suspend(&bl_device,true);
      size_t k=ph_lan_v4_feed(&udp_state,udp_in,(size_t)n,source,ntohs(remote.sin_port),udp_in,LAN_V4_FRAME_MAX);
      unlock();if(k)sendto(udp_fd,udp_in,k,0,(struct sockaddr*)&remote,size);
     }
@@ -709,7 +711,7 @@ void PH_BL_Init(int safe_mode) {
  if(!ph_auth_init(&bl_auth,&ao,&bl_device.settings.auth))return;
  PH_BOOT_STAGE("auth-ready");
 #ifdef PH_S30_LAN_V4
- ph_lan_v4_ops lan_ops={NULL,now,lan_free_heap,lan_digest,lan_dispatch};
+ ph_lan_v4_ops lan_ops={NULL,now,lan_prepare_reply,lan_digest,lan_dispatch};
  if(!ph_lan_v4_init(&udp_state,bl_device.mac,bl_device.boot,&bl_auth,&lan_ops)||
     !PH_BL_MdnsInit(PH_BL_HostName(),bl_device.mac,"full",bl_device.version))return;
 #endif
