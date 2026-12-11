@@ -82,6 +82,8 @@ bool tc1_config_reserve(void) {
 void tc1_config_release(void) { assert(reserved); reserved = false; }
 void ota_job_init(void) {}
 bool ota_job_active(void) { return ota_active; }
+uint8_t ph_mico_connections(void) { return PH_CONN_HTTP; }
+const char *ph_mico_save_connections(uint8_t desired) { (void)desired; return "accepted"; }
 bool ota_job_cancel(void) { return false; }
 void ota_job_status_mp(ph_writer *w) { phw_begin(w, NULL, false); phw_end(w); }
 void automation_load(automation_config_t *out) { *out = config.automation; }
