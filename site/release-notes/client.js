@@ -179,11 +179,65 @@
     });
   }
   function miHomeDownloads(tag, model) {
-    if (tag !== 'v1.1.0-beta.2') return null;
+    if (!/^v[1-9]\d*\.\d+\.\d+-beta\.\d+$/.test(tag) || tag === 'v1.1.0-beta.1') return null;
     const hardware = model === 'daikin' ? 'BRY88AX151K' : model === 'bry88bba15g' ? 'BRY88BBA15G' : null;
     if (!hardware) return null;
     const base = 'https://github.com/phicomm-io/iotcloud-community-firmware/releases/download/' + tag + '/';
-    return {zip: base + 'daikin_' + hardware + '-mi-home-' + tag + '.zip', checksums: base + 'SHA256SUMS-mi-home'};
+    const stem = base + 'daikin_' + hardware + '-mi-home';
+    return {
+      signed: stem + '.signed.bin', raw: stem + '.raw.bin', full: stem + '.all.bin',
+      checksums: base + 'SHA256SUMS-mi-home-bin',
+    };
   }
-  return Object.freeze({snapshot, readDevice, deviceURL, miHomeDownloads, ClientError});
+
+  function appendMiHomeDownload(card, model, title, downloads, english) {
+    const doc = card.ownerDocument;
+    const t = (zh, en) => english ? en : zh;
+    const element = (tag, text, className) => {
+      const node = doc.createElement(tag);
+      if (text) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    };
+    const link = (label, href) => {
+      const node = element('a', label);
+      node.href = href;
+      return node;
+    };
+    const dialog = element('dialog', null, 'firmware-dialog');
+    dialog.id = 'mi-home-download-' + model;
+    const button = element('button', t('下载', 'Download'), 'btn');
+    button.type = 'button';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-controls', dialog.id);
+    const heading = element('h2', title);
+    heading.id = dialog.id + '-title';
+    dialog.setAttribute('aria-labelledby', heading.id);
+    const close = element('button', t('关闭', 'Close'), 'btn ghost');
+    close.type = 'button';
+    const header = element('div', null, 'firmware-dialog-head');
+    header.append(heading, close);
+    const section = element('section', null, 'firmware-variant');
+    for (const [kind, label, purpose] of [
+      ['signed', t('下载签名 OTA', 'Download signed OTA'), t('已安装社区固件的日常升级包。', 'For updating community firmware.')],
+      ['raw', t('下载原始 OTA', 'Download raw OTA'), t('用于原厂迁移或教程指定的升级流程。', 'For stock migration or upgrade paths that require a raw image.')],
+      ['full', t('下载完整镜像', 'Download full image'), t('用于串口首次安装或恢复。', 'For first-time wired installation or recovery.')],
+    ]) {
+      const row = element('div', null, 'firmware-file');
+      const href = downloads[kind];
+      row.append(link(label, href), element('p', purpose), element('code', href.split('/').pop()));
+      section.append(row);
+    }
+    dialog.append(header, section, link(t('SHA256 校验文件', 'SHA256 checksums'), downloads.checksums),
+      link(t('开源组件使用说明', 'Open-source component notices'), '/guides/' + (english ? 'en/' : '') + 'open-source-components.html'));
+    button.addEventListener('click', () => typeof dialog.showModal === 'function' ? dialog.showModal() : dialog.setAttribute('open', ''));
+    close.addEventListener('click', () => {
+      if (typeof dialog.close === 'function') dialog.close();
+      else { dialog.removeAttribute('open'); button.focus(); }
+    });
+    dialog.addEventListener('close', () => button.focus());
+    card.append(button, dialog);
+  }
+
+  return Object.freeze({snapshot, readDevice, deviceURL, miHomeDownloads, appendMiHomeDownload, ClientError});
 }));

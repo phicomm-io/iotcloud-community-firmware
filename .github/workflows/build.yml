@@ -17,6 +17,10 @@ on:
         description: Sign and validate release artifacts without publishing (main only)
         type: boolean
         default: false
+      mi_home_tag:
+        description: Publish standalone Daikin Mi Home files for an existing Beta tag (dev only)
+        type: string
+        required: false
       validation_run_id:
         description: Exact successful main push run for heavy tests (tag only; invalid evidence fails)
         type: string
@@ -40,6 +44,7 @@ env:
 
 jobs:
   frontend:
+    if: ${{ !inputs.mi_home_tag }}
     name: Verify locked frontend dependency
     permissions:
       contents: read
@@ -908,3 +913,145 @@ jobs:
           path: build/full-validation/validation.json
           if-no-files-found: error
           retention-days: 30
+
+  mi-home-build:
+    name: Build Daikin Mi Home images
+    if: >-
+      (github.event_name == 'push' && github.ref_type == 'tag' && contains(github.ref_name, '-beta.')) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev' && inputs.mi_home_tag != '')
+    runs-on: ubuntu-22.04
+    env:
+      MI_HOME_TAG: ${{ inputs.mi_home_tag || github.ref_name }}
+      PHICOMM_FRONTEND_ARCHIVE: ${{ github.workspace }}/build/mi-home-frontend/frontend.tar.gz
+      PHICOMM_OTA_CN_BASE_URL: ""
+      PHICOMM_OTA_GLOBAL_BASE_URL: ""
+    steps:
+      - name: Require a Beta release tag
+        run: '[[ "$MI_HOME_TAG" =~ ^v[1-9][0-9]*\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]'
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.MI_HOME_TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the release commit
+        run: |
+          GITHUB_REF="refs/tags/$MI_HOME_TAG" python3 tools/check_branch_policy.py
+          python3 tools/check_version.py --tag "$MI_HOME_TAG"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio/packages
+            ~/.platformio/platforms
+            DAIKIN/.pio/libdeps
+          key: esp32-mi-home-${{ runner.os }}-${{ hashFiles('DAIKIN/platformio.ini') }}
+      - name: Install pinned build tools and frontend
+        run: |
+          python3 -m pip install platformio==6.2.0 cryptography==46.0.3 msgpack==1.1.2 -r requirements-build.txt
+          python3 tools/ci/prepare_frontend.py --output "$PHICOMM_FRONTEND_ARCHIVE"
+      - name: Package raw OTA and full images
+        run: |
+          mkdir -p build/mi-home-release
+          while read -r variant board name output partitions budget; do
+            PHICOMM_FIRMWARE_VARIANT="$variant" DAIKIN/build.sh
+            python3 tools/release/check_esp_budget.py --variant "$budget" --layout stock \
+              --build-dir "DAIKIN/.pio/build/$board" --partitions "$partitions" \
+              --output "build/mi-home-release/budget-$board.json"
+            cp "build/$output/$name.ota.bin" "build/mi-home-release/$name.raw.bin"
+            cp "build/$output/$name.all.bin" "build/mi-home-release/$name.all.bin"
+            tail -c +65537 "build/mi-home-release/$name.all.bin" | cmp - "build/mi-home-release/$name.raw.bin"
+          done <<'TARGETS'
+          mi-home bry88ab-mi-home daikin_BRY88AX151K-mi-home daikin-mi-home-release DAIKIN/partitions.csv full
+          g3-mi-home bry88bba15g-mi-home daikin_BRY88BBA15G-mi-home daikin-g3-mi-home-release BRY88BBA15G/partitions.csv g3
+          TARGETS
+          git rev-parse HEAD > build/mi-home-release/commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daikin-mi-home-images
+          path: build/mi-home-release/
+          if-no-files-found: error
+
+  mi-home-release:
+    name: Sign and publish Daikin Mi Home images
+    needs: [mi-home-build, release]
+    if: >-
+      always() && needs.mi-home-build.result == 'success' &&
+      (needs.release.result == 'success' ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev'))
+    runs-on: ubuntu-22.04
+    environment: signed-ota-production
+    permissions:
+      contents: write
+    concurrency:
+      group: mi-home-release-${{ inputs.mi_home_tag || github.ref_name }}
+      cancel-in-progress: false
+    env:
+      MI_HOME_TAG: ${{ inputs.mi_home_tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.MI_HOME_TAG }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: daikin-mi-home-images
+          path: build/mi-home-release
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install cryptography==46.0.3
+      - name: Sign OTA images and verify payloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OTA_KEY: ${{ secrets.OTA_SIGNING_KEY_PEM }}
+        run: |
+          test -n "$OTA_KEY"
+          gh release view "$MI_HOME_TAG" --json isPrerelease,isDraft --jq '.isPrerelease and (.isDraft | not)' | grep -qx true
+          assets="$(gh release view "$MI_HOME_TAG" --json assets --jq '.assets[].name')"
+          commit="$(git rev-parse HEAD)"
+          test "$commit" = "$(cat build/mi-home-release/commit.txt)"
+          umask 077
+          key_file="$(mktemp "$RUNNER_TEMP/mi-home-ota-key.XXXXXX")"
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$OTA_KEY" > "$key_file"
+          unset OTA_KEY
+          mkdir -p release-mi-home
+          while read -r model name; do
+            cp "build/mi-home-release/$name.raw.bin" "build/mi-home-release/$name.all.bin" release-mi-home/
+            if grep -Fxq "$name.signed.bin" <<< "$assets"; then
+              gh release download "$MI_HOME_TAG" --pattern "$name.signed.bin" --dir release-mi-home
+            else
+              python3 tools/ota/package.py --key "$key_file" --model "$model" \
+                --version "$MI_HOME_TAG" --commit "$commit" \
+                "release-mi-home/$name.raw.bin" "release-mi-home/$name.signed.bin"
+            fi
+            python3 tools/release/verify.py "release-mi-home/$name.signed.bin" "$model" "$MI_HOME_TAG" "$commit" --variant full
+            tail -c +193 "release-mi-home/$name.signed.bin" | cmp - "release-mi-home/$name.raw.bin"
+          done <<'TARGETS'
+          daikin daikin_BRY88AX151K-mi-home
+          bry88bba15g daikin_BRY88BBA15G-mi-home
+          TARGETS
+          (cd release-mi-home && sha256sum *.bin > SHA256SUMS-mi-home-bin && sha256sum -c SHA256SUMS-mi-home-bin)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daikin-mi-home-release
+          path: release-mi-home/
+          if-no-files-found: error
+      - name: Add standalone images to the public Beta release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view "$MI_HOME_TAG" --json isPrerelease,isDraft --jq '.isPrerelease and (.isDraft | not)' | grep -qx true
+          assets="$(gh release view "$MI_HOME_TAG" --json assets --jq '.assets[].name')"
+          for file in release-mi-home/*; do
+            name="$(basename "$file")"
+            if grep -Fxq "$name" <<< "$assets"; then
+              gh release download "$MI_HOME_TAG" --pattern "$name" --output - | cmp - "$file"
+            else
+              gh release upload "$MI_HOME_TAG" "$file"
+            fi
+          done

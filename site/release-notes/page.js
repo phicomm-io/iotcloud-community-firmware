@@ -113,17 +113,9 @@
           const generation = model === 'daikin' ? 'G2' : 'G3';
           const card = element('article', null, 'notes-change');
           card.id = group.id + '-mi-home';
-          card.append(element('h3', t(`大金空气质量检测（${generation}）|米家版`, `Daikin air quality monitor (${generation}) | Mi Home`)),
-            element('p', release.tag));
-          const links = element('p', null, 'notes-actions');
-          for (const [label, href] of [
-            [t('下载 ZIP', 'Download ZIP'), downloads.zip],
-            [t('SHA256 校验文件', 'SHA256 checksums'), downloads.checksums],
-            [t('开源组件使用说明', 'Open-source component notices'), '/guides/' + (english ? 'en/' : '') + 'open-source-components.html'],
-          ]) {
-            const link = element('a', label); link.href = href; links.append(link);
-          }
-          card.append(links);
+          const title = t(`大金空气质量检测（${generation}）|米家版`, `Daikin air quality monitor (${generation}) | Mi Home`);
+          card.append(element('h3', title), element('p', release.tag));
+          Client.appendMiHomeDownload(card, model, title + ' · ' + release.tag, downloads, english);
           candidateDownloads.append(card);
         }
       }

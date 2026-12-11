@@ -91,15 +91,9 @@ function miHomeCard(tag, model) {
  const card = el('article');
  card.className = 'firmware-device';
  card.dataset.miHomeModel = model;
- card.append(el('h4', t(`大金空气质量检测（${generation}）|米家版`, `Daikin air quality monitor (${generation}) | Mi Home`)), el('p', tag));
- const links = el('div');
- links.className = 'card-links';
- links.append(
-  link(t('下载 ZIP', 'Download ZIP'), downloads.zip, ''),
-  link(t('SHA256 校验文件', 'SHA256 checksums'), downloads.checksums, ''),
-  link(t('开源组件使用说明', 'Open-source component notices'), new URL('guides/' + (english ? 'en/' : '') + 'open-source-components.html', siteBase), '')
- );
- card.append(links);
+ const title = t(`大金空气质量检测（${generation}）|米家版`, `Daikin air quality monitor (${generation}) | Mi Home`);
+ card.append(el('h4', title), el('p', tag));
+ ReleaseNotesClient.appendMiHomeDownload(card, model, title + ' · ' + tag, downloads, english);
  return card;
 }
 function screenAssets(release, snapshot) {
