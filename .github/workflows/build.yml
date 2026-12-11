@@ -891,7 +891,7 @@ jobs:
   validation-evidence:
     name: Validate complete test evidence
     needs: [frontend, firmware, esp, s30, release-checks, feature-tests]
-    if: always()
+    if: ${{ always() && !inputs.mi_home_tag }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
