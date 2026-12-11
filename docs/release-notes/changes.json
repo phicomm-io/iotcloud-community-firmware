@@ -16202,6 +16202,128 @@
         "reviewed_utc": "2026-12-08",
         "reviewed_content_sha256": "052c17185fcddf8539f1f43b3c1a06d6d8e5dbcdcbcf63efd68bb8fba5b53899"
       }
+    },
+    {
+      "change_id": "connection-services",
+      "version": "1.1.0-beta.1",
+      "type": "feature",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "tc1",
+          "m1",
+          "a1",
+          "daikin",
+          "bry88bba15g",
+          "s30"
+        ],
+        "variants": [
+          "full",
+          "slim",
+          "fresh-air",
+          "fresh-air-slim",
+          "hub"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "连接服务",
+        "en": "Connection services"
+      },
+      "description": {
+        "zh-CN": "在 WebUI 中单独管理 HTTP、MQTT、局域网 UDP 和巴法。全新配置仅开启 HTTP，升级保留已配置服务。OTA 和配网期间会暂停相关服务，结束后按设置恢复。",
+        "en": "Manage HTTP, MQTT, LAN UDP and Bemfa independently. New configurations enable HTTP only. Upgrades retain configured services. Applicable services pause during OTA and Wi-Fi provisioning and resume from their configured state."
+      },
+      "ota_summary": {
+        "zh-CN": "在 WebUI 中单独管理 HTTP、MQTT、局域网 UDP 和巴法。全新配置仅开启 HTTP，升级保留已配置服务。OTA 和配网期间会暂停相关服务，结束后按设置恢复。",
+        "en": "Manage HTTP, MQTT, LAN UDP and Bemfa independently. New configurations enable HTTP only. Upgrades retain configured services. Applicable services pause during OTA and Wi-Fi provisioning and resume from their configured state."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.0-beta.1:b001"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "9ca5171400f31372f8ad3fa85f410f0c2a66af47"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the source.",
+        "reviewed_utc": "2026-12-11",
+        "reviewed_content_sha256": "01791785ac6aae5624aeaf0ef356d7c1de364e8d31873eed9fb8fd5c1c0c4cd0"
+      }
+    },
+    {
+      "change_id": "daikin-mi-home-build",
+      "version": "1.1.0-beta.1",
+      "type": "feature",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "full"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金 G2 / G3 独立米家构建",
+        "en": "Separate Daikin G2 / G3 Mi Home builds"
+      },
+      "description": {
+        "zh-CN": "BRY88AB 和 BRY88BBA15G 可本地构建米家 BLE 版，支持配对、传感器上报和清除配对。公开下载使用标准配置。构建步骤和引用见 Pages 的《开源组件使用说明》。",
+        "en": "Local Mi Home BLE builds for BRY88AB and BRY88BBA15G support pairing, sensor reporting and pairing reset. Public downloads use the standard build. See the Pages component notices for build instructions and upstream links."
+      },
+      "ota_summary": {
+        "zh-CN": "BRY88AB 和 BRY88BBA15G 可本地构建米家 BLE 版，支持配对、传感器上报和清除配对。公开下载使用标准配置。构建步骤和引用见 Pages 的《开源组件使用说明》。",
+        "en": "Local Mi Home BLE builds for BRY88AB and BRY88BBA15G support pairing, sensor reporting and pairing reset. Public downloads use the standard build. See the Pages component notices for build instructions and upstream links."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.0-beta.1:b002"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "94b2a757a436dd47c0950f4b9d73c33aff4cb6b2"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the source.",
+        "reviewed_utc": "2026-12-11",
+        "reviewed_content_sha256": "28b5b6464ef50e8416abe917ce82b913ffbb421aa48820565a7d0af782fd5cff"
+      }
     }
   ],
   "merges": []

@@ -5183,6 +5183,30 @@
       ],
       "status": "approved",
       "reason": "Author reviewed the bilingual release description against the source changes."
+    },
+    "v1.1.0-beta.1:b001": {
+      "block_sha256": "904a8143527f4c495d26a009d9cd711f5a28b18aa64a6276b4a7bcd41d86c8a2",
+      "release_sha256": "040b512e41f1ab0b394db5bc07c1152d2644ba7b9fb1f4e7f1052bb497d86df8",
+      "basis": [
+        "v1.1.0-beta.1:b001"
+      ],
+      "change_refs": [
+        "connection-services@1.1.0-beta.1"
+      ],
+      "status": "approved",
+      "reason": "Reviewed the bilingual release description against the implemented behavior."
+    },
+    "v1.1.0-beta.1:b002": {
+      "block_sha256": "142736f100dcdc018058263d85c252ccd1fe81ee4a9fddb80632216800b13ab5",
+      "release_sha256": "040b512e41f1ab0b394db5bc07c1152d2644ba7b9fb1f4e7f1052bb497d86df8",
+      "basis": [
+        "v1.1.0-beta.1:b002"
+      ],
+      "change_refs": [
+        "daikin-mi-home-build@1.1.0-beta.1"
+      ],
+      "status": "approved",
+      "reason": "Reviewed the bilingual release description against the implemented behavior."
     }
   }
 }
