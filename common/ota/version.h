@@ -7,9 +7,11 @@
 
 /* Published versions are core[-beta.N|-rc[.N]]. Existing build identities append a
  * hexadecimal commit and optional -dirty; +metadata never changes precedence. */
+typedef enum { PH_OTA_BETA, PH_OTA_RC, PH_OTA_RC_NUMBERED, PH_OTA_STABLE } ph_ota_stage_t;
+
 typedef struct {
     unsigned core[3], candidate;
-    enum { PH_OTA_BETA, PH_OTA_RC, PH_OTA_RC_NUMBERED, PH_OTA_STABLE } stage;
+    ph_ota_stage_t stage;
 } ph_ota_version_t;
 
 static inline bool ph_ota_version_number(const char **input, unsigned *out)
