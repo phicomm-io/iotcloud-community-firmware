@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check PR routing and require release tags to belong to main."""
+"""Check PR routing and require release tags to belong to their source branch."""
 import json
 import os
 from pathlib import Path
@@ -30,7 +30,7 @@ def check(event_name, event, ref, root=None):
             if release.core[0] == 0:
                 raise ValueError('archive tag')
         except ValueError as error:
-            raise ValueError('Only stable or RC v1+ tags may release; archive/0.9.x is frozen.') from error
+            raise ValueError('Only stable, beta or RC v1+ tags may release; archive/0.9.x is frozen.') from error
         command = ['git'] + (['-C', str(root)] if root else [])
         head = subprocess.check_output(command + ['rev-parse', 'HEAD'], text=True).strip()
         target = subprocess.check_output(command + ['rev-parse', f'refs/tags/{tag}^{{commit}}'], text=True).strip()
@@ -38,7 +38,8 @@ def check(event_name, event, ref, root=None):
             raise ValueError('Release tag does not point to the checked-out commit')
         if subprocess.check_output(command + ['status', '--porcelain', '--untracked-files=normal'], text=True).strip():
             raise ValueError('Release tag build requires a clean source tree')
-        subprocess.run(command + ['merge-base', '--is-ancestor', 'HEAD', 'origin/main'], check=True)
+        branch = 'dev' if release.beta else 'main'
+        subprocess.run(command + ['merge-base', '--is-ancestor', 'HEAD', 'origin/' + branch], check=True)
     elif event_name in ('push', 'workflow_dispatch'):
         branch = ref.removeprefix('refs/heads/')
         if not ref.startswith('refs/heads/') or (branch not in ('main', 'dev') and not topic(branch)):

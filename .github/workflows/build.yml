@@ -557,10 +557,10 @@ jobs:
           python3 tools/check_branch_policy.py
           if [ "$TAG_NAME" = main ]; then
             python3 tools/check_version.py
+            git merge-base --is-ancestor HEAD origin/main
           else
             python3 tools/check_version.py --tag "$TAG_NAME"
           fi
-          git merge-base --is-ancestor HEAD origin/main
       - uses: actions/download-artifact@v4
         with:
           pattern: '*-firmware'

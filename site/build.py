@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / 'tools/release'))
 from pages import ALIASES, DEVICE_SECTIONS, GROUPS, PAGES, PARENTS, SITE_URL, EN_GROUPS, EN_PAGES, validate_translations  # noqa: E402
 from demo_navigation import add_navigation
 from public_links import expand_public_links, PUBLIC_LINKS
-from release_version import version_key
+from release_version import TAG_PATTERN, version_key
 from seo import EN_INDEX_TITLE, EN_INDEX_DESCRIPTION, guide_metadata, metadata, write_discovery  # noqa: E402
 
 EXTENSIONS = ['tables', 'fenced_code', 'attr_list', 'toc']
@@ -188,7 +188,7 @@ def native_downloads(archive=None, formal=False):
             raise ValueError('Native S30 downloads missing for a published release')
     for release in catalog['releases']:
         tag = release['tag']
-        if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+(?:-rc(?:\.[0-9]+)?)?', tag):
+        if not TAG_PATTERN.fullmatch(tag):
             raise ValueError('Invalid native release tag')
         prefix = 'https://github.com/phicomm-io/iotcloud-community-firmware/releases/download/' + tag + '/'
         for model, record in release['models'].items():
