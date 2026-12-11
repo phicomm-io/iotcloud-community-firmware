@@ -2,6 +2,11 @@
 
 各版本的功能、修复与升级要求。
 
+## v1.1.0-beta.2
+
+- **大金连接服务设置 / Daikin connection services**。修复从已发布的大金 RC 或 0.9 版本升级后，首次保存连接服务开关失败的问题。既有 Wi-Fi 与 MQTT 设置会在升级和保存开关后保留。
+  Fix a failure when saving connection service settings for the first time after upgrading from a released Daikin RC or 0.9 build. Existing Wi-Fi and MQTT settings survive the upgrade and the first save.
+
 ## v1.1.0-beta.1
 
 - **连接服务 / Connection services**。在 WebUI 的「连接服务」中分别管理 HTTP、MQTT、局域网 UDP 和巴法。全新配置默认仅开启 HTTP，升级保留已配置服务。关闭 HTTP 后可通过设备的基础管理页重新开启。OTA、重新配网和米家配对进行时会暂停相关服务，完成、取消或失败后按用户设置恢复。
@@ -246,6 +251,17 @@
 
 - **G3 媒体、推送与显示策略 / G3 media, push and display policies**：配套 v1.0.0 ESP32、屏幕 MCU 与 WebUI 支持 JPEG / MJPEG 媒体、URL 来源和上传 / 推送流程、通知队列与过期以及显示策略。资源上传和激活前核对能力、容量及校验值；屏幕、恢复镜像和字库使用同一发布的固定资产。
   Matching v1.0.0 ESP32 firmware, screen MCU and WebUI support JPEG / MJPEG media, URL sources and upload / push workflows, notification queues and expiry, and display policies. Check capabilities, capacity and digests before uploading or activating resources. Use pinned screen, recovery and font assets from the same release.
+
+### v0.9.27 起的更新记录 / Changelog from v0.9.27
+
+- **M1** 可从网页编辑和恢复甲醛及 PM2.5 两档阈值。配套传感器主控 v0.9.3 加入四种可试听的短音，以及可导入、播放和设为闹钟的 RTTTL 曲目。传感器主控需独立升级。
+  Edit or reset the two formaldehyde and PM2.5 thresholds in the WebUI. The separate v0.9.3 sensor controller added four alarm sounds and a custom RTTTL melody that can be imported, previewed or used for alarms.
+- **大金 G1/G2 平台 / Daikin G1/G2 platform** 加入 CO₂ 诊断与参考环境校准、CM1106 兼容性修复及原厂算法的温湿度补偿。温度补偿默认减去 4.9 °C，湿度随补偿后的温度重新计算，可在网页调整。
+  Adds CO₂ diagnostics and reference calibration, CM1106 compatibility fixes and factory-style temperature and humidity compensation. The default temperature offset subtracts 4.9 °C. Relative humidity uses the compensated temperature. Both adjustments are available in the WebUI.
+
+#### 各版本原始日志 / Original notes by version
+
+[v0.9.27](https://phicomm-io.github.io/releases/v0.9.27/notes.md) · [v1.0.0-rc](https://phicomm-io.github.io/releases/v1.0.0-rc/notes.md) · [v1.0.0-rc.1](https://phicomm-io.github.io/releases/v1.0.0-rc.1/notes.md) · [v1.0.0-rc.2](https://phicomm-io.github.io/releases/v1.0.0-rc.2/notes.md) · [v1.0.0-rc.3](https://phicomm-io.github.io/releases/v1.0.0-rc.3/notes.md) · [v1.0.0-rc.4](https://phicomm-io.github.io/releases/v1.0.0-rc.4/notes.md) · [v1.0.0-rc.5](https://phicomm-io.github.io/releases/v1.0.0-rc.5/notes.md) · [v1.0.0-rc.6](https://phicomm-io.github.io/releases/v1.0.0-rc.6/notes.md) · [v1.0.0-rc.7](https://phicomm-io.github.io/releases/v1.0.0-rc.7/notes.md) · [v1.0.0-rc.9](https://phicomm-io.github.io/releases/v1.0.0-rc.9/notes.md)
 
 ## v1.0.0-rc.9
 

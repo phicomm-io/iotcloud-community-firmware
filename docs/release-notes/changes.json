@@ -16324,6 +16324,64 @@
         "reviewed_utc": "2026-12-11",
         "reviewed_content_sha256": "28b5b6464ef50e8416abe917ce82b913ffbb421aa48820565a7d0af782fd5cff"
       }
+    },
+    {
+      "change_id": "daikin-first-service-save",
+      "version": "1.1.0-beta.2",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "full",
+          "hub"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金连接服务设置",
+        "en": "Daikin connection services"
+      },
+      "description": {
+        "zh-CN": "修复从已发布的大金 RC 或 0.9 版本升级后，首次保存连接服务开关失败的问题。既有 Wi-Fi 与 MQTT 设置会在升级和保存开关后保留。",
+        "en": "Fix a failure when saving connection service settings for the first time after upgrading from a released Daikin RC or 0.9 build. Existing Wi-Fi and MQTT settings survive the upgrade and the first save."
+      },
+      "ota_summary": {
+        "zh-CN": "修复从已发布的大金 RC 或 0.9 版本升级后，首次保存连接服务开关失败的问题。既有 Wi-Fi 与 MQTT 设置会在升级和保存开关后保留。",
+        "en": "Fix a failure when saving connection service settings for the first time after upgrading from a released Daikin RC or 0.9 build. Existing Wi-Fi and MQTT settings survive the upgrade and the first save."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.0-beta.2:b001"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "a5b36dd7194fb6822b03773afa630ea327aa2e19"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the source.",
+        "reviewed_utc": "2026-12-11",
+        "reviewed_content_sha256": "6dfbdc7de7bf327fc289518490318e514168dc013273c8b71ec48510d475ae91"
+      }
     }
   ],
   "merges": []

@@ -2,6 +2,15 @@
 
 [发布版本与更新记录](release-log.html) · [如何选择更新包](firmware-update.html)
 
+#### v0.9.27 起的更新记录
+
+- **M1** 可从网页编辑和恢复甲醛及 PM2.5 两档阈值。配套传感器主控 v0.9.3 加入四种可试听的短音，以及可导入、播放和设为闹钟的 RTTTL 曲目。传感器主控需独立升级。
+- **大金 G1/G2 平台 / Daikin G1/G2 platform** 加入 CO₂ 诊断与参考环境校准、CM1106 兼容性修复及原厂算法的温湿度补偿。温度补偿默认减去 4.9 °C，湿度随补偿后的温度重新计算，可在网页调整。
+
+##### 各版本原始日志
+
+[v0.9.27](https://phicomm-io.github.io/releases/v0.9.27/notes.md) · [v1.0.0-rc](https://phicomm-io.github.io/releases/v1.0.0-rc/notes.md) · [v1.0.0-rc.1](https://phicomm-io.github.io/releases/v1.0.0-rc.1/notes.md) · [v1.0.0-rc.2](https://phicomm-io.github.io/releases/v1.0.0-rc.2/notes.md) · [v1.0.0-rc.3](https://phicomm-io.github.io/releases/v1.0.0-rc.3/notes.md) · [v1.0.0-rc.4](https://phicomm-io.github.io/releases/v1.0.0-rc.4/notes.md) · [v1.0.0-rc.5](https://phicomm-io.github.io/releases/v1.0.0-rc.5/notes.md) · [v1.0.0-rc.6](https://phicomm-io.github.io/releases/v1.0.0-rc.6/notes.md) · [v1.0.0-rc.7](https://phicomm-io.github.io/releases/v1.0.0-rc.7/notes.md) · [v1.0.0-rc.9](https://phicomm-io.github.io/releases/v1.0.0-rc.9/notes.md)
+
 #### v1.0.0：通信、网页与 S30-V1B
 
 - **二进制业务接口。** HTTP、设备 MQTT、UDP 默认 MessagePack；移除旧 JSON 业务路径，仅 Home Assistant 保留精简 JSON。使用配套网页和支持发现协议的云平台；已有 JSON 脚本需要改造。
