@@ -2,10 +2,6 @@
 
 Features, fixes and upgrade requirements for each release.
 
-## v1.1.0-beta.2
-
-- **Upgrading Daikin Mi Home preview firmware**. Upgrades from early Daikin Mi Home builds migrate legacy connection settings so Wi-Fi and management stay available. Paired devices without saved service settings keep Mi Home enabled.
-
 ## v1.1.0-beta.1
 
 ### Connection services

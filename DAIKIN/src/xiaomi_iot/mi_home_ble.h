@@ -17,7 +17,6 @@ void miHomeBleUpdate(float temperature, float humidity, float co2, float battery
 
 bool miHomeBleStarted(void);
 bool miHomeBleBound(void);
-bool miHomeBleHasStoredBinding(void);
 bool miHomeBlePairingActive(void);
 bool miHomeBleRequestPhoneConnection(void);
 bool miHomeBleForgetBinding(void);

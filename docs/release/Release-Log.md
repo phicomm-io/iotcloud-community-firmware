@@ -2,11 +2,6 @@
 
 各版本的功能、修复与升级要求。
 
-## v1.1.0-beta.2
-
-- **大金米家测试固件升级 / Upgrading Daikin Mi Home preview firmware**。从早期大金米家测试固件升级时，自动迁移旧的连接服务设置，避免设备离开 Wi-Fi 或管理接口被锁住。已配对且没有保存服务开关的设备会继续启用米家。
-  Upgrades from early Daikin Mi Home builds migrate legacy connection settings so Wi-Fi and management stay available. Paired devices without saved service settings keep Mi Home enabled.
-
 ## v1.1.0-beta.1
 
 - **连接服务 / Connection services**。在 WebUI 的「连接服务」中分别管理 HTTP、MQTT、局域网 UDP 和巴法。全新配置默认仅开启 HTTP，升级保留已配置服务。关闭 HTTP 后可通过设备的基础管理页重新开启。OTA、重新配网和米家配对进行时会暂停相关服务，完成、取消或失败后按用户设置恢复。

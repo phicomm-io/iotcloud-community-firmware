@@ -5207,18 +5207,6 @@
       ],
       "status": "approved",
       "reason": "Reviewed the bilingual release description against the implemented behavior."
-    },
-    "v1.1.0-beta.2:b001": {
-      "block_sha256": "5f8e825ea5da2803e469ca87ca34c75f53e7ddba5adafbb855678affb3c2688e",
-      "release_sha256": "2f204f190de6a7235bbf965f3ca76f657473df7054813fbd48826e7229679121",
-      "basis": [
-        "v1.1.0-beta.2:b001"
-      ],
-      "change_refs": [
-        "daikin-mi-home-preview-upgrade@1.1.0-beta.2"
-      ],
-      "status": "approved",
-      "reason": "Reviewed the bilingual description against the migration changes."
     }
   }
 }
