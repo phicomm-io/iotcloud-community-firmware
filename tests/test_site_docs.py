@@ -195,7 +195,7 @@ class BuildTests(unittest.TestCase):
             home = (self.out / relative).read_text()
             nav = re.search(r'<nav class="site-nav"[^>]*>(.*?)</nav>', home).group(1)
             targets = re.findall(r'href="([^"]+)"', nav)
-            self.assertEqual(targets, ['#devices', '#install', '#releases', '#faq', '#develop'])
+            self.assertEqual(targets, ['#devices', '#docs', '#releases', guide_base + 'release-log.html', '#community'])
             for anchor in ('devices', 'install', 'faq', 'develop', 'features', 'iotcloud',
                            'demos', 'docs', 'releases', 'community', 'm1-mcu', 'm1-mcu-releases'):
                 self.assertIn(f'id="{anchor}"', home)
@@ -364,7 +364,11 @@ class BuildTests(unittest.TestCase):
         from pages import SITE_URL
         urls = [element.text for element in ET.parse(self.out / 'sitemap.xml').iter(
             '{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
-        self.assertEqual(len(urls), 3 + 2 * len(PAGES))
+        from build import DOWNLOAD_MODELS
+        self.assertEqual(len(urls), 3 + 2 * (len(PAGES) + len(DOWNLOAD_MODELS)))
+        for prefix in ('', 'en/'):
+            for group in DOWNLOAD_MODELS:
+                self.assertIn(f'{SITE_URL}{prefix}downloads/{group}/', urls)
         for url in urls:
             self.assertTrue(url.startswith(SITE_URL), url)
             relative = url.removeprefix(SITE_URL)

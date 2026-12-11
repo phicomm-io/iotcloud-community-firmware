@@ -21,6 +21,16 @@
   const arrange=()=>directories.forEach(directory=>{directory.open=!compact.matches;});
   arrange();compact.addEventListener?.('change',arrange);
  }
+ // Open release entries when reached by a shared version link.
+ const revealHistory=()=>{
+  const id=location.hash.slice(1);
+  const entry=document.getElementById(id);
+  if(entry?.matches('.notes-history-version, .notes-overview, #stock-backups.collection')){
+   entry.open=true;
+   entry.scrollIntoView({block:'start'});
+  }
+ };
+ revealHistory();window.addEventListener('hashchange',revealHistory);
  const key='phicomm.appearance',choices=['system','light','dark'];
  const pick=document.getElementById('themePick');
  if(pick){

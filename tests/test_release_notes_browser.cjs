@@ -28,11 +28,12 @@ const {chromium}=require(process.env.PHICOMM_PLAYWRIGHT||'@playwright/test');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    await page.screenshot({path:`build/notes-evidence/${locale}-nojs.png`,fullPage:true});await page.close();cases++;
   }
-  const page=await browser.newPage();await page.goto(base+'/');await page.locator('#archive .release').first().waitFor({state:'attached'});
-  assert.equal(await page.locator('#archive .release').count(),releaseCount);assert.equal(await page.locator('#latest .release').count(),1);
-  await page.locator('#download-tab-network').click();
-  assert.equal(await page.locator('#downloads-network').isVisible(),true);
-  await page.locator('#downloads-network > details.collection > summary').click();
+  const page=await browser.newPage();await page.goto(base+'/');
+  await page.locator('[data-device="a1"] a[href="downloads/a1/"]').click();
+  await page.locator('#archive .release').first().waitFor({state:'attached'});
+  assert.equal(await page.locator('#archive .release').count(),releaseCount - 1);
+  assert.equal(await page.locator('#latest .release').count(),1);
+  await page.locator('details:has(> .collection-body > #archive) > summary').click();
   await page.locator('#archive .release > summary').first().click();
   await page.locator('#archive .release-notes > summary').first().click();
   assert.ok(await page.locator('#archive .notes').first().textContent());await page.close();cases++;

@@ -18,14 +18,19 @@ async function main() {
   CandidateUI.appendCandidate(f.candidate, '1.0.0-rc.1', '1.0.0-rc', 103);
   CandidateUI.appendCandidate(f.candidate, '1.0.0-rc.2', '1.0.0-rc.1', 104);
   CandidateUI.appendCandidate(f.candidate, '1.0.0-rc.4', '1.0.0-rc.2', 105);
-  const nativeCatalog=fs.readFileSync(path.join(root,'site/native-downloads.json'),'utf8');
   const resources = {...CandidateUI.resources(f.stable), ...CandidateUI.resources(f.candidate)};
   const pages = JSON.parse(execFileSync(process.env.PYTHON || 'python3', ['-c', `import sys,json
 from pathlib import Path
 sys.path[:0]=['site','tools/release']
 import build
 manifest=json.load(sys.stdin)
-print(json.dumps({lang:build.render_guide('release-log','Release Log','Releases',Path('docs/release/Release-Log.md'),lang,manifest) for lang in ['zh','en']}))
+pages={lang:build.render_guide('release-log','Release Log','Releases',Path('docs/release/Release-Log.md'),lang,manifest) for lang in ['zh','en']}
+native=Path('site/native-downloads.json').read_text()
+for lang in ['zh','en']:
+    for group,title,_ in (build.EN_GROUPS if lang == 'en' else build.GROUPS):
+        if group in build.DOWNLOAD_MODELS:
+            pages[f'{lang}/{group}']=build.render_download(group,title,lang,native)
+print(json.dumps(pages))
 `], {cwd: root, input: JSON.stringify(f.stable.manifest), maxBuffer: 4e6}));
   let candidateAvailable = true;
   const server = http.createServer((request, response) => {
@@ -33,8 +38,9 @@ print(json.dumps({lang:build.render_guide('release-log','Release Log','Releases'
     let body, type = 'application/json';
     if (pathname === '/guides/release-log.html' || pathname === '/guides/en/release-log.html') {
       body = pages[pathname.includes('/en/') ? 'en' : 'zh']; type = 'text/html; charset=utf-8';
-    } else if(pathname==='/'||pathname==='/en/') {
-      body=fs.readFileSync(path.join(root,'site',pathname==='/en/'?'index-en.html':'index.html'),'utf8').replace('</head>','<script type="application/json" id="native-downloads">'+nativeCatalog+'</script></head>');type='text/html; charset=utf-8';
+    } else if (/^\/(?:en\/)?downloads\/[a-z0-9-]+\/$/.test(pathname)) {
+      const locale = pathname.startsWith('/en/') ? 'en' : 'zh';
+      body = pages[locale + '/' + pathname.split('/').at(-2)]; type = 'text/html; charset=utf-8';
     } else if (pathname === '/releases/notes/candidate/index.json' && !candidateAvailable) body = undefined;
     else if (resources[pathname]) body = resources[pathname];
     else if (['/style.css', '/theme.js', '/site.js','/releases.js'].includes(pathname)) {
@@ -103,21 +109,21 @@ print(json.dumps({lang:build.render_guide('release-log','Release Log','Releases'
             await Playwright.expect(page.locator('[data-release-notes]')).toHaveAttribute('data-report-state', 'error');
             await Playwright.expect(page.locator('#notes-candidate-downloads')).toBeEmpty();
             assert.deepEqual(calls.slice(before), ['/releases/notes/candidate/index.json']); candidateAvailable = true;
-            await page.goto(base+(locale==='en'?'/en/':'/'));
-            const downloads=page.locator('#candidate-releases');
-            await Playwright.expect(downloads.locator('[data-download-model]')).toHaveCount(5);
-            for(const model of ['m1','a1','tc1','s30','daikin']){
-              const card=downloads.locator('[data-download-model="'+model+'"]'),button=card.locator(':scope > button'),dialog=card.locator('dialog');
-              await button.click();await Playwright.expect(dialog).toBeVisible();
-              assert.ok(await dialog.locator('.firmware-file').count()>=2);
-              assert.ok(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth));
-              if(model==='s30'){
-                await Playwright.expect(dialog.locator('.firmware-file')).toHaveCount(2);
-                await Playwright.expect(dialog).toContainText('0x11000');
+            for (const model of ['m1','a1','tc1','s30','daikin']) {
+              await page.goto(base + (locale === 'en' ? '/en/' : '/') + 'downloads/' + model + '/');
+              const downloads = page.locator('#candidate-releases');
+              await Playwright.expect(downloads.locator('article.release')).toHaveCount(1);
+              const files = downloads.locator('[data-variant="full"] .firmware-file');
+              assert.ok(await files.count() >= 2);
+              await Playwright.expect(files.first().locator('.firmware-file-head small')).toBeVisible();
+              await files.first().locator('summary').click();
+              await Playwright.expect(files.first().locator('code')).toBeVisible();
+              await Playwright.expect(page.locator('[data-stock-model]')).toHaveAttribute('data-stock-model', model);
+              if (model === 's30') {
+                await Playwright.expect(files).toHaveCount(2);
+                await Playwright.expect(downloads).toContainText('0x11000');
                 await page.screenshot({path:path.join(out,`downloads-${name}-${locale}-${width}.png`)});
               }
-              await page.keyboard.press('Escape');await Playwright.expect(dialog).toBeHidden();
-              await Playwright.expect(button).toBeFocused();
             }
             assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
             assert.deepEqual(errors, []);

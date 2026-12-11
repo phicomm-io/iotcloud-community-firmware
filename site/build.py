@@ -25,11 +25,12 @@ from seo import EN_INDEX_TITLE, EN_INDEX_DESCRIPTION, guide_metadata, metadata, 
 
 EXTENSIONS = ['tables', 'fenced_code', 'attr_list', 'toc']
 SITE_NAME = 'PHICOMM COMMUNITY'
-# Nav anchors live on the home page, so guides reach them through '../'.
-HOME_ANCHORS = [('devices', '设备与功能'), ('install', '安装升级'), ('releases', '固件下载'),
-                ('faq', '常见问题'), ('develop', '参与开发')]
-EN_HOME_ANCHORS = [('devices', 'Devices and features'), ('install', 'Install and update'), ('releases', 'Firmware downloads'),
-                   ('faq', 'Common questions'), ('develop', 'Contribute')]
+DOWNLOAD_MODELS = {'tc1': 'tc1', 'm1': 'm1', 'a1': 'a1', 's30': 's30',
+                   'daikin': 'daikin', 'daikin-g3': 'bry88bba15g'}
+HOME_LINKS = [('#devices', '设备', 'Devices'), ('#docs', '文档', 'Documentation'),
+              ('#releases', '下载', 'Downloads'), ('release-log', '更新动态', 'Updates'),
+              ('#community', '社群', 'Community')]
+
 
 
 def esc(text):
@@ -39,8 +40,9 @@ def esc(text):
 def header(base, language="zh"):
     english = language == 'en'
     home = base + ('en/' if english else '')
-    anchors = EN_HOME_ANCHORS if english else HOME_ANCHORS
-    nav = ''.join(f'<a href="{home}#{anchor}">{esc(label)}</a>' for anchor, label in anchors)
+    guides = base + ('guides/en/' if english else 'guides/')
+    nav = ''.join(f'<a href="{home + target if target.startswith("#") else guides + target + ".html"}">'
+                  f'{en if english else zh}</a>' for target, zh, en in HOME_LINKS)
     theme, system, light, dark = (('Theme', 'System', 'Light', 'Dark') if english else
                                   ('主题', '跟随系统', '浅色', '深色'))
     return (f'<header class="site-header"><div class="wrap">'
@@ -53,12 +55,12 @@ def header(base, language="zh"):
             '</div></header>')
 
 
-def footer(language="zh"):
+def footer(language="zh", guide_base=""):
     english = language == 'en'
     description = ('Community maintained and independent of the manufacturers. See each source repository for component and third-party licenses.' if english else
                    '社区维护，与原厂无隶属关系。各组件许可及第三方说明见对应源码仓库。')
     names = ('Quick start', 'Troubleshooting', 'Release notes') if english else ('快速开始', '故障排查', '发布说明')
-    guides = ''.join(f'<li><a href="{slug}.html">{name}</a></li>' for slug, name in
+    guides = ''.join(f'<li><a href="{guide_base}{slug}.html">{name}</a></li>' for slug, name in
                      zip(('quick-start', 'faq', 'release-log'), names))
     source = ('Developer documentation', 'Shared frontend', 'IoTCloud platform', 'M1 sensor controller') if english else ('开发文档', '统一前端', 'IoTCloud 平台', 'M1 传感器主控')
     urls = [PUBLIC_LINKS[key] for key in ('PROTOCOLS_URL', 'FRONTEND_URL', 'PLATFORM_URL', 'MCU_URL')]
@@ -129,14 +131,13 @@ def guide_breadcrumb(slug, language="zh"):
 
 def guide_contents(body, language="zh"):
     headings = re.findall(r'<h2\b[^>]*\bid="([^"]+)"[^>]*>(.*?)</h2>', body, re.S)
-    if len(headings) < 3:
-        return body
+    if len(headings) < 2:
+        return ""
     links = ''.join(f'<li><a href="#{esc(anchor)}">{esc(html.unescape(re.sub(r"<[^>]+>", "", title)))}</a></li>'
                     for anchor, title in headings)
     label = 'On this page' if language == 'en' else '本文目录'
-    contents = (f'<details class="guide-toc" open><summary>{label}</summary>'
-                f'<nav aria-label="{label}"><ul>{links}</ul></nav></details>')
-    return re.sub(r'(?=<h2\b)', lambda _: contents, body, count=1)
+    return (f'<details class="guide-toc" open><summary>{label}</summary>'
+            f'<nav aria-label="{label}"><ul>{links}</ul></nav></details>')
 
 
 def pager(slug, language="zh"):
@@ -183,7 +184,7 @@ def native_downloads(archive=None, formal=False):
             path = archive / 'releases' / name
             if path.is_file():
                 expected.update(r['tag'] for r in json.loads(path.read_text())['releases']
-                                if version_key(r['tag']) >= version_key('v1.0.0-rc.4'))
+                                if 's30' not in r['models'] and version_key(r['tag']) >= version_key('v1.0.0-rc.4'))
         if expected - {r['tag'] for r in catalog['releases']}:
             raise ValueError('Native S30 downloads missing for a published release')
     for release in catalog['releases']:
@@ -208,8 +209,8 @@ def native_downloads(archive=None, formal=False):
     return json.dumps(catalog, ensure_ascii=False).replace('<', '\u003c')
 
 
-def stock_backups(language, guide_base):
-    """Render only catalogued, hash-verified stock components on both homes."""
+def stock_backups(language, guide_base, only_model=None):
+    """Render only catalogued, hash-verified stock components."""
     import gzip
     from pathlib import PurePosixPath
     assets = ROOT / 'docs/public'
@@ -221,6 +222,8 @@ def stock_backups(language, guide_base):
              'daikin': 'DAIKIN G1 / G2', 'bry88bba15g': 'DAIKIN G3'}
     seen = set()
     for entry in catalog['files']:
+        if only_model and entry['model'] != only_model:
+            continue
         path = PurePosixPath(entry['path'])
         if (path.is_absolute() or '..' in path.parts or
                 not str(path).startswith('assets/firmware/') or str(path) in seen):
@@ -242,7 +245,111 @@ def stock_backups(language, guide_base):
         groups[entry['model']].append('<li class="muted small">' + html.escape(entry['label'][language]) + '</li>')
     return ''.join(f'<article class="card" data-stock-model="{model}"><h4>{names[model]}</h4>'
                    f'<ul class="stock-files">{"".join(files)}</ul></article>'
-                   for model, files in groups.items() if files)
+                   for model, files in groups.items() if files and (only_model is None or model == only_model))
+
+
+def device_art(group):
+    svg = (HERE / 'illustrations' / f'{group}.svg').read_text()
+    return f'<div class="art">{svg}</div>'
+
+
+def download_links(language):
+    titles = {group: title for group, title, _ in (EN_GROUPS if language == 'en' else GROUPS)}
+    return '<div class="download-device-links">' + ''.join(
+        f'<a class="btn" href="downloads/{group}/">{esc(titles[group])}</a>' for group in DOWNLOAD_MODELS
+    ) + '</div>'
+
+
+def mi_home(group, language, guides):
+    data = json.loads((HERE / 'mi-home-downloads.json').read_text())
+    tag = data['tag']
+    release = PUBLIC_LINKS['FIRMWARE_URL'] + '/releases/'
+    download = f'{release}download/{tag}/'
+    product = 'BRY88AX151K' if group == 'daikin' else 'BRY88BBA15G'
+    english = language == 'en'
+    def t(zh, en):
+        return en if english else zh
+
+    rows = []
+    for suffix, label, use in [
+        ('signed.bin', t('签名 OTA', 'Signed OTA'), t('已安装兼容米家版时升级。', 'Update an installed compatible Mi Home build.')),
+        ('raw.bin', t('原始 OTA', 'Raw OTA'), t('按对应迁移教程安装。', 'Use with the matching migration instructions.')),
+        ('all.bin', t('完整镜像', 'Full image'), t('串口安装或恢复。', 'Serial installation or recovery.')),
+    ]:
+        name = f'daikin_{product}-mi-home.{suffix}'
+        asset = data['assets'][name]
+        rows.append(f'<div class="firmware-file"><div class="firmware-file-head">'
+                    f'<a href="{download}{name}">{label}</a><small>{asset["size"]:,} B</small></div>'
+                    f'<p>{use}</p><details><summary>{t("文件名与校验", "Filename and checksum")}</summary>'
+                    f'<code>{name}</code><small>SHA-256 {asset["sha256"]}</small></details></div>')
+    return (f'<section class="card download-extra" id="mi-home"><h2>{t("米家版", "Mi Home edition")} · {tag}</h2>'
+            f'<p>{t("独立测试固件。首次切换前按发布说明核对机型、安装方式及配对要求。", "Separate beta firmware. Check the release notes for model, installation and pairing before switching.")}</p>'
+            f'{"".join(rows)}<div class="card-links"><a href="{release}tag/{tag}">{t("米家版发布说明", "Mi Home release notes")}</a>'
+            f'<a href="{download}SHA256SUMS-mi-home-bin">{t("SHA256 校验文件", "SHA256 checksums")}</a>'
+            f'<a href="{guides}open-source-components.html">{t("开源组件说明", "Open-source component notices")}</a></div></section>')
+
+
+def render_download(group, title, language, native):
+    english = language == 'en'
+    base = '../../../' if english else '../../'
+    home = base + ('en/' if english else '')
+    guides = base + ('guides/en/' if english else 'guides/')
+    model = DOWNLOAD_MODELS[group]
+
+    def t(zh, en):
+        return en if english else zh
+
+    art = device_art(group)
+    alternates = [('zh-CN', f'downloads/{group}/'), ('en', f'en/downloads/{group}/'),
+                  ('x-default', f'downloads/{group}/')]
+    heading = t(f'{title}下载', f'{title} downloads')
+    head = metadata(heading + ' · IoTCloud', t('选联网固件、安装资源与原厂备份。', 'Find network firmware, installation resources and stock backups.'),
+                    f'{"en/" if english else ""}downloads/{group}/', t('zh-CN', 'en'), alternates)
+    other_language = base + ('' if english else 'en/') + f'downloads/{group}/'
+    notes = guides + 'release-log.html'
+    extras = ''
+    resource = {'m1': 'controller', 'daikin-g3': 'screen'}.get(group)
+    if resource:
+        partial = HERE / f'download-{resource}{"-en" if english else ""}.html'
+        extras = expand_public_links(partial.read_text().replace('{{GUIDES}}', guides))
+    if group in ('daikin', 'daikin-g3'):
+        extras += mi_home(group, language, guides)
+    stock = stock_backups(language, base + 'guides/', model)
+    demo_slug = 's30-v1b' if group == 's30' else group
+    demo = f'<a href="{base}demos/{demo_slug}/">{t("界面演示", "Interface demo")}</a>'
+    scripts = ''.join(f'<script src="{base}{name}.js"></script>'
+                      for name in ('releases/notes/core', 'releases/notes/client', 'releases', 'site'))
+    return f"""<!doctype html><html lang="{t('zh-CN', 'en')}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">{head}
+<link rel="stylesheet" href="{base}style.css"><script src="{base}theme.js"></script>
+<script type="application/json" id="native-downloads">{native}</script></head>
+<body data-site-base="{base}" data-release-model="{model}">
+<a class="skip" href="#main">{t('跳到主要内容', 'Skip to content')}</a>{header(base, language)}
+<main class="wrap download-page" id="main">
+<div class="guide-context"><a href="{home}#releases">{t('所有设备下载', 'Downloads by device')}</a>
+<a href="{other_language}" lang="{t('en', 'zh-CN')}">{t('English', '简体中文')}</a></div>
+<div class="card download-heading">{art}<div><h1>{heading}</h1>
+<div class="card-links"><a href="{home}#docs-{group}">{t('安装与使用文档', 'Installation and user guides')}</a>
+{demo}<a href="{notes}">{t('更新动态', 'Updates')}</a><a href="#stock-backups">{t('原厂备份', 'Stock backups')}</a></div></div></div>
+<section aria-labelledby="stable-downloads-title" class="download-section">
+<h2 id="stable-downloads-title">{t('稳定版', 'Stable release')}</h2>
+<div class="release-toolbar"><label for="source">{t('下载来源', 'Download source')}
+<select id="source"><option value="">{t('本站归档（GitHub）', 'This archive (GitHub)')}</option>
+<option value="https://phicomm.fjrcn.com">{t('境外服务器', 'Global server')}</option>
+<option value="https://phicomm.fjrcn.cn">{t('境内镜像', 'China mirror')}</option></select></label></div>
+<p id="release-status" class="muted small" role="status" aria-live="polite"></p><div id="latest"></div>
+<noscript><p><a href="{PUBLIC_LINKS['FIRMWARE_URL']}/releases">{t('在 GitHub 查找固件文件', 'Find firmware files on GitHub')}</a></p></noscript>
+</section>
+<section class="download-section" aria-labelledby="candidate-downloads-title">
+<h2 id="candidate-downloads-title">{t('Beta 测试版', 'Beta release')}</h2>
+<p id="candidate-release-status" class="muted small" role="status" aria-live="polite"></p><div id="candidate-releases"></div>
+<noscript><p><a href="{notes}?channel=candidate">{t('Beta 版本说明', 'Beta release notes')}</a></p></noscript></section>
+{extras}
+<details class="collection download-section"><summary>{t('联网固件历史版本', 'Network firmware archive')}</summary><div class="collection-body"><div id="archive"></div></div></details>
+<section id="stock-backups" class="download-section"><h2>{t('原厂备份', 'Stock backups')}</h2>
+{stock}<p><a href="{guides}stock-backups.html">{t('备份格式与恢复文档', 'Backup formats and recovery')}</a></p></section>
+</main>{footer(language, guides)}{scripts}</body></html>"""
+
 
 
 def rewrite_links(text):
@@ -297,7 +404,7 @@ def render_guide_body(text, language):
     return render(text.replace('<!-- os-picker -->', picker))
 
 
-def render_guide(slug, title, summary, source, language="zh", notes_manifest=None):
+def render_guide(slug, title, summary, source, language="zh", notes_manifest=None, candidates=None):
     english = language == "en"
     base = "../../" if english else "../"
     text = source.read_text(encoding="utf-8")
@@ -309,10 +416,16 @@ def render_guide(slug, title, summary, source, language="zh", notes_manifest=Non
     scripts = ''
     if slug == 'release-log' and notes_manifest is not None:
         from notes_ui import body as notes_body
-        body = notes_body(notes_manifest, 'en' if english else 'zh-CN')
+        body = notes_body(notes_manifest, 'en' if english else 'zh-CN', candidates)
         scripts = ''.join(f'<script src="{base}releases/notes/{name}.js"></script>'
                           for name in ('core', 'client', 'page'))
-    body = guide_contents(body, language)
+    contents = guide_contents(body, language)
+    if slug != 'release-log':
+        group = next(group for group, _, entries in GROUPS if any(row[0] == slug for row in entries))
+        download = (f' <a href="{base}{"en/" if english else ""}downloads/{group}/">'
+                    f'{"Device downloads" if english else "设备下载"}</a>') if group in DOWNLOAD_MODELS else ''
+        intro = f'<p class="guide-intro">{esc(summary)}{download}</p>'
+        body = body.replace('</h1>', '</h1>' + intro, 1)
     return (f'<!doctype html><html lang="{"en" if english else "zh-CN"}"><head><meta charset="utf-8">'
             f'<meta name="viewport" content="width=device-width,initial-scale=1">'
             f'{guide_metadata(slug, title, summary, language)}'
@@ -323,7 +436,8 @@ def render_guide(slug, title, summary, source, language="zh", notes_manifest=Non
             f'{guide_nav(slug, language)}'
             f'<main class="guide-main" id="main">'
             f'<div class="guide-context">{guide_breadcrumb(slug, language)}'
-            f'<p class="guide-language" aria-label="Language">{switch}</p></div><article class="prose">{body}</article>'
+            f'<p class="guide-language" aria-label="Language">{switch}</p></div>'
+            f'<div class="guide-reading{" with-toc" if contents else ""}">{contents}<article class="prose">{body}</article></div>'
             f'{pager(slug, language)}'
             f'</main></div>'
             f'{footer(language)}'
@@ -366,13 +480,15 @@ def main():
         shutil.copyfile(DATA / 'catalog.snapshot.json', out / 'releases/index.json')
     notes_manifest = write_public(out, archive=out if args.archive else None, formal=args.formal)
     has_candidates = bool(args.archive and (out / 'releases/candidates.json').is_file())
+    candidates = None
     if has_candidates:
         # Retained archives may contain an older notes pointer even after their
         # candidate firmware catalog has been refreshed. Recompile both together.
-        write_public(out, archive=out, formal=args.formal, include_candidates=True)
+        candidates = write_public(out, archive=out, formal=args.formal, include_candidates=True)
 
     for name in ['style.css', 'theme.js', 'site.js', 'releases.js']:
         shutil.copyfile(HERE / name, out / name)
+
     (out / 'illustrations').mkdir(exist_ok=True)
     shutil.copyfile(HERE / 'illustrations/daikin-g3.svg', out / 'illustrations/daikin-g3.svg')
     # The standalone converter shares the exact APP1/RGB565 codec with device UI.
@@ -387,12 +503,22 @@ def main():
         shutil.copyfile(converter / name, target / name)
     (out / '.nojekyll').touch()
 
+    native = native_downloads(args.archive, args.formal)
+    download_paths = []
     for language, source_name, destination, guide_base in (
         ('zh', 'index.html', out / 'index.html', 'guides/'),
         ('en', 'index-en.html', out / 'en/index.html', '../guides/en/'),
     ):
         home = expand_public_links((HERE / source_name).read_text(encoding='utf-8'))
-        home = home.replace('</head>', '<script type="application/json" id="native-downloads">' + native_downloads(args.archive, args.formal) + '</script></head>')
+        home = re.sub(r'<!-- device-art:([a-z0-9-]+) -->', lambda match: device_art(match[1]), home)
+        home = home.replace('<!-- download-index -->', download_links(language))
+        for group, title, _ in (EN_GROUPS if language == 'en' else GROUPS):
+            if group in DOWNLOAD_MODELS:
+                path = ('en/' if language == 'en' else '') + f'downloads/{group}/'
+                target = out / path
+                target.mkdir(parents=True, exist_ok=True)
+                (target / 'index.html').write_text(render_download(group, title, language, native), encoding='utf-8')
+                download_paths.append(path)
         placeholder = '<div class="doc-groups" id="docs-index"></div>'
         if placeholder not in home:
             raise SystemExit(f'site/{source_name}: docs index container not found')
@@ -410,7 +536,7 @@ def main():
         source = ROOT / 'docs' / 'public' / 'en' / f'{slug}.md'
         if not source.is_file():
             raise SystemExit(f'Missing English guide: {source}')
-        (english_dir / f'{slug}.html').write_text(render_guide(slug, title, summary, source, 'en', notes_manifest), encoding='utf-8')
+        (english_dir / f'{slug}.html').write_text(render_guide(slug, title, summary, source, 'en', notes_manifest, candidates), encoding='utf-8')
     (english_dir / 'index.html').write_text(
         '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         + metadata(EN_INDEX_TITLE, EN_INDEX_DESCRIPTION, 'guides/en/', 'en') + '<link rel="stylesheet" href="../../style.css">'
@@ -427,7 +553,7 @@ def main():
         if not source.exists():
             missing.append(f'{slug} ({source.relative_to(ROOT)})')
             continue
-        (guides / f'{slug}.html').write_text(render_guide(slug, title, summary, source, notes_manifest=notes_manifest), encoding='utf-8')
+        (guides / f'{slug}.html').write_text(render_guide(slug, title, summary, source, notes_manifest=notes_manifest, candidates=candidates), encoding='utf-8')
     if missing:
         print('Missing guide sources: ' + ', '.join(missing), file=sys.stderr)
 
@@ -459,7 +585,7 @@ def main():
     shutil.copytree(bundle / 'local', out / 'local')
 
     shutil.copytree(ROOT / 'docs' / 'public' / 'assets', guides / 'assets', dirs_exist_ok=True)
-    write_discovery(out)
+    write_discovery(out, download_paths)
     from user_notes import verify_output
     verify_output(out, formal=args.formal)
     if has_candidates:

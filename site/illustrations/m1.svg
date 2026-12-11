@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72" class="device-illustration" aria-hidden="true" focusable="false">
+        <path d="M22 14h52q6 0 8 6l6 30q2 8-6 8H14q-8 0-6-8l6-30q2-6 8-6z"/>
+        <rect class="art-light" x="19" y="24" width="27" height="23" rx="4"/>
+        <rect class="art-cutout" x="50" y="24" width="27" height="23" rx="4"/>
+        <path class="art-ink" d="M25 31h15v5H25zm0 8h9v3h-9zm31-8h15v5H56zm0 8h9v3h-9z"/>
+</svg>
