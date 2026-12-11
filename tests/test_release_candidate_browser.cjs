@@ -118,7 +118,7 @@ print(json.dumps(pages))
               assert.ok(await files.count() >= 2);
               await Playwright.expect(files.first().locator('.firmware-file-head small')).toBeVisible();
               await files.first().locator('summary').click();
-              await Playwright.expect(files.first().locator('code')).toBeVisible();
+              await Playwright.expect(files.first().locator('dl > div:last-child code')).toBeVisible();
               await Playwright.expect(page.locator('[data-stock-model]')).toHaveAttribute('data-stock-model', model);
               if (model === 's30') {
                 await Playwright.expect(files).toHaveCount(2);

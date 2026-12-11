@@ -333,7 +333,7 @@ test('device downloads expose all ten RC targets separately from stable, includi
         const metadata=file.querySelector('details');
         metadata.querySelector('summary').click();
         assert.equal(metadata.open,true);
-        assert.match(metadata.querySelector('small').textContent,/SHA-256 [a-f0-9]{64}/);
+        assert.match(metadata.querySelector('dl > div:last-child dd code').textContent,/^[a-f0-9]{64}$/);
         assert.ok(candidateLinks().every(a=>a.origin==='https://phicomm-io.github.io'));
         assert.match(d.querySelector('#latest h3').textContent,/^v0\.9\.27/);
         assert.ok(!d.getElementById('archive').textContent.includes('v1.0.0-rc'));
@@ -374,11 +374,11 @@ test('S30 native downloads appear only for the matching RC, with installation-sp
       assert.equal(area.querySelectorAll('a[href$=".ota.bin.signed"],a[href$=".all.bin"]').length,0);
       assert.match(area.textContent,/0x11000/);assert.match(area.textContent,/HTTP/);
       for(const row of area.querySelectorAll('.firmware-file')){
-        assert.match(row.textContent,/SHA-256 [a-f0-9]{64}/);
+        assert.match(row.textContent,/SHA-256[a-f0-9]{64}/);
         assert.equal(row.querySelector('a').origin,'https://github.com');
         assert.ok(row.querySelector('a').pathname.includes('/'+tag+'/'));
       }
-      assert.ok(d.querySelector('a[href$="#docs-s30"]'));
+      assert.ok(d.querySelector('a[href$="s30-guide.html"]'));
     }finally{p.close();}
     const newer=multipleCandidates(),other=await controllerDownload({locale,group:'s30',candidateSnapshot:newer.candidate,nativeCatalog});
     try{assert.equal(other.dom.window.document.querySelectorAll('#candidate-releases .firmware-file').length,0);}

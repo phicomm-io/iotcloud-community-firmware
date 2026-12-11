@@ -46,7 +46,7 @@ const fileTypes = {
  stock_ua: ['STOCK_UA', t('S30M-V1B 串口安装，从 0x11000 写入，保留本机原厂启动器；不能用于网页 OTA。', 'S30M-V1B serial installation at 0x11000, preserving its stock bootloader; not for web OTA.')]
 };
 const nativeCatalog = JSON.parse(document.getElementById('native-downloads').textContent);
-const sizeLabel = bytes => new Intl.NumberFormat(language, {maximumFractionDigits: 1})
+const sizeLabel = bytes => new Intl.NumberFormat(language, {maximumFractionDigits: bytes >= 1024 ** 2 ? 2 : 1})
   .format(bytes / (bytes >= 1024 ** 2 ? 1024 ** 2 : 1024)) + (bytes >= 1024 ** 2 ? ' MiB' : ' KiB');
 
 function filesFor(release) {
@@ -56,29 +56,65 @@ function filesFor(release) {
   return native ? {original: native, native: true} : null;
 }
 
-function downloadFile(label, description, file, base) {
-  const row = el('div'); row.className = 'firmware-file';
+const fileActions = {
+  signed: t('社区版在线升级', 'Update community firmware'),
+  raw: t('原始应用包', 'Raw application package'),
+  full: t('有线安装与恢复', 'Wired installation and recovery'),
+  rbl: t('免拆安装与在线升级', 'Network installation and update'),
+  stock_ua: t('串口安装', 'Serial installation'),
+};
+
+function downloadFile(label, description, file, base, action, primary = false) {
+  const row = el('div'); row.className = 'firmware-file download-row';
   const head = el('div'); head.className = 'firmware-file-head';
+  const text = el('div'); text.className = 'file-text';
+  const name = el('div'); name.className = 'file-name';
+  const filename = file.path.split('/').pop();
+  name.append(el('h4', action || label));
+  if (action) {
+    const format = el('span', label); format.className = 'badge';
+    name.append(format);
+  }
+  text.append(name, el('p', description));
   const download = link(t('下载 ↓', 'Download ↓'), file.path, base);
-  download.className = 'btn';
-  download.setAttribute('aria-label', label + ' · ' + file.path.split('/').pop());
-  head.append(el('b', label), el('small', sizeLabel(file.size)), download);
+  download.className = primary ? 'btn primary' : 'btn';
+  download.setAttribute('aria-label', (action || label) + ' · ' + filename);
+  head.append(text, el('small', sizeLabel(file.size)), download);
+
   const info = el('details');
-  info.append(el('summary', t('文件名与校验', 'Filename and checksum')),
-              el('code', file.path.split('/').pop()),
-              el('small', file.size.toLocaleString(language) + ' B · SHA-256 ' + file.sha256));
-  row.append(head, el('p', description), info);
+  const list = el('dl');
+  for (const [label, value, code] of [
+    [t('文件名', 'Filename'), filename, true],
+    [t('字节数', 'Bytes'), file.size.toLocaleString(language) + ' B', false],
+    ['SHA-256', file.sha256, true],
+  ]) {
+    const pair = el('div');
+    const valueCell = el('dd');
+    if (code) valueCell.append(el('code', value));
+    else valueCell.textContent = value;
+    pair.append(el('dt', label), valueCell);
+    list.append(pair);
+  }
+  info.append(el('summary', t('文件详情', 'File details')), list);
+  row.append(head, info);
   return row;
 }
 
-function deviceDownload(variant, value, base, collapsed) {
+function deviceDownload(variant, value, base, collapsed, stable = false) {
   const section = el(collapsed ? 'details' : 'section');
   section.className = 'firmware-variant'; section.dataset.variant = variant;
   section.append(el(collapsed ? 'summary' : 'h4', variantLabels[variant] || variant));
-  section.append(el('p', variantDescriptions[variant] || t('本设备原生固件。', 'Native firmware for this device.')));
+  const description = stable && model !== 's30'
+    ? t('联网固件 · 常规使用 · 含完整设备网页', 'Network firmware · Standard use · Full device WebUI')
+    : variantDescriptions[variant] || t('本设备原生固件。', 'Native firmware for this device.');
+  const intro = el('p', description); intro.className = 'panel-intro';
+  section.append(intro);
   for (const [kind, [label, description]] of Object.entries(fileTypes)) {
     const file = value.downloads[kind];
-    if (file) section.append(downloadFile(label, description, file, base));
+    const usage = kind === 'raw' && model === 'tc1'
+      ? t('社区版原始应用包。原厂 TC1 免拆首装请用教程中的固定过渡包。', 'Raw community application. For stock TC1 migration use the transition image in the guide.')
+      : description;
+    if (file) section.append(downloadFile(label, usage, file, base, fileActions[kind], stable && (kind === 'signed' || kind === 'rbl')));
   }
   return section;
 }
@@ -110,7 +146,7 @@ function releaseCard(release, snapshot, history = false) {
   const {original, native} = record;
   const box = el(history ? 'details' : 'article'); box.className = 'release';
   box.append(el(history ? 'summary' : 'h3', release.tag));
-  box.append(deviceDownload('full', original, native ? '' : snapshot.source, false));
+  box.append(deviceDownload('full', original, native ? '' : snapshot.source, false, !history && release.tag === snapshot.catalog.stable));
   for (const [variant, value] of Object.entries(original.variants || {})) {
     box.append(deviceDownload(variant, value, snapshot.source, true));
   }
@@ -121,13 +157,16 @@ function releaseCard(release, snapshot, history = false) {
     link(t('原始版本说明 ↗', 'Original release notes ↗'), release.notes, snapshot.source));
   const notes = el('details'); notes.className = 'release-notes';
   notes.append(el('summary', t('本版变化', 'Changes in this release')), reviewedNotes(release, snapshot.manifest));
-  box.append(links, notes);
+  const more = el('details'); more.className = 'download-options';
+  more.append(el('summary', t('版本说明与校验清单', 'Release notes and checksums')), links, notes);
+  box.append(more);
   return box;
 }
 
 async function loadCatalog() {
   const epoch = ++generation; active?.abort(); active = new AbortController();
   document.getElementById('stable-version').hidden = true;
+  document.getElementById('stable-release-details').replaceChildren();
   document.getElementById('latest').replaceChildren(); document.getElementById('archive').replaceChildren();
   status.textContent = t('正在校验发布说明与版本归档…', 'Verifying release notes and archive…');
   try {
@@ -137,9 +176,13 @@ async function loadCatalog() {
     const stable = releases.find(r => r.tag === snapshot.catalog.stable);
     if (!stable) throw Error(t('正式最新版不在当前归档中。', 'The latest release is missing from this archive.'));
     const current = releaseCard(stable, snapshot);
+    const extra = document.getElementById('stable-release-details');
+    extra.replaceChildren(...(current ? [current.querySelector('.download-options')] : []));
     const badge = document.getElementById('stable-version');
     badge.textContent = current ? stable.tag : '';
     badge.hidden = !current;
+    const releaseLink = document.getElementById('stable-release-link');
+    releaseLink.href = releaseLink.href.split('/releases')[0] + '/releases/tag/' + stable.tag;
     document.getElementById('latest').append(current || el('p', t('此设备暂无当前稳定版。', 'No current stable release for this device.')));
     showScreenAssets(stable, snapshot);
     let total = 0;

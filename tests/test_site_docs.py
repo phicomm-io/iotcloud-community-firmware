@@ -196,7 +196,9 @@ class BuildTests(unittest.TestCase):
             nav = re.search(r'<nav class="site-nav"[^>]*>(.*?)</nav>', home).group(1)
             targets = re.findall(r'href="([^"]+)"', nav)
             self.assertEqual(targets, [
-                './', '#releases', '#docs', guide_base + 'release-log.html', '#community',
+                *([ '../en/', '../en/downloads/', '../en/docs/', '../guides/en/release-log.html', '../en/community/']
+                  if relative.startswith('en/') else
+                  ['./', './downloads/', './docs/', './guides/release-log.html', './community/']),
                 'https://github.com/phicomm-io/iotcloud-community-firmware',
             ])
             for anchor in ('devices', 'install', 'faq', 'develop', 'features', 'iotcloud',
@@ -264,7 +266,6 @@ class BuildTests(unittest.TestCase):
                                 self.assertIn(f'id="{unquote(url.fragment)}"', target.read_text(), href)
                 if path == home:
                     for device in devices:
-                        self.assertIn(f'href="#docs-{device}"', text)
                         self.assertIn(f'id="docs-{device}" open', text)
 
     def test_stock_downloads_use_verified_components_and_reject_tampering(self):
@@ -368,7 +369,7 @@ class BuildTests(unittest.TestCase):
         urls = [element.text for element in ET.parse(self.out / 'sitemap.xml').iter(
             '{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
         from build import DOWNLOAD_MODELS
-        self.assertEqual(len(urls), 3 + 2 * (len(PAGES) + len(DOWNLOAD_MODELS)))
+        self.assertEqual(len(urls), 3 + 2 * (len(PAGES) + len(DOWNLOAD_MODELS) + 3))
         for prefix in ('', 'en/'):
             for group in DOWNLOAD_MODELS:
                 self.assertIn(f'{SITE_URL}{prefix}downloads/{group}/', urls)

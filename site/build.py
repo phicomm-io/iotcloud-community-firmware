@@ -27,24 +27,135 @@ EXTENSIONS = ['tables', 'fenced_code', 'attr_list', 'toc']
 SITE_NAME = 'PHICOMM COMMUNITY'
 DOWNLOAD_MODELS = {'tc1': 'tc1', 'm1': 'm1', 'a1': 'a1', 's30': 's30',
                    'daikin': 'daikin', 'daikin-g3': 'bry88bba15g'}
+DEVICE_GUIDES = {
+    'tc1': ('TC1', '智能排插 · A1 硬件版', 'Power strip · A1 hardware', 'tc1-no-disassembly-ethernet-wifi-ap', 'tc1-guide'),
+    'm1': ('M1', '空气检测仪', 'Air quality monitor', 'm1-no-disassembly', 'm1-guide'),
+    'a1': ('A1', '空气净化器', 'Air purifier', 'a1-no-disassembly', 'a1-guide'),
+    's30': ('S30', '智能插座 · S30M-V1B', 'Smart socket · S30M-V1B', 's30-flash', 's30-guide'),
+    'daikin': ('G2', '空气检测仪 · BRY88AB151K', 'Air quality monitor · BRY88AB151K', 'daikin-stock-ota', 'daikin-guide'),
+    'daikin-g3': ('G3', '带屏空气检测仪 · BRY88BBA15G', 'Display monitor · BRY88BBA15G', 'daikin-g3-flash', 'daikin-g3-guide'),
+}
+QQ_GROUP = 'https://qm.qq.com/q/9L150V85kk?from=tim'
+BRAND_ICON = (HERE / 'illustrations' / 'cloud.svg').read_text().strip()
+
+
+def directory_footer(base, language, alternate):
+    english = language == 'en'
+    links = (
+        (QQ_GROUP, 'QQ group 1021750178' if english else 'QQ群 1021750178'),
+        (PUBLIC_LINKS['COMMUNITY_URL'] + '/issues', 'Report an issue' if english else '问题反馈'),
+        (base + 'iotcloud/', 'Platform' if english else '管理平台'),
+        (base + 'local/', 'Local control' if english else '本地管理'),
+    )
+    items = ''.join(f'<a href="{url}">{label}</a>' for url, label in links)
+    caption = 'IoTCloud Community Firmware' if english else 'IoTCloud 社区固件'
+    return (f'<footer class="directory-footer"><div class="directory-wrap"><span>{caption}</span>'
+            f'<div class="directory-links">{items}<a href="{alternate}" lang="{"zh-CN" if english else "en"}"'
+            f'{" data-home-language" if alternate == (base if english else "en/") else ""}>'
+            f'{"简体中文" if english else "English"}</a></div></div></footer>')
+
+
+def directory_cards(base, language, section):
+    english = language == 'en'
+    home = base + ('en/' if english else '')
+    guides = base + ('guides/en/' if english else 'guides/')
+    rows = []
+    for group, (name, zh, en, install, usage) in DEVICE_GUIDES.items():
+        if group.startswith('daikin'):
+            name = ('Daikin ' if english else '大金 ') + name
+        install_label = {'home': ('安装', 'Install'), 'downloads': ('安装指南', 'Installation guide'),
+                         'docs': ('安装手册', 'Installation guide')}[section][english]
+        use_label = ('使用', 'Use')[english] if section == 'home' else ('使用指南', 'User guide')[english]
+        download_label = {'home': ('下载 →', 'Download →'), 'downloads': ('查看固件 →', 'View firmware →'),
+                          'docs': ('固件下载 ↗', 'Firmware downloads ↗')}[section][english]
+        use_link = f'<a href="{guides}{usage}.html">{use_label}</a>' if section != 'downloads' else ''
+        rows.append(
+            f'<article class="device-card" data-device="{DOWNLOAD_MODELS[group]}">'
+            f'<div class="device-info">{device_art(group)}<div><h3>{name}</h3><p>{en if english else zh}</p></div></div>'
+            f'<div class="card-links"><a href="{guides}{install}.html">{install_label}</a>{use_link}'
+            f'<a class="download-link" href="{home}downloads/{group}/">{download_label}</a></div></article>')
+    return '<div class="directory-grid">' + ''.join(rows) + '</div>'
+
+
+def resource_grid(entries, english):
+    return '<div class="directory-grid">' + ''.join(
+        f'<article class="resource"><h3><a href="{esc(url)}">{esc(label[english])}</a></h3>'
+        f'<p>{esc(description[english])}</p></article>' for url, label, description in entries) + '</div>'
+
+
+def render_directory(section, language):
+    english = language == 'en'
+    base = '../../' if english else '../'
+    home = base + ('en/' if english else '')
+    guides = base + ('guides/en/' if english else 'guides/')
+    title, description = {
+        'community': (('社群与反馈', 'Community and feedback'),
+                      ('交流安装与使用经验，反馈固件问题，或参与项目贡献。', 'Share installation and usage tips, report firmware issues, or contribute.')),
+        'downloads': (('固件下载', 'Firmware downloads'),
+                      ('选择与设备铭牌一致的型号。每个型号有自己的版本和文件列表。', 'Choose the model on your device label to find its versions and files.')),
+        'docs': (('文档中心', 'Documentation'),
+                 ('按型号找安装与使用文档，或从常见问题开始排查。', 'Find installation and user guides by model, or start with troubleshooting.')),
+    }[section]
+    title, description = title[english], description[english]
+    if section == 'community':
+        content = resource_grid((
+            (QQ_GROUP, ('加入 QQ 群 ↗', 'Join QQ group ↗'), ('IoTCloud 社群 · 1021750178', 'IoTCloud community · 1021750178')),
+            (PUBLIC_LINKS['COMMUNITY_URL'] + '/issues', ('提交问题 ↗', 'Report an issue ↗'), ('在 GitHub 留下型号、固件版本和问题现象。', 'Include your model, firmware version, and what happened on GitHub.')),
+            ('https://github.com/phicomm-io', ('GitHub 组织 ↗', 'GitHub organization ↗'), ('浏览社区项目和贡献说明。', 'Explore projects and contribution guides.')),
+            (PUBLIC_LINKS['FIRMWARE_URL'], ('固件源码 ↗', 'Firmware source ↗'), ('设备端固件及构建环境。', 'Device firmware and build environment.')),
+            (PUBLIC_LINKS['FRONTEND_URL'], ('前端源码 ↗', 'Frontend source ↗'), ('设备 WebUI 和独立前端。', 'Device WebUI and standalone frontend.')),
+            (PUBLIC_LINKS['PLATFORM_URL'], ('平台服务源码 ↗', 'Platform source ↗'), ('IoTCloud 平台与 MQTT 服务。', 'IoTCloud platform and MQTT service.')),
+            (PUBLIC_LINKS['MCU_URL'], ('M1 主控源码 ↗', 'M1 controller source ↗'), ('M1 传感器主控固件。', 'M1 sensor controller firmware.')),
+            (PUBLIC_LINKS['PROTOCOLS_URL'] + ('en/' if english else ''), ('协议文档 ↗', 'Protocol reference ↗'), ('设备本地接口与协议参考。', 'Local device interfaces and protocol reference.')),
+            ('mailto:fjrcn@outlook.com', ('邮件联系', 'Contact by email'), ('fjrcn@outlook.com', 'fjrcn@outlook.com')),
+        ), english)
+    else:
+        content = directory_cards(base, language, section)
+    if section == 'docs':
+        links = resource_grid((
+            (guides + 'faq.html', ('故障排查 →', 'Troubleshooting →'), ('连接指示灯、Wi-Fi 和恢复出厂。', 'Connection LEDs, Wi-Fi, and factory reset.')),
+            (guides + 'release-log.html?view=compare', ('版本比较 ↗', 'Compare releases ↗'), ('按版本、型号与固件变体追溯变化。', 'Track changes by release, model, and firmware variant.')),
+            (home + '#docs', ('完整文档目录 ↗', 'Complete guide directory ↗'), ('包含自动化、协议、调试和开发资料。', 'Automation, protocols, debugging, and development.')),
+        ), english)
+        content += f'<section class="directory-resources"><h2>{"General resources" if english else "通用资料"}</h2>{links}</section>'
+    other = base + ('' if english else 'en/') + section + '/'
+    path = ('en/' if english else '') + section + '/'
+    return (f'<!doctype html><html lang="{"en" if english else "zh-CN"}"><head><meta charset="utf-8">'
+            f'<meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'{metadata(title, description, path, "en" if english else "zh-CN")}'
+            f'<link rel="stylesheet" href="{base}style.css"><link rel="stylesheet" href="{base}directory.css">'
+            f'<script src="{base}theme.js"></script></head><body class="directory-page">'
+            f'{header(base, language, section, directory=True)}<main class="directory-main directory-wrap">'
+            f'<div class="directory-heading"><h1>{title}</h1><p>{description}</p></div>{content}</main>'
+            f'{directory_footer(base, language, other)}<script src="{base}site.js"></script></body></html>')
+
+
 def esc(text):
     return html.escape(str(text), quote=True)
 
 
-def header(base, language="zh", current=None):
+def header(base, language="zh", current=None, directory=False):
     english = language == 'en'
     home = base + ('en/' if english else '')
     guides = base + ('guides/en/' if english else 'guides/')
     links = (
         ('home', home, '首页', 'Home'),
-        ('downloads', home + '#releases', '固件下载', 'Downloads'),
-        ('docs', home + '#docs', '文档', 'Documentation'),
+        ('downloads', home + 'downloads/', '固件下载', 'Downloads'),
+        ('docs', home + 'docs/', '文档', 'Documentation'),
         ('updates', guides + 'release-log.html', '更新动态', 'Updates'),
-        ('community', home + '#community', '社群', 'Community'),
+        ('community', home + 'community/', '社群', 'Community'),
         ('source', PUBLIC_LINKS['FIRMWARE_URL'], '源码', 'Source'),
     )
     nav = ''.join(f'<a href="{href}"{" aria-current=page" if section == current else ""}>'
                   f'{en if english else zh}</a>' for section, href, zh, en in links)
+    if directory:
+        brand = 'IoTCloud Community Firmware' if english else 'IoTCloud 社区固件'
+        label = 'Toggle dark mode' if english else '切换深色模式'
+        return (f'<header class="directory-header"><div class="directory-wrap">'
+                f'<a class="brand" href="{home}">{BRAND_ICON}{brand}</a>'
+                f'<nav class="site-nav" aria-label="{"Main navigation" if english else "主导航"}">{nav}</nav>'
+                f'<button type="button" class="directory-theme" aria-label="{label}" aria-pressed="false">☾</button>'
+                '</div></header>')
     theme, system, light, dark = (('Theme', 'System', 'Light', 'Dark') if english else
                                   ('主题', '跟随系统', '浅色', '深色'))
     return (f'<header class="site-header"><div class="wrap">'
@@ -304,8 +415,8 @@ def render_download(group, title, language, native):
     art = device_art(group)
     alternates = [('zh-CN', f'downloads/{group}/'), ('en', f'en/downloads/{group}/'),
                   ('x-default', f'downloads/{group}/')]
-    heading = t(f'{title}下载', f'{title} downloads')
-    head = metadata(heading + ' · IoTCloud', t('选联网固件、安装资源与原厂备份。', 'Find network firmware, installation resources and stock backups.'),
+    page_title = t(f'{title}下载', f'{title} downloads')
+    head = metadata(page_title + ' · IoTCloud', t('选联网固件、安装资源与原厂备份。', 'Find network firmware, installation resources and stock backups.'),
                     f'{"en/" if english else ""}downloads/{group}/', t('zh-CN', 'en'), alternates)
     other_language = base + ('' if english else 'en/') + f'downloads/{group}/'
     notes = guides + 'release-log.html'
@@ -317,20 +428,16 @@ def render_download(group, title, language, native):
     if group in ('daikin', 'daikin-g3'):
         extras += mi_home(group, language, guides)
     stock = stock_backups(language, base + 'guides/', model)
-    demo_slug = 's30-v1b' if group == 's30' else group
-    demo = f'<a href="{base}demos/{demo_slug}/">{t("界面演示", "Interface demo")}</a>'
-    groups = EN_GROUPS if english else GROUPS
     short_names = ('TC1', 'M1', 'A1', 'S30', t('大金 G2', 'Daikin G2'), t('大金 G3', 'Daikin G3'))
+    _, zh, en, install, usage = DEVICE_GUIDES[group]
+    product = en if english else zh
     short_name = short_names[list(DOWNLOAD_MODELS).index(group)]
     heading = t(f'{short_name} 固件下载', f'{short_name} firmware downloads')
     switcher = ''.join(
         f'<a href="{home}downloads/{device}/"{" aria-current=page" if device == group else ""}>{name}</a>'
         for device, name in zip(DOWNLOAD_MODELS, short_names))
-    guide_items = next(items for device, _, items in groups if device == group)
-    install = {'tc1': 'tc1-no-disassembly-ethernet-wifi-ap', 'm1': 'm1-no-disassembly',
-               'a1': 'a1-no-disassembly', 's30': 's30-flash', 'daikin': 'daikin-stock-ota',
-               'daikin-g3': 'daikin-g3-flash'}[group]
-    install_label = next(name for slug, name, *_ in guide_items if slug == install)
+    transition = (f'<li><a href="{guides}{install}.html#{"1-prepare-equipment-and-downloads" if english else "1-准备设备和文件"}">'
+                  f'{t("原厂免拆过渡包", "Stock transition image")} →</a></li>' if group == 'tc1' else '')
     compatibility = {
         'tc1': t('仅适用 A1 硬件版（EMW3031 / MK3031）。先核对原厂固件版本和过渡包。',
                  'A1 hardware only (EMW3031 / MK3031). Check the stock version and migration file.'),
@@ -344,44 +451,42 @@ def render_download(group, title, language, native):
                       for name in ('releases/notes/core', 'releases/notes/client', 'releases', 'site'))
     return f"""<!doctype html><html lang="{t('zh-CN', 'en')}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">{head}
-<link rel="stylesheet" href="{base}style.css"><script src="{base}theme.js"></script>
+<link rel="stylesheet" href="{base}style.css"><link rel="stylesheet" href="{base}directory.css"><script src="{base}theme.js"></script>
 <script type="application/json" id="native-downloads">{native}</script></head>
-<body data-site-base="{base}" data-release-model="{model}">
-<a class="skip" href="#main">{t('跳到主要内容', 'Skip to content')}</a>{header(base, language, 'downloads')}
-<main class="wrap download-page" id="main">
-<div class="guide-context"><nav class="guide-breadcrumb" aria-label="{t('当前位置', 'Breadcrumb')}"><ol>
-<li><a href="{home}">{t('首页', 'Home')}</a></li><li><a href="{home}#releases">{t('固件下载', 'Downloads')}</a></li>
-<li>{short_name}</li></ol></nav>
-<a href="{other_language}" lang="{t('en', 'zh-CN')}">{t('English', '简体中文')}</a></div>
-<div class="download-heading">{art}<div><h1>{heading}</h1><p>{esc(title)}</p></div></div>
-<nav class="download-device-links" aria-label="{t('切换设备', 'Switch device')}">{switcher}</nav>
+<body class="directory-page" data-site-base="{base}" data-release-model="{model}">
+<a class="skip" href="#main">{t('跳到主要内容', 'Skip to content')}</a>{header(base, language, 'downloads', directory=True)}
+<main class="directory-main directory-wrap" id="main">
+<nav class="crumbs" aria-label="{t('当前位置', 'Breadcrumb')}"><a href="{home}">{t('首页', 'Home')}</a> /
+<a href="{home}downloads/">{t('固件下载', 'Downloads')}</a> / {short_name}</nav>
+<div class="directory-heading"><div class="download-heading">{art}<div><h1>{heading}</h1><p>{esc(product)}</p></div></div>
+<nav class="download-device-links" aria-label="{t('切换设备', 'Switch device')}">{switcher}</nav></div>
 <div class="download-layout"><div class="download-stack">
-<section aria-labelledby="stable-downloads-title" class="download-section download-stable">
-<h2 id="stable-downloads-title">{t('正式版', 'Stable release')} <span id="stable-version" class="badge stable" hidden></span></h2>
-<div class="release-toolbar"><label for="source">{t('下载来源', 'Download source')}
-<select id="source"><option value="">{t('本站归档（GitHub）', 'This archive (GitHub)')}</option>
-<option value="https://phicomm.fjrcn.com">{t('境外服务器', 'Global server')}</option>
-<option value="https://phicomm.fjrcn.cn">{t('境内镜像', 'China mirror')}</option></select></label></div>
+<section aria-labelledby="stable-downloads-title" class="panel download-section download-stable">
+<div class="panel-head"><h2 id="stable-downloads-title">{t('正式版', 'Stable release')}</h2><span id="stable-version" class="badge stable" hidden></span></div>
 <p id="release-status" class="muted small" role="status" aria-live="polite"></p><div id="latest"></div>
 <noscript><p><a href="{PUBLIC_LINKS['FIRMWARE_URL']}/releases">{t('在 GitHub 查找固件文件', 'Find firmware files on GitHub')}</a></p></noscript>
 </section>
-<details class="collection download-section download-beta">
+<details class="panel collection download-section download-beta">
 <summary id="candidate-downloads-title">{t('测试版', 'Prerelease')}</summary><div class="collection-body">
 <p id="candidate-release-status" class="muted small" role="status" aria-live="polite"></p><div id="candidate-releases"></div>
 <noscript><p><a href="{notes}?channel=candidate">{t('Beta 版本说明', 'Beta release notes')}</a></p></noscript></div></details>
 {extras}
-<details class="collection download-section"><summary>{t('联网固件历史版本', 'Network firmware archive')}</summary><div class="collection-body"><div id="archive"></div></div></details>
+<details class="panel collection download-section download-options"><summary>{t('历史版本与版本比较', 'Release history and comparison')}</summary><div class="collection-body">
+<p><a href="{notes}?view=compare&amp;model={model}">{t('比较固件版本 ↗', 'Compare firmware versions ↗')}</a></p>
+<div id="stable-release-details"></div><div class="release-toolbar"><label for="source">{t('下载来源', 'Download source')}
+<select id="source"><option value="">{t('本站归档（GitHub）', 'This archive (GitHub)')}</option>
+<option value="https://phicomm.fjrcn.com">{t('境外服务器', 'Global server')}</option>
+<option value="https://phicomm.fjrcn.cn">{t('境内镜像', 'China mirror')}</option></select></label></div><div id="archive"></div></div></details>
 <section id="stock-backups" class="download-section"><h2>{t('原厂备份', 'Stock backups')}</h2>
 {stock}<p><a href="{guides}stock-backups.html">{t('备份格式与恢复文档', 'Backup formats and recovery')}</a></p></section></div>
 <aside class="download-sidebar">
-<section class="card"><h2>{t('下载前确认', 'Before downloading')}</h2><p>{compatibility}</p>
-<ul><li><a href="{guides}{install}.html">{esc(install_label)} →</a></li>
-<li><a href="{home}#docs-{group}">{t('使用文档', 'User guides')} →</a></li>
-<li><a href="#stock-backups">{t('原厂备份', 'Stock backups')} →</a></li><li>{demo}</li></ul></section>
-<section class="card"><h2>{t('发布记录', 'Release history')}</h2><ul><li><a href="{notes}">{t('更新动态', 'Updates')} →</a></li>
-<li><a href="{PUBLIC_LINKS['FIRMWARE_URL']}/releases">{t('GitHub 发布归档', 'GitHub releases')} ↗</a></li></ul></section>
+<section class="panel"><h2>{t('下载前确认', 'Before downloading')}</h2><p>{compatibility}</p>
+<ul><li><a href="{guides}{install}.html">{t('安装指南', 'Installation guide')} →</a></li>
+<li><a href="{guides}{usage}.html">{t('使用文档', 'User guides')} →</a></li>{transition}</ul></section>
+<section class="panel"><h2>{t('发布记录', 'Release history')}</h2><ul><li><a href="{notes}">{t('更新动态', 'Updates')} →</a></li>
+<li><a id="stable-release-link" href="{PUBLIC_LINKS['FIRMWARE_URL']}/releases">{t('正式版 GitHub 发布', 'Stable release on GitHub')} ↗</a></li></ul></section>
 </aside></div>
-</main>{footer(language, guides)}{scripts}</body></html>"""
+</main>{directory_footer(base, language, other_language)}{scripts}</body></html>"""
 
 
 
@@ -537,7 +642,7 @@ def main():
         # candidate firmware catalog has been refreshed. Recompile both together.
         candidates = write_public(out, archive=out, formal=args.formal, include_candidates=True)
 
-    for name in ['style.css', 'theme.js', 'site.js', 'releases.js']:
+    for name in ['style.css', 'directory.css', 'theme.js', 'site.js', 'releases.js']:
         shutil.copyfile(HERE / name, out / name)
 
     (out / 'illustrations').mkdir(exist_ok=True)
@@ -555,7 +660,7 @@ def main():
     (out / '.nojekyll').touch()
 
     native = native_downloads(args.archive, args.formal)
-    download_paths = []
+    directory_paths = []
     from notes_ui import recent_tags
     published_tags = recent_tags(notes_manifest, candidates)
     dates = read(DATA / 'display-dates.json')
@@ -566,7 +671,16 @@ def main():
         ('en', 'index-en.html', out / 'en/index.html', '../guides/en/'),
     ):
         home = expand_public_links((HERE / source_name).read_text(encoding='utf-8'))
-        home = re.sub(r'<!-- device-art:([a-z0-9-]+) -->', lambda match: device_art(match[1]), home)
+        base = '../' if language == 'en' else './'
+        alternate = '../' if language == 'en' else 'en/'
+        home = home.replace('<!-- directory-header -->', header(base, language, 'home', directory=True))
+        home = home.replace('<!-- directory-cards -->', directory_cards(base, language, 'home'))
+        home = home.replace('<!-- directory-footer -->', directory_footer(base, language, alternate))
+        for section in ('downloads', 'community', 'docs'):
+            target = destination.parent / section / 'index.html'
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(render_directory(section, language), encoding='utf-8')
+            directory_paths.append(('en/' if language == 'en' else '') + section + '/')
         release_label = esc(recent)
         if recent_date:
             _, month, day = recent_date.split('-')
@@ -580,7 +694,7 @@ def main():
                 target = out / path
                 target.mkdir(parents=True, exist_ok=True)
                 (target / 'index.html').write_text(render_download(group, title, language, native), encoding='utf-8')
-                download_paths.append(path)
+                directory_paths.append(path)
         placeholder = '<div class="doc-groups" id="docs-index"></div>'
         if placeholder not in home:
             raise SystemExit(f'site/{source_name}: docs index container not found')
@@ -647,7 +761,7 @@ def main():
     shutil.copytree(bundle / 'local', out / 'local')
 
     shutil.copytree(ROOT / 'docs' / 'public' / 'assets', guides / 'assets', dirs_exist_ok=True)
-    write_discovery(out, download_paths)
+    write_discovery(out, directory_paths)
     from user_notes import verify_output
     verify_output(out, formal=args.formal)
     if has_candidates:

@@ -1,0 +1,140 @@
+/* The public device directory, community page, and download pages. */
+.directory-page {
+  --directory-border: light-dark(#dce3ee, #313d51);
+  --directory-soft: light-dark(#edf2fa, #202a3b);
+  --directory-accent: light-dark(#ecf2ff, #233252);
+  --directory-muted: light-dark(#546376, #acbad0);
+  font: 15px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+.directory-wrap { width: min(1120px, calc(100% - 56px)); margin-inline: auto; }
+.directory-header { background: var(--surface); border-bottom: 1px solid var(--directory-border); }
+.directory-header .directory-wrap { display: flex; align-items: center; gap: 25px; min-height: 70px; }
+.directory-header .brand { gap: 10px; font-weight: 750; letter-spacing: -.02em; white-space: nowrap; }
+.directory-header .brand svg { width: 34px; height: 34px; padding: 6px; color: var(--accent); background: var(--directory-accent); border-radius: 9px; }
+.directory-header .site-nav { gap: 23px; align-items: center; white-space: nowrap; }
+.directory-header .site-nav a { color: var(--directory-muted); font-weight: 400; padding: 0; background: none; }
+.directory-header .site-nav a[aria-current=page] { color: var(--accent); font-weight: 700; }
+.directory-header .site-nav a:hover,.directory-main a:hover,.directory-footer a:hover { text-decoration: underline; }
+.directory-theme { width: 36px; height: 36px; flex: none; cursor: pointer; font-size: 18px; color: var(--directory-muted); background: var(--surface); border: 1px solid var(--directory-border); border-radius: 9px; }
+.directory-main { padding-block: 34px 64px; }
+.directory-main h1 { font-size: clamp(31px, 4vw, 52px); letter-spacing: -.035em; }
+.directory-main h2 { font-size: 25px; letter-spacing: -.02em; }
+.directory-main h3 { font-size: 18px; }
+.directory-main h1,.directory-main h2,.directory-main h3 { line-height: 1.27; }
+.directory-main a,.directory-footer a { text-decoration: none; }
+.directory-hero { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin: 4px 0 8px; }
+.directory-hero > div { padding: 15px 0 12px; }
+.directory-hero h1 { font-size: clamp(36px, 5vw, 60px); }
+.directory-hero p,.directory-heading p { color: var(--directory-muted); margin-top: 10px; max-width: 730px; font-size: 16px; }
+.directory-hero .update-callout { padding: 12px 16px; border-color: var(--directory-border); border-radius: 11px; }
+.directory-heading { margin-bottom: 25px; }
+.directory-devices > p { margin: 5px 0 14px; color: var(--directory-muted); }
+.directory-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.directory-grid :is(.device-card,.resource),.directory-main .panel { background: var(--surface); border: 1px solid var(--directory-border); border-radius: 14px; }
+.directory-grid .device-card { padding: 15px 17px 2px; }
+.directory-grid .device-info { gap: 14px; min-height: 76px; }
+.directory-grid .device-info h3 { font-size: 20px; letter-spacing: -.025em; }
+.directory-grid .device-info p { margin-top: 4px; color: var(--directory-muted); font-size: 13px; }
+.directory-main .art {
+  --art-fill: light-dark(#426acd, #7b9de9);
+  --art-light: light-dark(#a9beed, #a8bff2);
+  --art-ink: light-dark(#2c51a1, #27457d);
+  --art-cutout: light-dark(#edf3ff, #e2ecff);
+  width: 91px; height: 69px; flex: none; padding: 2px 5px; background: var(--directory-soft); border-radius: 9px;
+}
+.directory-main .art svg { width: 100%; max-width: none; height: 100%; fill: var(--art-fill); }
+.directory-main .art-light { fill: var(--art-light); }
+.directory-main .art-ink { fill: var(--art-ink); }
+.directory-main .art-cutout { fill: var(--art-cutout); }
+.directory-grid .card-links { display: flex; align-items: center; gap: 18px; margin-top: 12px; padding: 10px 0; border-top: 1px solid var(--directory-border); font-size: 14px; }
+.directory-grid .card-links a { color: var(--directory-muted); }
+.directory-grid .card-links .download-link { color: var(--accent); font-weight: 750; margin-inline-start: auto; }
+.directory-resources { margin-top: 33px; }
+.directory-resources h2 { margin-bottom: 14px; }
+.directory-grid .resource { padding: 13px 16px; }
+.directory-grid .resource p { margin-top: 3px; color: var(--directory-muted); font-size: 13px; }
+.legacy-home:not(:has(:target)) { display: none; }
+.directory-footer { border-top: 1px solid var(--directory-border); color: var(--directory-muted); font-size: 13px; }
+.directory-footer .directory-wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px 24px; padding-block: 18px; }
+.directory-links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.directory-main .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 13px; font-size: 13px; color: var(--directory-muted); }
+.directory-main .download-heading .art { width: 118px; height: 83px; }
+.directory-main .download-heading h1 { font-size: clamp(32px, 4vw, 46px); }
+.directory-main .download-device-links { margin: 15px 0 0; gap: 7px; }
+.directory-main .download-device-links a { padding: 5px 11px; border-radius: 7px; }
+.directory-main .download-layout { grid-template-columns: minmax(0, 1fr) 255px; }
+.directory-main .panel { padding: 17px 19px; min-width: 0; }
+.directory-main .panel h2 { font-size: 22px; }
+.directory-main .download-sidebar .panel h2 { font-size: 16px; }
+.directory-main .download-sidebar a { color: var(--accent); }
+.directory-main .download-sidebar p { margin-top: 6px; }
+.directory-main .download-sidebar li { margin-top: 6px; }
+.directory-main .download-sidebar ul a { display: block; }
+.directory-main .download-beta { margin: 0 0 13px; }
+.directory-main .download-beta > summary { display: list-item; margin: 0; padding: 0; font-weight: 700; }
+.directory-main .download-beta > summary::before { content: none; }
+.directory-main .download-beta .collection-body { padding: 8px 0 0; }
+.directory-main .panel-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.directory-main #stable-version { margin: 0; }
+.directory-main .panel-intro { margin: 5px 0 10px; font-size: 15px; color: var(--directory-muted); }
+.directory-main .download-options { margin-top: 12px; }
+.directory-main .download-options label { display: inline-block; margin: 6px 0; }
+.directory-main .download-stack #latest .firmware-variant[data-variant=full] { padding: 0; border: 0; margin: 0; }
+.directory-main .download-stack #latest .firmware-variant[data-variant=full] > h4 { display: none; }
+.directory-main .download-stack .firmware-variant > summary { font-size: 14px; font-weight: 650; color: var(--accent); }
+.directory-main .firmware-file.download-row { padding: 12px 0; gap: 0; border-top: 1px solid var(--directory-border); }
+.directory-main .firmware-file-head { flex-wrap: nowrap; gap: 12px; align-items: center; }
+.directory-main .file-text { flex: 1; min-width: 0; }
+.directory-main .file-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.directory-main .file-name h4 { font-size: 16px; margin: 0; }
+.directory-main .file-name .badge { background: var(--directory-soft); color: var(--directory-muted); padding: 2px 7px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+.directory-main .file-text p { margin-top: 3px; color: var(--directory-muted); }
+.directory-main .firmware-file-head > small { white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; }
+.directory-main .firmware-file-head .btn { padding: 6px 10px; border: 0; color: var(--accent); background: var(--directory-accent); white-space: nowrap; font-size: 13px; }
+.directory-main .firmware-file-head .primary { color: var(--accent-text); background: var(--accent); }
+.directory-main .download-row details > summary { font-size: 12px; margin-top: 4px; }
+.directory-main .download-row dl { margin: 7px 0 2px; padding: 9px 11px; background: var(--directory-soft); border-radius: 7px; font-size: 12px; }
+.directory-main .download-row dl > div { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 4px; }
+.directory-main .download-row dt { color: var(--directory-muted); }
+.directory-main .download-row dd { margin: 0; overflow-wrap: anywhere; }
+.directory-main .download-row details code { padding: 0; margin: 0; background: none; }
+@media(max-width:800px) {
+  .directory-wrap { width: calc(100% - 32px); }
+  .directory-header .directory-wrap { gap: 13px; flex-wrap: wrap; }
+  .directory-header .site-nav { gap: 12px; }
+  .directory-grid:has(.device-card) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .directory-main .download-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media(max-width:575px) {
+  .directory-header .directory-wrap { padding: 10px 0; gap: 7px 12px; min-height: auto; }
+  .directory-header .brand { font-size: 15px; }
+  .directory-header .brand svg { width: 28px; height: 28px; }
+  .directory-theme { margin-inline-start: auto; width: 31px; height: 31px; }
+  .directory-header .site-nav { order: 3; width: 100%; margin: 2px 0 0; justify-content: space-between; gap: 5px; }
+  .directory-header .site-nav a { font-size: 12px; min-height: 0; }
+  .directory-main { padding-block: 24px 42px; }
+  .directory-hero { display: block; margin: 0 0 24px; }
+  .directory-hero > div { padding: 4px 0 13px; }
+  .directory-hero .update-callout { width: fit-content; max-width: 100%; white-space: normal; }
+  .directory-devices h2,.directory-resources h2 { font-size: 20px; }
+  .directory-grid { grid-template-columns: minmax(0, 1fr); }
+  .directory-grid .device-card { padding: 10px 9px 2px; }
+  .directory-grid .device-info { display: block; min-height: 0; }
+  .directory-grid .art { height: 49px; width: 100%; }
+  .directory-grid .device-info h3 { font-size: 17px; margin-top: 5px; }
+  .directory-grid .device-info p { font-size: 12px; margin-top: 2px; }
+  .directory-grid .card-links { margin-top: 8px; gap: 7px; font-size: 12px; padding-block: 7px; flex-wrap: wrap; }
+  .directory-main .download-heading .art { width: 78px; height: 55px; }
+  .directory-main .download-heading { gap: 11px; }
+  .directory-main .download-heading p { font-size: 13px; margin-top: 4px; }
+  .directory-main .panel { padding: 13px; }
+  .directory-main .firmware-file-head { gap: 6px; }
+  .directory-main .file-name h4 { font-size: 15px; }
+  .directory-main .file-text p,.directory-main .firmware-file-head .btn { font-size: 12px; }
+  .directory-main .firmware-file-head > small { font-size: 11px; }
+  .directory-main .firmware-file-head .btn { padding: 4px 7px; }
+  .directory-footer .directory-wrap { display: block; }
+  .directory-footer .directory-links { margin-top: 7px; }
+}
+
+.directory-main .firmware-variant .panel-intro { margin-block: 5px 10px; }

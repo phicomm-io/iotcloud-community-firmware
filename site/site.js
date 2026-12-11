@@ -32,6 +32,20 @@
  };
  revealHistory();window.addEventListener('hashchange',revealHistory);
  const key='phicomm.appearance',choices=['system','light','dark'];
+ const button=document.querySelector('.directory-theme');
+ if(button){
+  const isDark=()=>document.documentElement.dataset.theme==='dark'||
+   (!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
+  const refresh=()=>{button.textContent=isDark()?'☀':'☾';button.setAttribute('aria-pressed',String(isDark()));};
+  refresh();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',refresh);
+  button.addEventListener('click',()=>{
+   const theme=isDark()?'light':'dark';
+   document.documentElement.dataset.theme=theme;
+   try{localStorage.setItem(key,theme);}catch{}
+   refresh();
+  });
+ }
  const pick=document.getElementById('themePick');
  if(pick){
   let saved='system';try{saved=localStorage.getItem(key)||'system';}catch{}
