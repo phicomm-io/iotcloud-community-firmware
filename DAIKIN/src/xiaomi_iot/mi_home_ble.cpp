@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <math.h>
+#include <mutex>
 #include <string.h>
 
 #include <nvs.h>
@@ -42,6 +43,8 @@ constexpr uint32_t kPairingTimeoutMs = 90000;
 constexpr uint32_t kBootJump = 20000;
 
 miot_auth_t auth{};
+// GATT callbacks and notification retries run in different tasks.
+std::mutex authMutex;
 miot_device_t dev{};
 miot_port_t port{};
 uint8_t macAir[6]{};
@@ -147,8 +150,7 @@ void saveIdentity(void *, const miot_auth_identity_t *identity) {
 
 int notifyAuthResult(void *, const uint8_t *data, size_t len) {
   const uint32_t events = registrationEvents.load(std::memory_order_relaxed);
-  const bool completesLogin = len == 4 && data[0] == MIOT_AUTH_R_LOGIN_OK &&
-                              auth.logged_in;
+  const bool completesLogin = len == 4 && data[0] == MIOT_AUTH_R_LOGIN_OK;
   const bool completesRegistration =
       len == 4 && data[0] == MIOT_AUTH_R_REG_OK &&
       (events & MIOT_REG_CERT_RECEIVED);
@@ -156,11 +158,12 @@ int notifyAuthResult(void *, const uint8_t *data, size_t len) {
   if (completesRegistration && pending && !(events & MIOT_REG_DID_DECODED))
     return -1;
 
-  // The phone may write its first encrypted request immediately after LOGIN_OK.
-  if (completesLogin)
-    miot_device_set_session_keys(&dev, miot_auth_session_keys(&auth));
   const int result = miBleBackendNotify(0x0010, data, len);
-  if (completesLogin && result == 0) loggedIn = true;
+  // Auth and GATT writes share the lock, including the first encrypted request.
+  if (completesLogin && result == 0) {
+    miot_device_set_session_keys(&dev, miot_auth_session_keys(&auth));
+    loggedIn = true;
+  }
   if (completesRegistration && result == 0 && pending && persistIdentity(&auth.id))
     registrationEvents.fetch_and(~kNewRegistrationPending, std::memory_order_relaxed);
   return result;
@@ -328,7 +331,18 @@ bool miHomeBleSetEnabled(bool wanted) {
 
 void miHomeBlePoll(uint32_t now) {
   if (!miHomeBleStarted()) return;
-  miot_auth_poll(&auth, now);
+  bool authFailed = false;
+  {
+    std::lock_guard<std::mutex> lock(authMutex);
+    if (connected) {
+      miot_auth_poll(&auth, now);
+      authFailed = auth.tx_failed;
+    }
+  }
+  if (authFailed) {
+    miBleBackendStop();
+    return;
+  }
 
   const bool bound = miHomeBleBound();
   if (bound != boundState) {
@@ -387,6 +401,7 @@ bool miHomeBlePairingActive() {
   return millis() - pairingStartedAt.load(std::memory_order_relaxed) < kPairingTimeoutMs;
 }
 bool miHomeBleBound() {
+  std::lock_guard<std::mutex> lock(authMutex);
   return auth.bound && !(registrationEvents.load(std::memory_order_relaxed) &
                          kNewRegistrationPending);
 }
@@ -405,12 +420,15 @@ bool miHomeBleForgetBinding() {
     nvs_close(handle);
   }
   if (err != ESP_OK) return false;
-  memset(&auth.id, 0, sizeof(auth.id));
-  auth.bound = 0;
-  miot_auth_on_disconnect(&auth);
-  registrationEvents.fetch_and(~kNewRegistrationPending, std::memory_order_relaxed);
-  loggedIn = false;
-  miot_device_session_reset(&dev);
+  {
+    std::lock_guard<std::mutex> lock(authMutex);
+    memset(&auth.id, 0, sizeof(auth.id));
+    auth.bound = 0;
+    miot_auth_on_disconnect(&auth);
+    registrationEvents.fetch_and(~kNewRegistrationPending, std::memory_order_relaxed);
+    loggedIn = false;
+    miot_device_session_reset(&dev);
+  }
   miBleBackendStop();
   boundState = false;
   phoneWakeUntil = 0;
@@ -434,6 +452,7 @@ void miHomeBleOnConnect() {
 }
 
 void miHomeBleOnDisconnect() {
+  std::lock_guard<std::mutex> lock(authMutex);
   const uint32_t events = registrationEvents.load(std::memory_order_relaxed);
   if (events & kNewRegistrationPending) {
     memset(&auth.id, 0, sizeof(auth.id));
@@ -449,10 +468,11 @@ void miHomeBleOnDisconnect() {
 
 void miHomeBleOnGattWrite(uint16_t chr, const uint8_t *data, size_t len) {
   if (!miHomeBleStarted() || !data || !len) return;
+  std::lock_guard<std::mutex> lock(authMutex);
   switch (chr) {
     case 0x0010:
       if (authCommand(data, len)) {
-        if (data[0] == MIOT_AUTH_CMD_LOGIN) {
+        if (data[0] == MIOT_AUTH_CMD_LOGIN && !auth.rx_paused && !auth.tx_failed) {
           loggedIn = false;
           miot_device_session_reset(&dev);
         }

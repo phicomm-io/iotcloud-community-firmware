@@ -146,11 +146,14 @@ typedef struct miot_auth {
     int      reg_resend_tries;         /* REGISTER 阶段 device info 已重发次数 */
     uint32_t reg_resend_at_ms;         /* 下一次重发时刻；1 = 待排期（poll 里改成 now+100） */
 
-    /* 内部：ag2 分片发送队列（START → 等 App ACK(1) → 逐帧发 → 每帧等 ACK(0)）。
-     * 一次性把 START 和数据帧全推出去，App 还没就绪，数据帧等于白发。 */
-    uint8_t  tx_buf[64];
-    uint8_t  tx_len, tx_n, tx_i;
-    uint32_t tx_ms;                    /* 下一帧的发送时刻（poll 驱动） */
+    /* BLE 栈暂时拒绝通知时，保存原帧及后续帧，按顺序重试。 */
+    struct {
+        uint8_t data[20];
+        uint8_t len, result_channel, completion;
+    } tx[16];
+    uint8_t tx_head, tx_count, tx_attempts;
+    uint32_t tx_retry_ms;
+    bool tx_failed, rx_paused;
 
     /* 内部：legacy PSK（与标准认证互不影响） */
     miot_psk_state_t psk_state;
