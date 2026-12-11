@@ -28,13 +28,13 @@ bool fresh_mp(const char *action,const ph_value *p,ph_writer *w,const char **cod
    if(control&&!strcmp(key,"mode")){if(phv_equal_text(&v,"auto"))c.automatic=1;else if(phv_equal_text(&v,"manual"))c.automatic=0;else goto invalid;continue;}
    if((control&&!strcmp(key,"on"))||(config_set&&!strcmp(key,"active_low"))){bool flag;if(!phv_bool(&v,&flag))goto invalid;if(control)c.on=flag;else c.mapping.active_low=flag;continue;}
    double n;if(!phv_number(&v,&n)||!isfinite(n))goto invalid;
-   if(control&&!strcmp(key,"speed")){if(n<0||n>100||floor(n)!=n)goto invalid;c.speed=n;}
+   if(control&&!strcmp(key,"speed")){if(n<0||n>100||(unsigned)n!=n)goto invalid;c.speed=n;}
    else if(config_set&&!strcmp(key,"a"))c.mapping.a=n;
    else if(config_set&&!strcmp(key,"b"))c.mapping.b=n;
    else if(config_set&&!strcmp(key,"pwm_min"))c.mapping.pwm_min=n;
    else if(config_set&&!strcmp(key,"pwm_max"))c.mapping.pwm_max=n;
    else if(config_set&&(!strcmp(key,"coupling")||!strcmp(key,"cap_ratio")||!strcmp(key,"boost_ratio")||!strcmp(key,"pulses_per_rev"))){
-    if(n<0||n>500||floor(n)!=n)goto invalid;
+    if(n<0||n>500||(unsigned)n!=n)goto invalid;
     if(!strcmp(key,"coupling")){if(n>2)goto invalid;c.mapping.coupling=n;}
     else if(!strcmp(key,"cap_ratio"))c.mapping.cap_ratio=n;else if(!strcmp(key,"boost_ratio"))c.mapping.boost_ratio=n;else c.mapping.pulses_per_rev=n;
    }else goto invalid;

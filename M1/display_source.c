@@ -29,8 +29,6 @@ static bool display_float(ph_value o,float *out)
 #define display_number display_float
 static bool display_int(const ph_value *o,const char *key,int low,int high,unsigned *out)
 {ph_value v=display_get(o,key);int64_t n;if(!phv_int(&v,&n)||n<low||n>high)return false;*out=(unsigned)n;return true;}
-static bool display_keys(const ph_value *o,const char *const *keys,unsigned count)
-{if(o->kind!=PHV_MAP)return false;ph_iterator it;ph_value v;char key[128];phv_iter(o,&it);while(phv_next(&it,key,&v)){bool found=false;for(unsigned i=0;i<count;i++)if(!strcmp(key,keys[i]))found=true;if(!found)return false;}return true;}
 static int display_enum(ph_value o,const char *const *names,unsigned count)
 {for(unsigned i=0;i<count;i++)if(display_text(o,names[i]))return (int)i;return -1;}
 #define metric_names m1_display_metric_names
@@ -218,7 +216,7 @@ static bool display_lamps_parse(ph_value array,uint16_t *out)
     unsigned lamps=0;
     for(unsigned position=0;position<3;position++){
         ph_value o=display_at(&array,position);
-        if(!display_keys(&o,keys,3))return false;
+        if(!phv_keys(&o,"|red||green||yellow|"))return false;
         for(unsigned color=0;color<3;color++){
             ph_value v=display_get(&o,keys[color]);
             if((v.kind!=PHV_TRUE&&v.kind!=PHV_FALSE))return false;
@@ -271,10 +269,10 @@ static bool display_binding_string(ph_value o,char *out,bool field)
 static bool display_lane_parse(ph_value o,unsigned slot,m1_display_lane_config_t *l,
                                m1_display_style_t *style,m1_display_remote_t *remote)
 {
-    static const char *const local_keys[]={"slot","source","device_id","metric","unit","display","ttl_seconds","color"};
-    static const char *const mqtt_keys[]={"slot","source","device_id","field_id","type","unit","display","ttl_seconds","color"};
+    static const char local_keys[]="|slot||source||device_id||metric||unit||display||ttl_seconds||color|";
+    static const char mqtt_keys[]="|slot||source||device_id||field_id||type||unit||display||ttl_seconds||color|";
     unsigned n;int source=display_enum(display_get(&o,"source"),source_names,4);
-    if(source<0 || !display_keys(&o,source==M1_DISPLAY_MQTT?mqtt_keys:local_keys,source==M1_DISPLAY_MQTT?9:8) ||
+    if(source<0 || !phv_keys(&o,source==M1_DISPLAY_MQTT?mqtt_keys:local_keys) ||
        !display_int(&o,"slot",slot,slot,&n))return false;
     ph_value id=display_get(&o,"device_id");char device_id[18];
     if(id.kind!=PHV_TEXT || id.size>17)return false;
@@ -289,20 +287,17 @@ static bool display_lane_parse(ph_value o,unsigned slot,m1_display_lane_config_t
         if(id.size || metric<0 || unit<0)return false;
         l->metric=metric;l->unit=unit;
     }
-    static const char *const display_fields[]={"mode","show_label","show_unit"};
     ph_value display=display_get(&o,"display"),label=display_get(&display,"show_label"),unit_flag=display_get(&display,"show_unit");
     int mode=display_enum(display_get(&display,"mode"),mode_names,M1_DISPLAY_MODE_COUNT);
-    if(!display_keys(&display,display_fields,3) || mode<0 || (slot==1 && mode!=M1_DISPLAY_INTEGER) ||
+    if(!phv_keys(&display,"|mode||show_label||show_unit|") || mode<0 || (slot==1 && mode!=M1_DISPLAY_INTEGER) ||
        (label.kind!=PHV_TRUE&&label.kind!=PHV_FALSE) || (unit_flag.kind!=PHV_TRUE&&unit_flag.kind!=PHV_FALSE))return false;
     *style=(m1_display_style_t){.mode=mode,.show_label=label.kind==PHV_TRUE,.show_unit=unit_flag.kind==PHV_TRUE};
     if(!display_int(&o,"ttl_seconds",1,60,&n))return false;l->ttl_seconds=n;
     ph_value color=display_get(&o,"color");
     if(display_text(display_get(&color,"mode"),"fixed")){
-        static const char *const fixed_keys[]={"mode","lamps"};
-        if(!display_keys(&color,fixed_keys,2) || !display_lamps_parse(display_get(&color,"lamps"),&style->lamps))return false;
+        if(!phv_keys(&color,"|mode||lamps|") || !display_lamps_parse(display_get(&color,"lamps"),&style->lamps))return false;
     }else if(display_text(display_get(&color,"mode"),"thresholds")){
-        static const char *const threshold_keys[]={"mode","low","high"};
-        if(!display_keys(&color,threshold_keys,3) || !display_float(display_get(&color,"low"),&l->low) ||
+        if(!phv_keys(&color,"|mode||low||high|") || !display_float(display_get(&color,"low"),&l->low) ||
            !display_float(display_get(&color,"high"),&l->high) || l->low>=l->high)return false;
         l->color_mode=M1_DISPLAY_COLOR_THRESHOLDS;
     }else return false;
@@ -310,10 +305,9 @@ static bool display_lane_parse(ph_value o,unsigned slot,m1_display_lane_config_t
 }
 static bool display_profile_set(ph_value p,const char **code)
 {
-    static const char *const keys[]={"revision","selected_source","double_click","lanes"};
     static const char *const selected[]={"original","user"},*const button[]={"none","switch_display"};
     *code="invalid_params";unsigned revision;
-    if(!display_keys(&p,keys,4) || !display_int(&p,"revision",0,INT32_MAX,&revision))return false;
+    if(!phv_keys(&p,"|revision||selected_source||double_click||lanes|") || !display_int(&p,"revision",0,INT32_MAX,&revision))return false;
     int choice=display_enum(display_get(&p,"selected_source"),selected,2);
     int action=display_enum(display_get(&p,"double_click"),button,2);
     ph_value lanes=display_get(&p,"lanes");
@@ -329,16 +323,18 @@ static bool display_profile_set(ph_value p,const char **code)
     *code=m1_display_config_save(&c);return !strcmp(*code,"accepted");
 }
 
+static bool display_data_fields(const ph_value *p,const char *keys,unsigned *revision,unsigned *slot,unsigned *ttl)
+{
+    return phv_keys(p,keys) && display_int(p,"revision",0,INT32_MAX,revision) &&
+        display_int(p,"slot",0,M1_DISPLAY_LANES-1,slot) && display_int(p,"ttl_seconds",0,60,ttl) &&
+        (*ttl || phv_keys(p,"|revision||slot||ttl_seconds|"));
+}
 static bool display_data_set(ph_value p,const char **code)
 {
-    static const char *const keys[]={"revision","slot","value","unit","ttl_seconds","color"};
     *code="invalid_params";unsigned revision,slot,ttl;
-    if(!display_keys(&p,keys,6) || !display_int(&p,"revision",0,INT32_MAX,&revision) ||
-       !display_int(&p,"slot",0,M1_DISPLAY_LANES-1,&slot) || !display_int(&p,"ttl_seconds",0,60,&ttl))return false;
+    if(!display_data_fields(&p,"|revision||slot||value||unit||ttl_seconds||color|",&revision,&slot,&ttl))return false;
     float value=0;int unit=0,color=-1;
     if(!ttl){
-        static const char *const clear_keys[]={"revision","slot","ttl_seconds"};
-        if(!display_keys(&p,clear_keys,3))return false;
         m1_display_lane_config_t lane;uint32_t current;m1_display_lane_get(slot,&lane,NULL,&current);unit=lane.unit;
     }else{
         unit=display_enum(display_get(&p,"unit"),unit_names,M1_DISPLAY_UNIT_COUNT);
@@ -351,14 +347,9 @@ static bool display_data_set(ph_value p,const char **code)
 }
 static bool display_value_set(ph_value p,const char **code)
 {
-    static const char *const keys[]={"revision","slot","number","decimal","show_label","show_unit","ttl_seconds","lamps"};
-    static const char *const clear_keys[]={"revision","slot","ttl_seconds"};
     *code="invalid_params";unsigned revision,slot,ttl,number=0,format=0;uint16_t lamps=0;
-    if(!display_keys(&p,keys,8) || !display_int(&p,"revision",0,INT32_MAX,&revision) ||
-       !display_int(&p,"slot",0,M1_DISPLAY_LANES-1,&slot) || !display_int(&p,"ttl_seconds",0,60,&ttl))return false;
-    if(!ttl){
-        if(!display_keys(&p,clear_keys,3))return false;
-    }else{
+    if(!display_data_fields(&p,"|revision||slot||number||decimal||show_label||show_unit||ttl_seconds||lamps|",&revision,&slot,&ttl))return false;
+    if(ttl){
         static const char *const flags[]={"decimal","show_label","show_unit"};
         if(!display_int(&p,"number",0,999,&number) || !display_lamps_parse(display_get(&p,"lamps"),&lamps))return false;
         for(unsigned i=0;i<3;i++){

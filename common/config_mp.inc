@@ -9,11 +9,12 @@ typedef struct {
   const char *key;
   uint16_t offset;
   uint8_t type;
-  double low, high;
+  int16_t low;
+  uint16_t high;
 } mp_field_t;
-/* Descriptor offsets are storage offsets, not wire integers. Fail compilation
- * rather than truncating if a future field exceeds the compact range. Numeric
- * limits remain doubles; serialization and validation precision are unchanged. */
+/* Decode the two fractional lower bounds at full wire precision. */
+enum { MP_MIN_PM = INT16_MIN, MP_MIN_HCHO };
+/* Descriptor offsets are storage offsets, not wire integers. */
 #define mp_OFFSET(T, k) ((uint16_t)(offsetof(T, k) + 0 * sizeof(char[offsetof(T, k) <= UINT16_MAX ? 1 : -1])))
 #define mp_U(T, k, lo, hi) {#k, mp_OFFSET(T, k), 1, lo, hi}
 #define mp_W(T, k, lo, hi) {#k, mp_OFFSET(T, k), 2, lo, hi}
@@ -39,8 +40,8 @@ static const mp_field_t mp_linkage_fields[] = {
     mp_F(feature_linkage_t, off_pm, 0, 5000),
     mp_F(feature_linkage_t, on_hcho, 0, 10),
     mp_F(feature_linkage_t, off_hcho, 0, 10),
-    mp_F(feature_linkage_t, target_pm, 0.01, 5000),
-    mp_F(feature_linkage_t, target_hcho, 0.001, 10),
+    mp_F(feature_linkage_t, target_pm, MP_MIN_PM, 5000),
+    mp_F(feature_linkage_t, target_hcho, MP_MIN_HCHO, 10),
     mp_F(feature_linkage_t, low_pm, 0, 5000),
     mp_F(feature_linkage_t, high_pm, 0, 5000),
     mp_F(feature_linkage_t, low_hcho, 0, 10),
@@ -55,8 +56,8 @@ static const mp_field_t mp_light_fields[] = {
     mp_U(feature_light_t, effect, 0, 5), mp_U(feature_light_t, segments, 1, 4),
     mp_U(feature_light_t, follow_fan, 0, 1),
     mp_U(feature_light_t, speed, 1, 10),
-    mp_F(feature_light_t, quality_pm, .01, 5000),
-    mp_F(feature_light_t, quality_hcho, .001, 10)};
+    mp_F(feature_light_t, quality_pm, MP_MIN_PM, 5000),
+    mp_F(feature_light_t, quality_hcho, MP_MIN_HCHO, 10)};
 static const mp_field_t mp_segment_fields[] = {
     mp_U(feature_segment_t, source, 0, 5),
     mp_U(feature_segment_t, display, 0, 2),
@@ -93,9 +94,18 @@ static bool mp_decode_fields(const ph_value *o,void *data,const mp_field_t *f,un
   if(flag && !(f[i].type==1&&f[i].low==0&&f[i].high==1))return false;
   if(!flag && !mp_integer(v)&&v.kind!=PHV_REAL)return false;
   double x=mp_num(v);
-  if(!isfinite(x)||x<f[i].low||x>f[i].high||(f[i].type!=3&&floor(x)!=x))return false;
+  double low=f[i].low;
+  if(f[i].low==MP_MIN_PM)low=0.01;
+  else if(f[i].low==MP_MIN_HCHO)low=0.001;
+  if(!isfinite(x)||x<low||x>f[i].high)return false;
   unsigned char *p=(unsigned char*)data+f[i].offset;
-  if(f[i].type==3)*(float*)p=x;else if(f[i].type==2)*(uint16_t*)p=x;else *p=x;
+  if(f[i].type==3)*(float*)p=x;
+  else{
+   /* Integer fields have unsigned bounds; the range check precedes the cast. */
+   uint16_t integer=(uint16_t)x;
+   if(integer!=x)return false;
+   if(f[i].type==2)*(uint16_t*)p=integer;else *p=integer;
+  }
  }
  return true;
 }
@@ -217,7 +227,7 @@ static bool config_decode_mp_value(feature_config_t *c, const char *d, const ph_
     return true;
   }
   if (!strcmp(d, "binding")) {
-    const mp_field_t group_fields[] = {
+    static const mp_field_t group_fields[] = {
         mp_U(feature_config_t, group_force_mqtt, 0, 1),
         mp_U(feature_config_t, group_recovery, 0, 1),
         mp_W(feature_config_t, group_timeout_ms, 100, 10000),
@@ -263,7 +273,7 @@ static bool config_decode_mp_value(feature_config_t *c, const char *d, const ph_
         if (!mp_string_field(&v, "ip", p->ip, sizeof(p->ip)) ||
             !mp_string_field(&v, "group", p->group, sizeof(p->group)))
           return false;
-        const mp_field_t pf[] = {mp_U(feature_peer_t, kind, 1, 3),
+        static const mp_field_t pf[] = {mp_U(feature_peer_t, kind, 1, 3),
                               mp_U(feature_peer_t, force_mqtt, 0, 1),
                               mp_U(feature_peer_t, recovery, 0, 1),
                               mp_W(feature_peer_t, timeout_ms, 100, 10000),

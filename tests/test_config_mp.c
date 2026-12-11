@@ -38,5 +38,9 @@ int main(void){
  for(unsigned i=0;i<sizeof(domains)/sizeof(domains[0]);i++)roundtrip(domains[i]);
  invalid("linkage","fixed_speed",1.5,false);invalid("linkage","kp",1,true);invalid("linkage","metrics",8,false);
  invalid("time","timezone_minutes",841,false);invalid("light","segments",5,false);
+ invalid("linkage","target_pm",nextafter(0.01,0),false);
+ invalid("linkage","target_hcho",nextafter(0.001,0),false);
+ invalid("light","quality_pm",nextafter(0.01,0),false);
+ invalid("light","quality_hcho",nextafter(0.001,0),false);
  return 0;
 }
