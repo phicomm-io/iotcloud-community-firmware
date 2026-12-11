@@ -447,7 +447,9 @@ static String execute(const String &body,bool binary=true){
         if(!found||found!=params.size())code="invalid_params";
         else{
           const uint8_t changed=desired^desiredConnections.load();
-          DynamicJsonDocument next(config);
+          // RC configurations may need slots for both connections and _version.
+          DynamicJsonDocument next(std::min(configCapacity,config.memoryUsage()+JSON_OBJECT_SIZE(2)));
+          next.set(config);
           const uint8_t previous=config["connections"] | 0;
           next["connections"]=desired|PH_CONN_SAVED|(previous & PH_CONN_XIAOMI & ~supportedConnections);
           if(!saveConfig(next))code="storage_error";
