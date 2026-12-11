@@ -16,7 +16,7 @@ Cloudflare 凭据文件同样放在源码目录外，例如 `/secure/path/cloudf
 2. 在私有 Wiki `Release-Log.md` 编辑唯一的 `## vMAJOR.MINOR.PATCH` 章节并提交、推送 Wiki。
 3. 运行 `python3 tools/release/notes.py vMAJOR.MINOR.PATCH --wiki /path/to/wiki`，把 `docs/release/Release-Log.md` 和 `wiki-snapshot.json` 一起提交。
 4. 测试、审核并合并主分支。确认新版本严格递增后才在该主分支提交上创建 tag。
-5. main 上的稳定版本 tag 触发十变体构建、测试和签名：A1 普通／新风各提供完整与精简版，M1、TC1 各提供完整与精简版，DAIKIN 提供 `full` 与 `hub`。DAIKIN 默认检查原厂 1.5 MiB OTA 槽并保留 32 KiB 余量，有线布局单独报告。发布任务先创建草稿，上传不可变版本目录，通过下载哈希及签名验证后才公开 GitHub Release，并更新一个 `stable.json`。`dev` 不发布预览 OTA。
+5. main 上的稳定版本 tag 触发十变体构建、测试和签名：A1 普通／新风各提供完整与精简版，M1、TC1 各提供完整与精简版，DAIKIN 提供 `full` 与 `hub`。DAIKIN 默认检查原厂 1.5 MiB OTA 槽并保留 32 KiB 余量，有线布局单独报告。发布任务先创建草稿，上传不可变版本目录，通过下载哈希及签名验证后才公开 GitHub Release，并更新一个 `stable.json`。`dev` 的普通构建仅用于验证。
 6. 最后同步公开 Pages 的明确文件白名单。Pages 的历史归档读取 `/releases/index.json`，保留所有已导入历史版本。
 
 发布说明缺失、重复、未完成或快照哈希不匹配会阻止发布。相同版本目录中的不同内容会被拒绝覆盖；重试应使用已上传的签名产物，不能重新签名后强行覆盖。所有生产发布共用 Actions concurrency group，禁止手工并发运行发布脚本。
@@ -63,11 +63,15 @@ tools/release/pages.sh --preview
 
 线上 `main` 在发布流程末尾由 `tools/release/pages.sh` 更新。公开站点由 `wiki-demo.yml` Actions 工作流部署，白名单必须包含 `ota/` 及与 demo 匹配的前端锁文件和读取工具。发布后检查该工作流及本次发布的各变体元数据；必要时用 `gh workflow run wiki-demo.yml --repo phicomm-io/phicomm-io.github.io` 重新部署，再读回线上文件。
 
-RC 标签发布后，需要同步 Beta 下载展示时，使用已有 R2 凭据运行
-`PHICOMM_PAGES_INCLUDE_CANDIDATES=1 tools/release/pages.sh`。该选项从 R2
-读取并校验候选版文件；页面只展示最新 RC，历史归档保留供升级差异核验。
-RC 实际属于 Beta 测试版本，后续仍会有较大改动，不建议使用。
-新版本及页面上线后，再将被替代的 GitHub RC Release 改为 draft，保留标签与资产。
+从 v1.1.0 起，功能预览使用 `vX.Y.Z-beta.N` 标签，发布来源为 `dev`。
+准备转为正式版的候选版本使用 `vX.Y.Z-rc.N` 标签，发布来源为 `main`。
+预览版本和发布候选版本均进入独立的候选通道，版本顺序为 Beta、RC、正式版。
+v1.0.0 的历史 RC 沿用原有标签。
+
+候选版上线后，使用已有 R2 凭据运行
+`PHICOMM_PAGES_INCLUDE_CANDIDATES=1 tools/release/pages.sh` 同步下载页。
+该选项从 R2 校验文件，展示最新候选版本并保留历史归档供升级差异核验。
+下载页上线后，可将被替代的 GitHub prerelease 改为 draft，保留标签与资产。
 
 ## 术语
 

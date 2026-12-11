@@ -64,9 +64,16 @@ class BranchPolicyTests(unittest.TestCase):
             git('checkout', '-qb', 'dev')
             (root / 'source').write_text('development')
             git('commit', '-qam', 'development')
-            git('tag', 'v1.1.0')
+            git('update-ref', 'refs/remotes/origin/dev', 'HEAD')
+            git('tag', 'v1.1.0-beta.1')
+            policy.check('push', {}, 'refs/tags/v1.1.0-beta.1', root)
+            for tag in ('v1.1.0', 'v1.1.0-rc.1'):
+                git('tag', tag)
+                with self.assertRaises(subprocess.CalledProcessError):
+                    policy.check('push', {}, 'refs/tags/' + tag, root)
+            git('update-ref', 'refs/remotes/origin/dev', main)
             with self.assertRaises(subprocess.CalledProcessError):
-                policy.check('push', {}, 'refs/tags/v1.1.0', root)
+                policy.check('push', {}, 'refs/tags/v1.1.0-beta.1', root)
             with self.assertRaisesRegex(ValueError, 'checked-out commit'):
                 policy.check('push', {}, 'refs/tags/v1.0.0', root)
 

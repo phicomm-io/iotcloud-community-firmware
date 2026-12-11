@@ -15,7 +15,7 @@ class VersionTests(unittest.TestCase):
     def test_ota_metadata_channel_follows_build_provenance(self):
         with patch.dict('os.environ', {}, clear=True):
             self.assertIn('"/ota/v1"', version_tool.ota_config({'base_version':'1.0.0'}))
-            for version in ('1.0.0-rc', '1.0.0-rc.4'):
+            for version in ('1.0.0-rc', '1.0.0-rc.4', '1.1.0-beta.1'):
                 self.assertIn('"/ota/candidate"', version_tool.ota_config({'base_version':version}))
         with patch.dict('os.environ', {'PHICOMM_OTA_CHANNEL':'candidate'}, clear=True):
             self.assertIn('"/ota/candidate"', version_tool.ota_config({'base_version':'1.0.0'}))
@@ -74,6 +74,13 @@ class VersionTests(unittest.TestCase):
         self.assertTrue(version_tool.resolve_version(self.root)['dirty'])
         with self.assertRaises(ValueError):
             version_tool.resolve_version(self.root, 'v1.2.3')
+
+    def test_beta_precedes_rc_and_stable(self):
+        tags = ['v1.1.0-beta.2', 'v1.1.0-beta.10', 'v1.1.0-rc', 'v1.1.0-rc.1', 'v1.1.0']
+        self.assertEqual(sorted(reversed(tags), key=lambda tag: version_tool.parse_tag(tag).key), tags)
+        for tag in ('v1.1.0-beta', 'v1.1.0-beta.01'):
+            with self.assertRaises(ValueError):
+                version_tool.parse_tag(tag)
 
     def test_no_tag(self):
         self.assertEqual(version_tool.resolve_version(self.root)['version'], '0.0.0-' + self.commit[:6])
@@ -156,7 +163,7 @@ class VersionTests(unittest.TestCase):
         (self.root / 'VERSION').write_text('1.0.0\n')
         self.git('add', 'VERSION')
         self.git('commit', '-qm', 'prepare v1 candidate')
-        for tag in ('v1.0.0-rc', 'v1.0.0-rc.0', 'v1.0.0-rc.2'):
+        for tag in ('v1.0.0-beta.1', 'v1.0.0-rc', 'v1.0.0-rc.0', 'v1.0.0-rc.2'):
             self.git('tag', tag)
             metadata = version_tool.resolve_version(self.root, tag)
             self.assertEqual(metadata['base_version'], tag[1:])

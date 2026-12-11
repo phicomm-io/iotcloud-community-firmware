@@ -136,7 +136,7 @@ async function loadCandidateCatalog() {
     const g3=document.getElementById('g3-release-assets');
     if(g3){g3.replaceChildren();const release=candidates.find(r=>r.models.bry88bba15g);if(release)g3.append(el('p',release.tag),screenAssets(release,snapshot));}
     message.textContent = candidates.length
-      ? t('RC 用于 Beta 测试。', 'RC builds are for beta testing.')
+      ? t('Beta 用于功能预览，RC 用于正式发布前验证。', 'Beta builds are for preview testing. RC builds are for release qualification.')
       : t('目前没有可用候选版。', 'No release candidate is currently available.');
   } catch (error) {
     target.replaceChildren();
