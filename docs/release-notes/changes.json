@@ -16324,6 +16324,64 @@
         "reviewed_utc": "2026-12-11",
         "reviewed_content_sha256": "28b5b6464ef50e8416abe917ce82b913ffbb421aa48820565a7d0af782fd5cff"
       }
+    },
+    {
+      "change_id": "daikin-mi-home-preview-upgrade",
+      "version": "1.1.0-beta.2",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "full"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金米家测试固件升级",
+        "en": "Upgrading Daikin Mi Home preview firmware"
+      },
+      "description": {
+        "zh-CN": "从早期大金米家测试固件升级时，自动迁移旧的连接服务设置，避免设备离开 Wi-Fi 或管理接口被锁住。已配对且没有保存服务开关的设备会继续启用米家。",
+        "en": "Upgrades from early Daikin Mi Home builds migrate legacy connection settings so Wi-Fi and management stay available. Paired devices without saved service settings keep Mi Home enabled."
+      },
+      "ota_summary": {
+        "zh-CN": "从早期大金米家测试固件升级时，自动迁移旧的连接服务设置，避免设备离开 Wi-Fi 或管理接口被锁住。已配对且没有保存服务开关的设备会继续启用米家。",
+        "en": "Upgrades from early Daikin Mi Home builds migrate legacy connection settings so Wi-Fi and management stay available. Paired devices without saved service settings keep Mi Home enabled."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.0-beta.2:b001"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "9adba67cdc869dc84bab20713f4bf9366b6ef4a2",
+          "b7e60b85169b07babfa5563b05a3948f5ac868a0"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the source.",
+        "reviewed_utc": "2026-12-11",
+        "reviewed_content_sha256": "4ccda9da85563464db137ccc19356e0c3c41beaba4ffb98f586cc3d49ea0f2fe"
+      }
     }
   ],
   "merges": []
