@@ -479,6 +479,39 @@ jobs:
           cp "$directory/$stem.ota.bin" "release/$stem.ota.bin.raw"
           cp "$directory/manifest.json" "release/manifest-daikin-$PHICOMM_FIRMWARE_VARIANT.json"
           (cd release && sha256sum * > "SHA256SUMS-daikin-$PHICOMM_FIRMWARE_VARIANT")
+      - name: Verify separate Mi Home build and source links
+        if: github.event_name == 'pull_request' && matrix.variant != 'hub'
+        env:
+          PHICOMM_FRONTEND_ARCHIVE: ${{ github.workspace }}/build/ci-frontend/frontend.tar.gz
+        run: |
+          variant="$PHICOMM_FIRMWARE_VARIANT"
+          board=bry88ab
+          build=daikin-mi-home
+          option=mi-home
+          partitions=DAIKIN/partitions.csv
+          if [ "$variant" = g3 ]; then
+            board=bry88bba15g
+            build=daikin-g3-mi-home
+            option=g3-mi-home
+            partitions=BRY88BBA15G/partitions.csv
+          fi
+          nm="$HOME/.platformio/packages/toolchain-xtensa-esp32/bin/xtensa-esp32-elf-nm"
+          "$nm" "DAIKIN/.pio/build/$board/firmware.elf" > build/default-daikin-symbols.txt
+          if grep -qE 'miot_auth_init|miHomeBleSetEnabled' build/default-daikin-symbols.txt; then
+            exit 1
+          fi
+          PHICOMM_FIRMWARE_VARIANT="$option" DAIKIN/build.sh
+          "$nm" "DAIKIN/.pio/build/$board-mi-home/firmware.elf" > build/mi-home-symbols.txt
+          grep -q 'miot_auth_init$' build/mi-home-symbols.txt
+          python3 tools/release/check_esp_budget.py --variant "$variant" --layout stock \
+            --build-dir "DAIKIN/.pio/build/$board-mi-home" --partitions "$partitions" \
+            --output "build/budget-$build.json"
+          (
+            cd "build/$build-release"
+            sha256sum -c SHA256SUMS
+            grep -q 'mi-home.ota.bin' README.md
+            grep -q 'github.com/haohaozi328-arch/miot-ble-sdk' README.md
+          )
       - uses: actions/upload-artifact@v4
         with:
           name: daikin-${{ matrix.variant }}-firmware

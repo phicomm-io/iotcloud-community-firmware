@@ -1,3 +1,4 @@
+#ifdef PHICOMM_MIOT_BLE
 #ifndef IOTCLOUD_HUB
 #include "mi_home_ble.h"
 
@@ -471,4 +472,5 @@ void miHomeBleOnGattWrite(uint16_t chr, const uint8_t *data, size_t len) {
   }
 }
 
+#endif
 #endif

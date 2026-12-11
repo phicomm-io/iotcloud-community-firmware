@@ -24,9 +24,15 @@
         await command('mi_home_ble.wake');
         toast(text('请在两分钟内打开米家设备页', 'Open the device in Mi Home within two minutes'));
       });
+      const source = (label, href) => h('a', {href, target: '_blank', rel: 'noopener noreferrer'}, label);
       page.append(h('section', {class: 'card stack', id: 'miHomeBleSettings'},
         h('h2', {}, text('米家蓝牙', 'Mi Home Bluetooth')),
-        h('div', {class: 'form-actions'}, wake, clear)));
+        h('div', {class: 'form-actions'}, wake, clear),
+        h('div', {class: 'form-actions'},
+          source('MIoT BLE SDK', 'https://github.com/haohaozi328-arch/miot-ble-sdk'),
+          source('daikin-t3pro', 'https://github.com/MYHealer/daikin-t3pro'),
+          source('airm_daikin_ss006', 'https://github.com/Van64-A/airm_daikin_ss006'),
+          source('daikin-air-sensor', 'https://github.com/louliangsheng/daikin-air-sensor'))));
     };
     return start.call(this, device);
   };

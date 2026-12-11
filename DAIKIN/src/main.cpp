@@ -61,7 +61,7 @@ extern "C" {
 }
 #include "web.h"
 #include "../../common/connection_services.h"
-#ifndef IOTCLOUD_HUB
+#ifdef PHICOMM_MIOT_BLE
 #include "xiaomi_iot/mi_home_ble.h"
 #endif
 
@@ -101,12 +101,14 @@ static constexpr size_t configCapacity=16384;
 static constexpr size_t configCapacity=6144;
 #endif
 static DynamicJsonDocument config(configCapacity);
-static constexpr uint8_t supportedConnections=PH_CONN_HTTP|PH_CONN_MQTT|PH_CONN_UDP|
+static constexpr uint8_t supportedConnections=PH_CONN_HTTP|PH_CONN_MQTT|PH_CONN_UDP
 #ifdef IOTCLOUD_HUB
-    PH_CONN_BEMFA;
-#else
-    PH_CONN_XIAOMI;
+    |PH_CONN_BEMFA
 #endif
+#ifdef PHICOMM_MIOT_BLE
+    |PH_CONN_XIAOMI
+#endif
+    ;
 static std::atomic<uint8_t> desiredConnections{PH_CONN_HTTP};
 static std::atomic<bool> connectionsQuiesced{false};
 static std::atomic<bool> fullHttp{true};
@@ -118,7 +120,7 @@ static void loadConnections(){
 #ifdef IOTCLOUD_HUB
   if(config["hub"]["bemfa"]["enabled"]==true)legacy|=PH_CONN_BEMFA;
 #endif
-  desiredConnections=ph_connections_desired(config["connections"] | 0,legacy,supportedConnections);
+  desiredConnections=(ph_connections_desired(config["connections"] | 0,legacy,supportedConnections | PH_CONN_XIAOMI) & supportedConnections);
 }
 static bool connectionEnabled(uint8_t service){return (desiredConnections.load() & service)!=0;}
 static bool configRecovery=false;
@@ -524,10 +526,10 @@ static bool pollConnections(){
 #endif
       ;
   const bool pairing=
-#ifdef IOTCLOUD_HUB
-      false;
-#else
+#ifdef PHICOMM_MIOT_BLE
       miHomeBlePairingActive();
+#else
+      false;
 #endif
   const bool provisioning=WiFi.scanComplete()==WIFI_SCAN_RUNNING ||
       ((WiFi.getMode() & WIFI_AP) && WiFi.status()!=WL_CONNECTED) || wifiRestart
@@ -567,9 +569,11 @@ static bool pollConnections(){
     hubBemfaRestart=false;
     if(!hubReload)startBemfa();
   }
-  const bool bleQuiesced=true;
-#else
+#endif
+#ifdef PHICOMM_MIOT_BLE
   const bool bleQuiesced=miHomeBleSetEnabled(running & PH_CONN_XIAOMI);
+#else
+  const bool bleQuiesced=true;
 #endif
   wasPaused=paused;
   connectionsQuiesced=ota && bleQuiesced;
@@ -623,7 +627,7 @@ void loop(){
 #endif
   if(haBirth&&outputReady){haBirth=false;discovery();}
   if(outputReady&&due(now,nextPublish)){nextPublish=now+5000;publishState();}
-#ifndef IOTCLOUD_HUB
+#ifdef PHICOMM_MIOT_BLE
   if (miHomeBleStarted()) {
     static uint32_t nextMiHomeSample = 0;
     if (due(now, nextMiHomeSample)) {

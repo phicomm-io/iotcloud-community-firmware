@@ -15,6 +15,7 @@ Project-maintained code uses GPL-3.0. SDKs and third-party components retain the
 | newlib 数字转换：[common/json_numeric](common/json_numeric/) | David M. Gay / AT&T / Lucent 和 Berkeley 的许可保留于源文件头；[完整通知汇集](licenses/newlib-numeric.txt) |
 | TC1 中保留的 MXCHIP 示例代码 | [TC1/TC1.mk](TC1/TC1.mk)、[mico_config.h](TC1/mico_config.h)、[app_httpd.c](TC1/http_server/app_httpd.c)、[app_httpd.h](TC1/http_server/app_httpd.h) 和 [ota_server.h](TC1/ota_server/ota_server.h)保留各自 MIT 许可及版权头 |
 | HomeSpan：[DAIKIN/lib/HomeSpan](DAIKIN/lib/HomeSpan/) | MIT；1.9.1，提交 `d6fcc50a0b44c559780db1cef5e14078e2f41541`。[原许可](DAIKIN/lib/HomeSpan/LICENSE)与[上游及修改索引](DAIKIN/lib/HomeSpan/UPSTREAM.json)保留；用于开发中的 `hub` HAP 桥接 |
+| MIoT BLE SDK：[common/xiaomi_iot/miot-ble-sdk](common/xiaomi_iot/miot-ble-sdk/) | 米家 BLE 研究组件。[许可](common/xiaomi_iot/miot-ble-sdk/LICENSE)与[声明](common/xiaomi_iot/miot-ble-sdk/NOTICE.md)随源码保留 |
 
 本产品包含由加州大学伯克利分校开发的软件。This product includes software developed by the University of California, Berkeley. 此归属说明对应 `common/json_numeric/scan.c` 的随附许可。
 
@@ -29,8 +30,6 @@ Project-maintained code uses GPL-3.0. SDKs and third-party components retain the
 | ArduinoJson 6.21.5 | 同一 PlatformIO 配置；位于 `DAIKIN/.pio/libdeps/<环境>/ArduinoJson`。MIT，[原许可](https://github.com/bblanchon/ArduinoJson/blob/v6.21.5/LICENSE.txt) |
 | 统一前端 | [frontend.lock.json](frontend.lock.json) 固定完整提交和压缩包 SHA-256，构建缓存位于 `build/frontend/<提交>`。第三方组件见对应前端版本的源码、依赖锁和制品内声明 |
 | ARM GCC / newlib、Python、PlatformIO、构建与测试工具 | 工具链和 Python 获取方式见[构建依赖](docs/public/build-deps.md)；Node 测试依赖见 [package-lock.json](package-lock.json)。各工具许可随包保留 |
-
-| MIoT BLE SDK：[DAIKIN/src/xiaomi_iot/miot-ble-sdk](DAIKIN/src/xiaomi_iot/miot-ble-sdk/) | 米家 BLE 研究组件。[许可](DAIKIN/src/xiaomi_iot/miot-ble-sdk/LICENSE)与[声明](DAIKIN/src/xiaomi_iot/miot-ble-sdk/NOTICE.md)随源码保留 |
 
 ## 历史 WebUI 许可文本 / Historical WebUI notices
 

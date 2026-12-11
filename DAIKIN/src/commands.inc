@@ -293,7 +293,7 @@ static void capabilities(JsonObject out){
   if(!strcmp(name,"co2.calibrate")||!strcmp(name,"indicator.set"))continue;
 #endif
   a.add(name);}
-#ifndef IOTCLOUD_HUB
+#ifdef PHICOMM_MIOT_BLE
   a.add("mi_home_ble.unbind");
   a.add("mi_home_ble.wake");
 #endif
@@ -347,7 +347,7 @@ static bool validConfig(JsonObjectConst candidate){
 #endif
   if(candidate.containsKey("connections") &&
      (!candidate["connections"].is<uint8_t>() || !(candidate["connections"].as<uint8_t>() & PH_CONN_SAVED) ||
-      (candidate["connections"].as<uint8_t>() & ~(supportedConnections | PH_CONN_SAVED))))return false;
+      (candidate["connections"].as<uint8_t>() & ~(supportedConnections | PH_CONN_SAVED | PH_CONN_XIAOMI))))return false;
   if(candidate.containsKey("_version")&&(!candidate["_version"].is<unsigned>()||candidate["_version"].as<unsigned>()!=1))return false;
   for(JsonPairConst kv:candidate){
     String section=kv.key().c_str();
@@ -385,7 +385,11 @@ static String execute(const String &body,bool binary=true){
      phv_get(&envelope,"action",&readAction)){
     const bool mediaStatus=phv_equal_text(&readAction,"screen.media.get")||phv_equal_text(&readAction,"screen.push.get");
     const bool shortStatus=phv_equal_text(&readAction,"screen.link.get")||phv_equal_text(&readAction,"screen.stream.get");
-    if(phv_equal_text(&readAction,"services.get")||phv_equal_text(&readAction,"services.set")||phv_equal_text(&readAction,"mi_home_ble.unbind")||phv_equal_text(&readAction,"mi_home_ble.wake")){
+    if(phv_equal_text(&readAction,"services.get")||phv_equal_text(&readAction,"services.set")
+#ifdef PHICOMM_MIOT_BLE
+       ||phv_equal_text(&readAction,"mi_home_ble.unbind")||phv_equal_text(&readAction,"mi_home_ble.wake")
+#endif
+       ){
       requestCapacity=1024;replyCapacity=1024;
     }else if(mediaStatus){
       // Both reject all params. Keep the full queue/history reply budget.
@@ -444,7 +448,8 @@ static String execute(const String &body,bool binary=true){
         else{
           const uint8_t changed=desired^desiredConnections.load();
           DynamicJsonDocument next(config);
-          next["connections"]=desired|PH_CONN_SAVED;
+          const uint8_t previous=config["connections"] | 0;
+          next["connections"]=desired|PH_CONN_SAVED|(previous & PH_CONN_XIAOMI & ~supportedConnections);
           if(!saveConfig(next))code="storage_error";
           else {
             code="accepted";
@@ -459,7 +464,7 @@ static String execute(const String &body,bool binary=true){
         for(unsigned i=0;i<5;++i)if(supportedConnections&(1u<<i))
           data[ph_connection_name(i)]=bool(desired&(1u<<i));
     }else if(action=="status.get")state(data);
-#ifndef IOTCLOUD_HUB
+#ifdef PHICOMM_MIOT_BLE
     else if(action=="mi_home_ble.unbind"){
       if(params.size())code="invalid_params";
       else if(miHomeBleForgetBinding())data["cleared"]=true;

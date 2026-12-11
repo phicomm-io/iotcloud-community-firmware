@@ -68,6 +68,17 @@ G3 每秒更新屏幕时钟和提醒状态时，先保留有时限的完整 HTTP
 ./DAIKIN/build.sh
 ```
 
+### G2 / G3 米家独立构建
+
+普通版和 Hub 版关闭米家编译配置。G2、G3 可按需构建带米家蓝牙的固件。刷入米家构建后，在 WebUI 的「连接服务」开启「米家蓝牙」。清除配对和允许手机直连位于「通用设置」。
+
+```sh
+PHICOMM_FIRMWARE_VARIANT=mi-home ./DAIKIN/build.sh
+PHICOMM_FIRMWARE_VARIANT=g3-mi-home ./DAIKIN/build.sh
+```
+
+G2 的产物位于 `build/daikin-mi-home-release/`，G3 的产物位于 `build/daikin-g3-mi-home-release/`。每个目录的 `README.md` 列出对应 OTA、全量镜像和源码链接。米家 SDK 按其独立许可提供。协议与参考项目见 [MIoT BLE SDK](https://github.com/haohaozi328-arch/miot-ble-sdk)、[daikin-t3pro](https://github.com/MYHealer/daikin-t3pro)、[airm_daikin_ss006](https://github.com/Van64-A/airm_daikin_ss006) 和 [daikin-air-sensor](https://github.com/louliangsheng/daikin-air-sensor)。
+
 本地开发 Hub 前端时，先在前端仓库用 `VITE_HUB=1` 构建，再明确指定该产物目录。打包器检查 `frontend-build.json` 的 Hub 模式，避免混入 Cloud 页面或旧的默认构建目录；正式锁定归档仍由 `frontend.lock.json` 校验。
 
 ```sh

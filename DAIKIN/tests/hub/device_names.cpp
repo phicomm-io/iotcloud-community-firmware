@@ -1,5 +1,6 @@
 // Compile the production command dispatcher; only SDK and durable-save edges
 // are adapters. The existing auth-storage suite exercises that save edge.
+#include <atomic>
 #include <cstdlib>
 #include <stdlib.h>
 static size_t jsonAllocationCount=0,jsonFailAt=0;
@@ -42,6 +43,7 @@ static bool homeFactoryReset(){return true;}
 static bool resetConfiguration(){return true;}
 static void hubRestoreChanged(){}
 static void hubUpstreamChanged(){}
+static void hubConnectionSettingsChanged(bool,bool){}
 static bool saveConfig(DynamicJsonDocument &candidate){
   ++saves;
   if(!saveReady || candidate.overflowed())return false;

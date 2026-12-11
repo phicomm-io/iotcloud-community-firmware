@@ -1,3 +1,4 @@
+#ifdef PHICOMM_MIOT_BLE
 #include "mi_home_ble.h"
 
 #if !defined(IOTCLOUD_BRY88_SCREEN) && !defined(IOTCLOUD_HUB)
@@ -154,4 +155,5 @@ extern "C" int miBleBackendNotify(uint16_t chr, const uint8_t *data,
   return characteristic->notify(data, length, connection) ? 0 : -1;
 }
 
+#endif
 #endif

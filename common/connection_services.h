@@ -51,7 +51,7 @@ static inline bool ph_http_basic_action(const char *action)
            !strncmp(action, "ota.", 4) || !strcmp(action, "capabilities.get") ||
            !strcmp(action, "info.get") || !strcmp(action, "status.get") ||
            !strcmp(action, "config.get") || !strcmp(action, "system.reboot")
-#ifdef ARDUINO
+#ifdef PHICOMM_MIOT_BLE
            || !strncmp(action, "mi_home_ble.", 12)
 #endif
            ;

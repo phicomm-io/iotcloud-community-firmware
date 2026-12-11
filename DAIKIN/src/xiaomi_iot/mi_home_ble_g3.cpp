@@ -1,3 +1,4 @@
+#ifdef PHICOMM_MIOT_BLE
 #include "mi_home_ble.h"
 
 #ifdef IOTCLOUD_BRY88_SCREEN
@@ -340,3 +341,4 @@ extern "C" int miBleBackendNotify(uint16_t chr, const uint8_t *data,
 }
 
 #endif  // IOTCLOUD_BRY88_SCREEN
+#endif
