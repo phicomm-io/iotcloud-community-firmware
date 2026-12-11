@@ -84,6 +84,18 @@ function deviceDownload(model, release, variants, snapshot, native = false) {
  button.addEventListener('click',()=>{if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');});
  dialog.addEventListener('close',()=>button.focus());card.append(button,dialog);return card;
 }
+function miHomeCard(tag, model) {
+ const downloads = ReleaseNotesClient.miHomeDownloads(tag, model);
+ if (!downloads) return null;
+ const generation = model === 'daikin' ? 'G2' : 'G3';
+ const card = el('article');
+ card.className = 'firmware-device';
+ card.dataset.miHomeModel = model;
+ const title = t(`大金空气质量检测（${generation}）|米家版`, `Daikin air quality monitor (${generation}) | Mi Home`);
+ card.append(el('h4', title), el('p', tag));
+ ReleaseNotesClient.appendMiHomeDownload(card, model, title + ' · ' + tag, downloads, english);
+ return card;
+}
 function screenAssets(release, snapshot) {
  const links=el('div');links.className='card-links';
  for(const [kind,label] of [['firmware',t('屏幕 MCU','Screen MCU')],['bootstrap',t('屏幕恢复镜像（可选）','Screen recovery image (optional)')],['font',t('32 px 中文字库','32 px Chinese font')],['migration',t('免拆迁移工具与教程','Wireless migration tools and guide')]]){
@@ -96,7 +108,11 @@ function screenAssets(release, snapshot) {
 function releaseCard(release, latest, snapshot, candidate = false) {
  const box=el(latest||candidate?'article':'details');box.className='release';
  const head=el(latest||candidate?'h3':'summary',release.tag);box.append(head);
- if(latest||candidate){const badge=el('span',candidate?t('Beta（RC）','Beta (RC)'):t('稳定最新版','Latest stable'));badge.className='tag';head.append(badge);}
+ if (latest || candidate) {
+  const channel = ReleaseNotes.parseVersion(release.tag).stage === 'rc' ? 'RC' : 'Beta';
+  const badge = el('span', candidate ? channel : t('稳定最新版', 'Latest stable'));
+  badge.className = 'tag'; head.append(badge);
+ }
  const devices=el('div');devices.className='firmware-devices';
  for(const [model,original] of orderedModels(release.models))devices.append(deviceDownload(model,release,[['full',original],...Object.entries(original.variants||{})],snapshot));
  const nativeNode=document.getElementById('native-downloads');
@@ -104,7 +120,13 @@ function releaseCard(release, latest, snapshot, candidate = false) {
   const native=JSON.parse(nativeNode.textContent).releases.find(r=>r.tag===release.tag);
   if(native)for(const [model,value] of orderedModels(native.models))if(!release.models[model])devices.append(deviceDownload(model,release,[['full',value]],snapshot,true));
  }
- [...devices.children].sort((a,b)=>modelOrder.indexOf(a.dataset.downloadModel)-modelOrder.indexOf(b.dataset.downloadModel)).forEach(card=>devices.append(card));
+ const orderedDevices = [...devices.children].sort((a, b) =>
+  modelOrder.indexOf(a.dataset.downloadModel) - modelOrder.indexOf(b.dataset.downloadModel));
+ for (const card of orderedDevices) {
+  devices.append(card);
+  const miHome = miHomeCard(release.tag, card.dataset.downloadModel);
+  if (miHome) devices.append(miHome);
+ }
  const notes=el('details');notes.className='release-notes';notes.append(el('summary',t('本版变化','Changes in this release')),reviewedNotes(release,snapshot.manifest));
  box.append(devices,link(t('SHA256 校验文件','SHA256 checksums'),`/releases/${release.tag}/SHA256SUMS`,snapshot.source),link(t('原始单版本说明 ↗','Original release notes ↗'),release.notes,snapshot.source),notes);
  return box;

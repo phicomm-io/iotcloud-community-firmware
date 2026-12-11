@@ -26,7 +26,7 @@ function device(data, status=200) {return {fetch:async()=>new Response(JSON.stri
 function abortable() {return (_url,{signal}) => new Promise((_resolve,reject)=> {if(signal.aborted) reject(new DOMException('aborted','AbortError'));else signal.addEventListener('abort',()=>reject(new DOMException('aborted','AbortError')),{once:true});});}
 function mounted({url='https://phicomm-io.github.io/guides/release-log.html', locale='zh', client={}}={}) {
   const dom = new JSDOM(fixture[locale], {url}); const app=dom.window.document.querySelector('[data-release-notes]');
-  const controller = Page.mount(app,{Notes,Client:{snapshot:async()=>snapshot,readDevice:async()=>({model:'a1',variant:'full',version:'0.9.14'}),...client}});
+  const controller = Page.mount(app,{Notes,Client:{...Client,snapshot:async()=>snapshot,readDevice:async()=>({model:'a1',variant:'full',version:'0.9.14'}),...client}});
   const field=id=>dom.window.document.getElementById('notes-'+id);
   const change=(id,value)=>{field(id).value=value;field(id).dispatchEvent(new dom.window.Event('change',{bubbles:true}));};
   const submit=()=>field('form').dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));
@@ -258,7 +258,7 @@ async function controllerHomepage({locale='zh',releases=[],fallback=false,candid
   const dom=new JSDOM(readFileSync(root+'/site/'+(locale==='en'?'index-en.html':'index.html'),'utf8'),
     {url:'https://phicomm-io.github.io/'+(locale==='en'?'en/':''),runScripts:'outside-only'});
   if(nativeCatalog){const node=dom.window.document.createElement('script');node.id='native-downloads';node.type='application/json';node.textContent=JSON.stringify(nativeCatalog);dom.window.document.head.append(node);}
-  Object.assign(dom.window,{ReleaseNotes:Notes,ReleaseNotesClient:{snapshot:async(_source,options={})=>{if(options.channel==='candidate'){if(candidateError)throw candidateError;return candidateSnapshot||f.candidate;}return f.stable;}},AbortController,
+  Object.assign(dom.window,{ReleaseNotes:Notes,ReleaseNotesClient:{...Client,snapshot:async(_source,options={})=>{if(options.channel==='candidate'){if(candidateError)throw candidateError;return candidateSnapshot||f.candidate;}return f.stable;}},AbortController,
     fetch:async url=>{calls.push(String(url));return {ok:!fallback||calls.length>1,status:503,json:async()=>releases};}});
   try {
     await dom.window.eval(readFileSync(root+'/site/releases.js','utf8'));
@@ -317,7 +317,7 @@ test('homepage lists all ten RC targets separately from stable, including after 
     try {
       const d=p.dom.window.document,area=d.getElementById('candidate-releases');
       assert.match(area.querySelector('h3').textContent,/v1\.0\.0-rc/);
-      assert.match(area.querySelector('.tag').textContent,/Beta.*RC/);
+      assert.equal(area.querySelector('.tag').textContent,'RC');
       assert.equal(area.querySelectorAll('a[href$=".ota.bin.signed"]').length,10);
       assert.deepEqual([...area.querySelectorAll('[data-download-model]')].map(n=>n.dataset.downloadModel),['tc1','m1','a1','daikin']);
       assert.equal(area.querySelectorAll('dialog').length,4);

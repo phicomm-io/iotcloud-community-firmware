@@ -18,13 +18,13 @@ def body(manifest, locale):
 <h1>{t('更新日志','Release Log')}</h1>
 <p>{t('按日期和版本查阅更新，也可以比较两个固件版本的变化。', 'Browse changes by date and release, or compare two firmware versions.')}</p>
 <p><a class="btn" href="{'../../en/' if english else '../'}#releases">{t('固件下载', 'Firmware downloads')}</a></p>
-<div class="notes-fields"><label for="notes-channel">{t('发布渠道', 'Release channel')}<select id="notes-channel" disabled><option value="stable">{t('稳定版', 'Stable releases')}</option><option value="candidate">{t('Beta（RC）', 'Beta (RC)')}</option></select></label></div>
+<div class="notes-fields"><label for="notes-channel">{t('发布渠道', 'Release channel')}<select id="notes-channel" disabled><option value="stable">{t('稳定版', 'Stable releases')}</option><option value="candidate">Beta</option></select></label></div>
 <div class="notes-tabs" role="tablist" aria-label="{t('查看方式', 'View')}">
 <button type="button" role="tab" id="notes-history-tab" aria-controls="notes-history" aria-selected="true">{t('版本历史', 'Version history')}</button>
 <button type="button" role="tab" id="notes-compare-tab" aria-controls="notes-comparison" aria-selected="false">{t('升级差异', 'Upgrade comparison')}</button>
 </div>
 <section id="notes-candidates" aria-labelledby="notes-candidates-title" hidden>
-<h2 id="notes-candidates-title">{t('Beta 下载（RC）', 'Beta downloads (RC)')}</h2>
+<h2 id="notes-candidates-title">{t('Beta 下载', 'Beta downloads')}</h2>
 <p>{t('Beta 用于功能预览，RC 用于正式发布前验证。请按设备型号和固件类型选择。', 'Beta builds are for preview testing. RC builds are for release qualification. Choose your device model and firmware variant.')}</p>
 <p id="notes-candidate-status" role="status" aria-live="polite"></p>
 <div id="notes-candidate-downloads"></div>
