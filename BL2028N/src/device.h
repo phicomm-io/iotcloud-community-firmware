@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #pragma once
+#include "../common/connection_services.h"
+#define PH_S30_SERVICES (PH_CONN_HTTP | PH_CONN_MQTT | PH_CONN_UDP)
 #include "../protocol/typed_wire.h"
 #include "meter.h"
 #include "../protocol/power_trigger.h"
@@ -20,7 +22,7 @@ typedef struct {
     uint32_t report_seconds;
     char name[64], socket_name[64];
     uint16_t power_next_id;
-    uint8_t last_relay, reserved;
+    uint8_t last_relay, connection_services;
     ph_power_rule power_rules[PH_POWER_RULES_MAX];
     int16_t timezone;
     uint16_t time_reserved;

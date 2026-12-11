@@ -65,6 +65,7 @@ class Trial:
 def basic(host,run,idle):
  t=Trial(host,run,idle)
  try:
+  assert t.command("heap-enable-lan", "services.set", {"udp": True})["code"] == "accepted"
   before=t.http()['sequence'];codes={};total=0
   for f in (1,2):
    for n in range(20):

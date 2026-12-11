@@ -156,6 +156,7 @@ static int error_number(void) { return 0; } /* negative rc + 0 means unknown */
 static void yield(void) { mico_thread_msleep(1); }
 static uint32_t now(void) { return mico_rtos_get_time(); }
 static const ph_http_io io={now,open_listener,limit,accept_one,nonblock,wait_ready,receive,transmit,close_one,retry,error_number,yield,publish};
+#include "../connection_services_mico.h"
 static void owner(mico_thread_arg_t arg)
 {
     (void)arg;
@@ -168,8 +169,10 @@ static void owner(mico_thread_arg_t arg)
             while(lifecycle==1 && server.running) {
                 ph_http_server_step(&server);
 #ifdef PHICOMM_BEMFA
-                bemfa_poll(&owner_thread);
-                bemfa_dispatch(&owner_thread);
+                if ((ph_mico_connections() & PH_CONN_BEMFA) && !ph_mico_connections_paused()) {
+                    bemfa_poll(&owner_thread);
+                    bemfa_dispatch(&owner_thread);
+                } else bemfa_stop();
 #endif
             }
             ph_http_server_close(&server);

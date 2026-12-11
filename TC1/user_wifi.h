@@ -23,6 +23,7 @@ enum
 OSStatus WifiScanStart(void);
 #include "../common/typed_wire.h"
 bool WifiScanMp(ph_writer *out);
+bool tc1_wifi_provisioning(void);
 extern char wifi_status;
 
 typedef struct {

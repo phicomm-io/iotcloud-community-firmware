@@ -200,6 +200,15 @@ static int screenTvocWarmup(uint32_t now) {
   const uint32_t elapsed = uint32_t(now - screenSnapshotAt) / 1000;
   return seconds > elapsed ? int(seconds - elapsed) : 0;
 }
+static float screenBatteryPercent(uint32_t now) {
+  JsonVariantConst status = screenSnapshot["status"];
+  if (uint32_t(now - screenSnapshotAt) >= 20000 ||
+      status["battery_status"].as<unsigned>() != 0x51 ||
+      !status["battery"].is<unsigned>())
+    return NAN;
+  const unsigned percent = status["battery"].as<unsigned>();
+  return percent <= 100 ? float(percent) : NAN;
+}
 static void screenStatus(JsonObject out) {
   out["hardware_model"] = "BRY88BBA15G";
   out["cpu_frequency_mhz"] = getCpuFrequencyMhz();

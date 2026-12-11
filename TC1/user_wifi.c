@@ -118,6 +118,13 @@ static struct {char ssid[33];int rssi,security;} scan_results[WIFI_SCAN_MAX];
 static int scan_count;
 static bool scan_busy;
 static mico_time_t scan_started;
+bool tc1_wifi_provisioning(void) {
+    mico_time_t now;mico_time_get_time(&now);
+    mico_rtos_lock_mutex(&scan_lock);
+    if(scan_busy && (mico_time_t)(now-scan_started)>=20000)scan_busy=false;
+    bool busy=scan_busy || wifi_config_ap_active || wifi_trial.active;
+    mico_rtos_unlock_mutex(&scan_lock);return busy;
+}
 OSStatus WifiScanStart(void) {
     mico_rtos_lock_mutex(&scan_lock);
     if(scan_busy){mico_rtos_unlock_mutex(&scan_lock);return kNoErr;}

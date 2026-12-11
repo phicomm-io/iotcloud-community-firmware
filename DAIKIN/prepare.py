@@ -11,10 +11,19 @@ import sys
 root = Path(env['PROJECT_DIR']).parent
 sys.path.insert(0, str(root / 'tools'))
 from frontend_release import fetch
+from embed_connection_services import embed_connection_services
 from check_version import resolve_version
 local = os.environ.get('PHICOMM_FRONTEND_SOURCE')
-screen = env['PIOENV'] == 'bry88bba15g'
+screen = env['PIOENV'].startswith('bry88bba15g')
+mi_home = env['PIOENV'] in ('bry88ab-mi-home', 'bry88bba15g-mi-home')
 variant = 'hub' if env['PIOENV'] == 'bry88ab-hub' else 'full'
+
+if mi_home and not screen:
+    env.Append(CPPDEFINES=['PHICOMM_MIOT_BLE'])
+    sdk = root/'common/xiaomi_iot/miot-ble-sdk'
+    env.Append(CPPPATH=[str(sdk/'include')])
+    env.BuildSources('$BUILD_DIR/miot-ble', str(sdk/'src'))
+    env.BuildSources('$BUILD_DIR/miot-esp32', str(sdk/'port/esp32'))
 
 def compress_text(content):
     import zopfli.gzip
@@ -57,13 +66,34 @@ if variant == 'hub':
     standalone = hub_root/'standalone-daikin.html'
     if not (hub_root/'index.html').is_file() or not standalone.is_file():
         raise RuntimeError('Hub shared frontend missing; build the shared frontend with VITE_HUB=1')
-    data = compress_text(standalone.read_bytes())
+    page = standalone.read_bytes()
+    # The exported Hub page starts its UI from its last external script.
+    start = page.rfind(b'<script src="/iotcloud/device-assets/')
+    data = compress_text(embed_connection_services(page, before=start))
 if local:
     inputs = [p for folder in ('common/web', 'DAIKIN/web') for p in (source/folder).rglob('*') if p.is_file() and p.suffix in ('.js','.css','.html','.py')]
     frontend['source_sha256'] = {p.relative_to(source).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(inputs)}
     patch = subprocess.check_output(['git','-C',str(source),'diff','--binary','HEAD','--','common/web','DAIKIN/web'])
     frontend['tracked_patch_sha256'] = hashlib.sha256(patch).hexdigest()
 frontend['gzip_sha256'] = hashlib.sha256(data).hexdigest()
+if variant == 'full':
+    page = embed_connection_services(gzip.decompress(data))
+    data = gzip.compress(page, mtime=0)
+    frontend['adapted_gzip_sha256'] = hashlib.sha256(data).hexdigest()
+frontend['mi_home_ble'] = mi_home
+if mi_home:
+    # Board settings use the shared UI and the locked command transport.
+    extension = (root/'common/web/mi_home_ble.js').read_bytes()
+    marker = b'UI.start('
+    if page.count(marker) != 1:
+        raise RuntimeError('Could not locate the Daikin settings entry point')
+    script = page.rfind(b'<script>', 0, page.index(marker))
+    if script < 0:
+        raise RuntimeError('Daikin settings script is missing')
+    page = page[:script] + b'<script>' + extension + b'</script>' + page[script:]
+    data = gzip.compress(page, mtime=0)
+    frontend['mi_home_settings_sha256'] = hashlib.sha256(extension).hexdigest()
+    frontend['adapted_gzip_sha256'] = hashlib.sha256(data).hexdigest()
 out = root/'DAIKIN/generated'/env['PIOENV']
 out.mkdir(parents=True, exist_ok=True)
 (out/'web.h').write_text('#pragma once\nstatic const unsigned char web_data[] = {' + ','.join(map(str,data)) + '};\n')

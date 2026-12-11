@@ -455,10 +455,10 @@ bool ph_auth_credential_commit(ph_auth_state*s,const char*password,bool force,
     if(!s||!password||strlen(password)>32||!commit)return false;
     ph_auth_private_lock(s);
     changed=force||strcmp(password,s->credential)!=0;
-    next=changed?ph_auth_store_empty_value():&s->store;
+    next=changed?NULL:&s->store;
     ok=commit(user,next);
     if(ok&&changed) {
-        s->store=*next;
+        ph_auth_store_empty(&s->store);
         memset(s->http,0,sizeof(s->http));
         memset(s->local,0,sizeof(s->local));
         memset(s->credential,0,sizeof(s->credential));

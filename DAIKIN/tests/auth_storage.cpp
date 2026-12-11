@@ -39,6 +39,7 @@ static bool webPending=false,webDone=false,webAuthRequired=false,otaActive=false
 static String execute(const String&){++dispatched;return "executed";}static String backupExecute(){++dispatched;return "backup";}static void hubApiExecute(){++dispatched;}static bool mqttStateJson(String&,char*,int,bool){++dispatched;return true;}
 static unsigned invalidations=0;static void invalidateBusinessStatusCache(){++invalidations;}static bool businessStatusReady=false;static String cachedHttpStatus(){return "cached";}
 static bool resetSensorCalibration(){return true;}
+static void loadConnections(){}
 #include "transaction.inc"
 static void boot(){localAuthReady=false;configRecovery=false;config=DynamicJsonDocument(16384);String wire=loadAuthConfigText();auto error=deserializeJson(config,wire.c_str(),wire.length());if(error)fprintf(stderr,"boot wire %s error %s\n",wire.c_str(),error.c_str());assert(!error);config.shrinkToFit();updatePassword();initLocalAuth();assert(localAuthReady&&!configRecovery);}
 static void compactCodec(){
@@ -115,4 +116,5 @@ int main(){
  retirementTrust();
 #endif
  puts("production atomic config/pair storage PASS");
+ return 0;
 }

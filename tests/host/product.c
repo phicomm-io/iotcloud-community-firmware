@@ -3,6 +3,7 @@
 #include "mico.h"
 #include "mico_system.h"
 #include "../../common/phicomm_features.h"
+#include "../../common/connection_services_mico.h"
 extern uint64_t host_now(void);
 static uint64_t started;
 static unsigned duration=10;
@@ -12,6 +13,9 @@ uint8_t device_language_get(void){return features.language==1?1:0;}
 /* This harness exercises the original broker; Bemfa has its own dual-owner
  * protocol fixture. Keep the original broker enabled in these scenarios. */
 bool bemfa_primary_enabled(void){return true;}
+uint8_t ph_mico_connections(void){return PH_CONN_HTTP | PH_CONN_MQTT;}
+bool ph_mico_connections_paused(void){return false;}
+const char *ph_mico_save_connections(uint8_t desired){(void)desired;return "accepted";}
 static void (*scheduled_worker)(mico_thread_arg_t);
 static mico_thread_arg_t scheduled_argument;
 int mico_rtos_create_thread(void *output,int priority,const char *name,void (*fn)(mico_thread_arg_t),unsigned stack,int argument){

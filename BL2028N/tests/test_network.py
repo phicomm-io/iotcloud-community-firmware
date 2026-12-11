@@ -130,6 +130,10 @@ class Network(unittest.TestCase):
   try:
    cls.broker.wait('/availability',lambda p:p==b'online')
    cls.token=cls.login('secret')
+   test=cls()
+   services=test.command('services.get')['data']
+   assert services=={'http':True,'mqtt':True,'udp':False},services
+   assert test.command('services.set',{'udp':True},'enable-lan')['code']=='accepted'
   except BaseException:
    cls.process.terminate();cls.process.wait(5);cls.broker.close();cls.err.close();raise
  @classmethod
@@ -355,7 +359,9 @@ class Network(unittest.TestCase):
   self.assertEqual(topic,previous+'/result');self.assertEqual(UNPACK[1](p)['code'],'accepted')
   self.assertTrue(self.api()['ota_active'])
   power=self.api()['power']
-  self.assertEqual(self.command('outlet.set',{'on':not power},'during-ota')['code'],'busy')
+  request=PACK[1]({'action':'outlet.set','params':{'on':not power},'request_id':'during-ota'})
+  status,_,body=self.http('POST','/api/v1/command',request,{'Content-Type':'application/msgpack'})
+  self.assertEqual((status,UNPACK[1](body)['code']),(503,'busy'))
   self.assertEqual(self.api()['power'],power)
   with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:
    s.bind(('127.0.0.2',0));s.settimeout(.4);time.sleep(.2)

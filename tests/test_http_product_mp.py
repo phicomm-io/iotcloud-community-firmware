@@ -25,6 +25,7 @@ class HTTPProductMP(unittest.TestCase):
     def test_admission_and_busy_recovery(self):self.run_case('admission')
     def test_allocation_failures_release_claim_and_owned_output(self):self.run_case('failures')
     def test_synchronous_borrow_and_response_ownership(self):self.run_case('ownership')
+    def test_wifi_provisioning_retains_basic_commands(self):self.run_case('provisioning')
     def test_fixed_busy_and_message_mime_without_heap(self):self.run_case('fixed')
 
 if __name__=='__main__':unittest.main()

@@ -141,11 +141,12 @@ static void stopBemfa() {
 }
 static void startBemfa() {
   stopBemfa();
-  if (config["hub"]["bemfa"]["enabled"] != true) {
+  if (!connectionEnabled(PH_CONN_BEMFA)) {
     hubRelay.status = "disabled";
     return;
   }
   bemfaConfiguredKey = config["hub"]["bemfa"]["api_key"] | "";
+  if(bemfaConfiguredKey.isEmpty()){hubRelay.status="configuration_error";return;}
   for (JsonObjectConst map :
        config["hub"]["bemfa"]["mappings"].as<JsonArrayConst>())
     bemfaTopics.push_back(map["topic"] | "");

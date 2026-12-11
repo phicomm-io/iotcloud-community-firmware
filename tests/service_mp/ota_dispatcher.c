@@ -2,6 +2,8 @@
  * service/OTA backends. No production source is copied or rewritten. Ordinary
  * tests separately link the complete actual service.c translation unit. */
 #include "common/service_mp.h"
+#include "common/connection_services_mico.h"
+#include "common/connection_services_mp.h"
 #include "mico.h"
 #include "sha.h"
 #include <ctype.h>

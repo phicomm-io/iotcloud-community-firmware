@@ -356,8 +356,10 @@ static ph_mqtt_publication ha_publication;
 static bool co2_discovered,pressure_discovered,particles_discovered;
 static uint32_t particles_at;
 static int old_co2_fresh,old_pressure_fresh,old_brightness,old_fresh;
+#include "../common/connection_services_mico.h"
 static int session_prepare(void *context,ph_mqtt_connection *spec) {
     (void)context;
+    if (!(ph_mico_connections() & PH_CONN_MQTT) || ph_mico_connections_paused()) return PH_MQTT_PREPARE_WAIT;
         session_display_reset();
         ota_job_poll();
         m1_config_get(&cfg); mqtt_state_get(&state);
@@ -557,7 +559,7 @@ static bool session_valid(void *context) {
     (void)context;
     m1_config_get(&current);
     mqtt_state_get(&state);
-    bool valid=state.wifi_connected && same_connection(&cfg,&current) &&
+    bool valid=(ph_mico_connections() & PH_CONN_MQTT) && !ph_mico_connections_paused() && state.wifi_connected && same_connection(&cfg,&current) &&
         session_need_availability==display_mqtt_needed();
     if(!valid)session_display_reset();
     return valid;
@@ -589,26 +591,40 @@ static void session_event(void *context,unsigned event,int rc) {
     else if(event==PH_MQTT_READY){cleanup_pending=true;mqtt_status(MQTT_READY);}
     else {mqtt_state_get(&state);if(state.mqtt_status==MQTT_READY)mqtt_status(MQTT_DISCONNECTED);}
 }
+static bool mqtt_running;
+static bool session_stop(void *context)
+{
+    (void)context;
+    return !ph_mico_mqtt_enabled() && !ph_mqtt_receipt_pending();
+}
+
 static void mqtt_worker(mico_thread_arg_t arg) {
     if(!ph_mqtt_startup_wait(&mqtt_startup,(uint32_t)arg)) {
-        mqtt_status(MQTT_CONFIG_ERROR);mico_rtos_delete_thread(NULL);return;
+        mqtt_status(MQTT_CONFIG_ERROR);goto finish;
     }
     /* The network worker has already recorded a successful thread start.
      * Keep this sole owner alive if RTOS mutex allocation is temporarily
      * unavailable; exiting here would disable MQTT until the next reboot. */
     while(!ph_mqtt_owner_init(&account,8192,&mqtt_owner_thread,ingress_accept)) {
+        if(session_stop(NULL))goto finish;
         mqtt_status(MQTT_DISCONNECTED);
-        custom_log("M1", "MQTT owner initialization deferred");
         mico_thread_msleep(1000);
     }
     const ph_mqtt_session_hooks hooks={NULL,session_prepare,session_subscription,
-        session_initial,session_cycle,session_closing,session_event,NULL,session_initial_ready,session_valid};
+        session_initial,session_cycle,session_closing,session_event,session_stop,session_initial_ready,session_valid};
     ph_mqtt_session_run(&client,&hooks);
+    ph_mqtt_owner_end();
+finish:
+    mqtt_status(MQTT_DISCONNECTED);
+    __atomic_store_n(&mqtt_running,false,__ATOMIC_RELEASE);
+    mico_rtos_delete_thread(NULL);
 }
 OSStatus m1_mqtt_start(void)
 {
+    if(!ph_mico_mqtt_enabled() || __atomic_exchange_n(&mqtt_running,true,__ATOMIC_ACQ_REL))return kNoErr;
     uint32_t generation=ph_mqtt_startup_prepare(&mqtt_startup);
     OSStatus rc=mico_rtos_create_thread(&mqtt_owner_thread,MICO_APPLICATION_PRIORITY,
         "m1_mqtt",mqtt_worker,16384,generation);
-    ph_mqtt_startup_publish(&mqtt_startup,generation,rc==kNoErr);return rc;
+    ph_mqtt_startup_publish(&mqtt_startup,generation,rc==kNoErr);
+    if(rc!=kNoErr)__atomic_store_n(&mqtt_running,false,__ATOMIC_RELEASE);return rc;
 }

@@ -2,6 +2,8 @@
 #include "service_mp.h"
 #include "backup.h"
 #include "ota/mode.h"
+#include "connection_services_mico.h"
+#include "connection_services_mp.h"
 #include "mico.h"
 #include <ctype.h>
 #include <stdlib.h>

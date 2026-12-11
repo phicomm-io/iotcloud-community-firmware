@@ -28,7 +28,7 @@ static bool ntp_host_valid(const char *host) {
     return n&&n<64;
 }
 bool ph_settings_valid(const ph_settings *s) {
-    if(!s || !s->power_next_id || s->last_relay>1 || s->reserved)return false;
+    if(!s || !s->power_next_id || s->last_relay>1 || !ph_connections_record_valid(s->connection_services,PH_S30_SERVICES))return false;
     if(s->timezone< -720||s->timezone>840||s->time_reserved||!ntp_host_valid(s->ntp_host))return false;
     for(unsigned i=0;i<PH_TIME_RULES_MAX;i++)if(s->time_rules[i].id){
         if(!time_rule_valid(&s->time_rules[i]))return false;
@@ -180,7 +180,7 @@ void ph_diagnostics(ph_device *d,ph_writer *w) {
     if(d->ops.diagnostics)d->ops.diagnostics(d->ops.user,w);
     phw_end(w);
 }
-static const char *actions[] = {"info.get", "status.get", "capabilities.get", "diagnostics.get", "config.get", "config.set", "name.set", "power.get", "outlet.set", "indicator.set", "child_lock.set", "system.reboot", "system.reset", "wifi.scan", "wifi.scan.get", "ota.start", "ota.sources.get", "ota.check", "ota.check.get", "ota.install", "schedules.get", "schedules.put", "schedules.enable", "schedules.delete", "time.get", "time.set"};
+static const char *actions[] = {"services.get", "services.set", "info.get", "status.get", "capabilities.get", "diagnostics.get", "config.get", "config.set", "name.set", "power.get", "outlet.set", "indicator.set", "child_lock.set", "system.reboot", "system.reset", "wifi.scan", "wifi.scan.get", "ota.start", "ota.sources.get", "ota.check", "ota.check.get", "ota.install", "schedules.get", "schedules.put", "schedules.enable", "schedules.delete", "time.get", "time.set"};
 void ph_capabilities(ph_device *d,ph_writer *w) {
     identity(d,w);phw_text(w, "mqtt_protocol", "openiot");phw_u32(w, "mqtt_protocol_version", 2);
     phw_begin(w, "actions", true);

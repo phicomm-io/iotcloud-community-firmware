@@ -217,6 +217,7 @@ static void hubLanComplete(const std::string &command,const void *bytes,size_t l
 static void initHubLan(){
   hubLanBoot=sensorBoot;
   hubLanClient.authorize=[](const std::string &id,const std::string &ip,uint16_t port,const uint8_t *token){
+    if(!udpRunning)return false;
     const auto *peer=hubLanDiscovery.find(id,millis());
     if(!peer||peer->ip!=ip||peer->port!=port||!hubLanRegistered(*peer)||!hubLanPaired(id)||!hubLanRouteConfirmed(*peer))return false;
     lc_job *job=lc_find(&lanClient,id.c_str(),false);
@@ -291,6 +292,7 @@ static bool hubHttpCommandStart(){
     const String result=execute(String(body.data(),body.size()));
     hubHttpCommand.complete(route,result.c_str(),result.length());hubHttpDeferred=true;return true;
   }
+  if(!udpRunning){error(503,"offline",requestId);return true;}
   const auto *peer=hubLanDiscovery.find(id,millis());
   if(!peer){error(503,"offline",requestId);return true;}
   if(!hubLanRegistered(*peer)){error(403,"not_registered",requestId);return true;}

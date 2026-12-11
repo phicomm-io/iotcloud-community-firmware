@@ -24,7 +24,7 @@ static bool local_auth_save(void *user,const ph_auth_store *next)
 #endif
     mico_rtos_lock_mutex(&AUTH_CONFIG_LOCK);
     /* Core retains the old store until this synchronous save succeeds. */
-    AUTH_STORE=*next;
+    ph_auth_store_assign(&AUTH_STORE,next);
     bool ok=!device_config_recovery()&&mico_system_context_update(AUTH_CONTEXT)==kNoErr;
     if(!ok)AUTH_STORE=local_auth.store;
     mico_rtos_unlock_mutex(&AUTH_CONFIG_LOCK);
@@ -62,9 +62,8 @@ bool device_local_auth_init(void)
                             local_auth_unlock,local_auth_password,local_auth_save};
             local_auth_ready=ph_auth_init(&local_auth,&ops,NULL);return local_auth_ready;
         }
-        const ph_auth_store *empty=ph_auth_store_empty_value();
-        if(device_config_recovery())AUTH_STORE=*empty;
-        else if(!local_auth_save(NULL,empty))return false;
+        if(device_config_recovery())ph_auth_store_empty(&AUTH_STORE);
+        else if(!local_auth_save(NULL,NULL))return false;
     }
     ph_auth_ops ops={NULL,local_auth_now,local_auth_random,local_auth_lock,
                      local_auth_unlock,local_auth_password,local_auth_save};

@@ -18,7 +18,10 @@ SCRIPT = Path(__file__).resolve().parents[1] / 'prepare.py'
 
 class BuildEnv(dict):
     def Append(self, **values):
-        pass
+        self.update(values)
+
+    def BuildSources(self, target, directory):
+        self.setdefault('source_dirs', []).append(directory)
 
 
 class FrontendPrepareTest(unittest.TestCase):
@@ -28,10 +31,15 @@ class FrontendPrepareTest(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.bundle = self.root / 'bundle'
         (self.bundle / 'devices/daikin').mkdir(parents=True)
-        self.original = gzip.compress(b'<html><head></head><body>Original standalone device</body></html>', mtime=0)
+        self.original_page = b'<html><head></head><body>Original standalone device<script>UI.start(device);</script></body></html>'
+        self.original = gzip.compress(self.original_page, mtime=0)
         (self.bundle / 'devices/daikin/index.html.gz').write_bytes(self.original)
         (self.bundle / 'devices/daikin-g3').mkdir(parents=True)
-        self.screen = b'<html><head></head><body>BRY88BBA15G screen editor fixture</body></html>'
+        self.screen = b'<html><head></head><body>BRY88BBA15G screen editor fixture<script>UI.start(device);</script></body></html>'
+        for source in ('common/web/mi_home_ble.js', 'BRY88BBA15G/wifi-handoff.js'):
+            target = self.root / source
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((SCRIPT.parents[1] / source).read_bytes())
         (self.bundle / 'devices/daikin-g3/index.html.gz').write_bytes(gzip.compress(self.screen, mtime=0))
         (self.bundle / 'hub/device-assets').mkdir(parents=True)
         self.files = {
@@ -56,7 +64,11 @@ class FrontendPrepareTest(unittest.TestCase):
     def run_build(self, variant, local=None, hub_dist=None):
         project = self.root / 'DAIKIN'
         project.mkdir(exist_ok=True)
-        env = BuildEnv(PROJECT_DIR=str(project), PIOENV={'hub':'bry88ab-hub','g3':'bry88bba15g','full':'bry88ab'}[variant])
+        env = BuildEnv(PROJECT_DIR=str(project), PIOENV={
+            'hub':'bry88ab-hub','g3':'bry88bba15g','full':'bry88ab',
+            'mi-home':'bry88ab-mi-home','g3-mi-home':'bry88bba15g-mi-home',
+        }[variant])
+        self.env = env
         with patch.dict(sys.modules, {'frontend_release': self.release, 'check_version': self.version}), patch.dict(os.environ):
             os.environ.pop('PHICOMM_HUB_FRONTEND_DIST', None)
             if hub_dist is not None:
@@ -65,23 +77,27 @@ class FrontendPrepareTest(unittest.TestCase):
                 os.environ.pop('PHICOMM_FRONTEND_SOURCE', None)
             else:
                 os.environ['PHICOMM_FRONTEND_SOURCE'] = str(local)
-            runpy.run_path(str(SCRIPT), init_globals={'env': env, 'Import': lambda name: None})
+            with patch.object(sys, 'path', [str(SCRIPT.parents[1] / 'tools'), *sys.path]):
+                runpy.run_path(str(SCRIPT), init_globals={'env': env, 'Import': lambda name: None})
         return project / 'generated' / env['PIOENV']
 
     def root_bytes(self, out):
         text = (out / 'web.h').read_text()
         return bytes(map(int, re.search(r'web_data\[\] = \{([\d,]*)\}', text)[1].split(',')))
 
-    def test_full_pinned_page_keeps_exact_compressed_bytes(self):
+    def test_full_pinned_page_embeds_connection_settings_only(self):
         out = self.run_build('full')
-        self.assertEqual(self.root_bytes(out), self.original)
+        page = gzip.decompress(self.root_bytes(out))
+        self.assertIn(b'Original standalone device', page)
+        self.assertIn(b'services.set', page)
+        self.assertNotIn(b'mi_home_ble.wake', page)
+        self.assertFalse(json.loads((out / 'frontend.json').read_text())['mi_home_ble'])
+        self.assertNotIn('source_dirs', self.env)
         self.assertFalse((out / 'hub_web.h').exists())
 
     def test_g3_uses_its_own_screen_export(self):
         handoff_path = Path('BRY88BBA15G/wifi-handoff.js')
         handoff = (SCRIPT.parents[1] / handoff_path).read_bytes()
-        (self.root / handoff_path.parent).mkdir()
-        (self.root / handoff_path).write_bytes(handoff)
         out = self.run_build('g3')
         page = gzip.decompress(self.root_bytes(out))
         self.assertIn(b'BRY88BBA15G screen editor fixture', page)
@@ -98,13 +114,17 @@ class FrontendPrepareTest(unittest.TestCase):
         (source / 'common/web/page.py').write_text('def render_page(path, *, minify=False, screen=True):\n assert minify and not screen\n return ' + repr(raw) + '\n')
         with patch('subprocess.check_output', side_effect=lambda cmd, **kwargs: ('fixture\n' if 'rev-parse' in cmd else '') if kwargs.get('text') else b''):
             out = self.run_build('full', source)
-        self.assertEqual(self.root_bytes(out), gzip.compress(raw, mtime=0))
+        page = gzip.decompress(self.root_bytes(out))
+        self.assertIn(b'Local full inline page', page)
+        self.assertIn(b'services.get', page)
 
     def test_hub_root_is_embedded_once_and_every_asset_roundtrips(self):
         import zopfli.gzip
         out = self.run_build('hub')
-        self.assertEqual(gzip.decompress(self.root_bytes(out)), self.files['standalone-daikin.html'])
-        self.assertEqual(self.root_bytes(out), zopfli.gzip.compress(self.files['standalone-daikin.html'], numiterations=500))
+        page = gzip.decompress(self.root_bytes(out))
+        self.assertIn(b'services.get', page)
+        self.assertNotIn(b'mi_home_ble.wake', page)
+        self.assertLess(page.index(b'services.get'), page.index(b'<script src="/iotcloud/device-assets/device.js">'))
         header = (out / 'hub_web.h').read_text()
         arrays = re.findall(r'static const unsigned char hub_asset_\d+\[\] = \{([\d,]*)\}', header)
         retained = [(name, data) for name, data in sorted(self.files.items()) if name not in ('standalone-daikin.html', 'sw.js', 'config.json')]
@@ -134,7 +154,9 @@ class FrontendPrepareTest(unittest.TestCase):
         (built/'frontend-build.json').write_text(json.dumps({'schema': 1, 'mode': 'hub'}))
         with patch('subprocess.check_output', side_effect=lambda cmd, **kwargs: ('fixture\n' if 'rev-parse' in cmd else '') if kwargs.get('text') else b''):
             out = self.run_build('hub', source, built)
-        self.assertEqual(gzip.decompress(self.root_bytes(out)), self.files['standalone-daikin.html'])
+        page = gzip.decompress(self.root_bytes(out))
+        self.assertIn(b'services.get', page)
+        self.assertIn(b'/iotcloud/device-assets/device.js', page)
         metadata = json.loads((out/'frontend.json').read_text())
         self.assertEqual(metadata['hub_build'], {'schema': 1, 'mode': 'hub'})
         self.assertIn('frontend-build.json', metadata['hub_files'])

@@ -11,6 +11,7 @@ bool app_config_persist_allowed(void) { return !config_recovery && !config_commi
 #include "main.h"
 #include "status_guard.h"
 #include "lan.h"
+#include "../common/connection_services_mico.h"
 #include "../common/ota/mode.h"
 #include "config_legacy.h"
 
@@ -266,8 +267,6 @@ int application_start(void) {
     tc1_log("version:%d", user_config->version);
 
     require_action(device_local_auth_init(),exit,err=kNoMemoryErr);
-    err=tc1_lan_start();
-    require_action(err==kNoErr || err==kInProgressErr,exit,err=err);
     TasksInit();
     WifiInit();
     if (!open_ap) {
@@ -288,6 +287,10 @@ int application_start(void) {
 
     while (1) {
         ota_job_poll();
+        if(!ph_mico_connections_paused()){
+            tc1_lan_start();
+            if(wifi_status==WIFI_STATE_CONNECTED)UserMqttInit();
+        }
         automation_poll(rtc_init == 1);
         mico_thread_msleep(1000);
     }
@@ -389,3 +392,13 @@ bool bemfa_network_ready(void) {
 }
 
 #include "backup.inc"
+
+#define CONNECTION_RECORD user_config->bemfa.connection_services
+#define CONNECTION_LEGACY ((user_config->mqtt_host[0] && user_config->bemfa.mqtt_enabled ? PH_CONN_MQTT : 0) | (user_config->bemfa.enabled ? PH_CONN_BEMFA : 0))
+#define CONNECTION_LOCK() tc1_status_lock()
+#define CONNECTION_UNLOCK() tc1_status_unlock()
+#define CONNECTION_RESERVE() tc1_config_reserve()
+#define CONNECTION_RELEASE() tc1_config_release()
+#define CONNECTION_SAVE() (mico_system_context_update(sys_config)==kNoErr)
+#define CONNECTION_HIGH_MEMORY tc1_wifi_provisioning()
+#include "../common/connection_services_mico.inc"

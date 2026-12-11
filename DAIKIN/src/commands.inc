@@ -268,7 +268,7 @@ static void diagnostics(JsonObject out){
   diagnosticField(fields,PH_DIAG_HUB_MIN_BYTE_HEAP,heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT));
 #endif
 }
-static const char *actions[]={"status.get","diagnostics.get","config.get","capabilities.get","binding.status.get","lan.pair","lan.pair.get","lan.unpair","config.set","name.set","wifi.scan","wifi.scan.get","indicator.set","co2.calibrate","system.reboot","system.reset"};
+static const char *actions[]={"services.get","services.set","status.get","diagnostics.get","config.get","capabilities.get","binding.status.get","lan.pair","lan.pair.get","lan.unpair","config.set","name.set","wifi.scan","wifi.scan.get","indicator.set","co2.calibrate","system.reboot","system.reset"};
 static void capabilities(JsonObject out){
   out["device_id"]=deviceId;out["model"]="daikin";out["firmware_version"]=version;out["variant"]=DAIKIN_VARIANT;out["firmware_variant"]=DAIKIN_VARIANT;out["hardware_model"]=hardwareModel;out["protocol"]=2;
   out["config_backup"]=1;out["config_recovery"]=configRecovery;out["device_language"]="zh-CN,en";out["mqtt_protocol"]="tmcp";out["mqtt_protocol_version"]=2;
@@ -293,6 +293,10 @@ static void capabilities(JsonObject out){
   if(!strcmp(name,"co2.calibrate")||!strcmp(name,"indicator.set"))continue;
 #endif
   a.add(name);}
+#ifdef PHICOMM_MIOT_BLE
+  a.add("mi_home_ble.unbind");
+  a.add("mi_home_ble.wake");
+#endif
 #ifdef IOTCLOUD_BRY88_SCREEN
   for(auto name:{"screen.link.get","screen.link.set","screen.media.begin","screen.media.chunk","screen.media.commit","screen.media.cancel","screen.media.get","screen.push.send","screen.push.update","screen.push.get","screen.push.dismiss","screen.push.select","screen.stream.get","screen.stream.set","screen.stream.start","screen.stream.stop","ota.sources.get","ota.check","ota.check.get","ota.install","ota.status.get","screen.calibration.get","screen.calibration.start","screen.calibration.cancel","screen.page.get","screen.page.set","screen.diagnostics.get","screen.diagnostics.start","screen.diagnostics.read","screen.diagnostics.stop","screen.settings.get","screen.settings.set","screen.appearance.get","screen.appearance.set","screen.font.get","screen.font.begin","screen.font.chunk","screen.font.commit","screen.font.cancel","screen.wallpaper.get","screen.wallpaper.begin","screen.wallpaper.chunk","screen.wallpaper.commit","screen.wallpaper.cancel","screen.layout.get","screen.layout.begin","screen.layout.chunk","screen.layout.commit","screen.data.push","screen.data.series","screen.display.get","screen.display.set","screen.resources.get","screen.module.get","screen.module.set","screen.reminders.get","screen.reminders.configure","screen.reminders.set","screen.reminders.delete","screen.reminders.push","screen.reminders.ack","screen.weather.get","screen.weather.set","screen.weather.refresh","screen.update.get","screen.update.start","screen.update.install","screen.update.cancel","screen.startup.get","screen.startup.set","screen.recovery.get","screen.recovery.hold","screen.recovery.resume","screen.recovery.enter","screen.boot.read","screen.boot.result.get"})a.add(name);
 #endif
@@ -337,14 +341,17 @@ static bool validSection(const String &section,JsonObjectConst values) {
 }
 static bool validConfig(JsonObjectConst candidate){
   #ifdef IOTCLOUD_HUB
-  if(candidate.isNull()||!knownFields(candidate,"|_version||device||auth||wifi||mqtt||climate||pm_power||indicator_rules||indicator||lan_peers||hub|"))return false;
+  if(candidate.isNull()||!knownFields(candidate,"|connections||_version||device||auth||wifi||mqtt||climate||pm_power||indicator_rules||indicator||lan_peers||hub|"))return false;
 #else
-  if(candidate.isNull()||!knownFields(candidate,"|_version||device||auth||wifi||mqtt||climate||pm_power||indicator_rules||indicator||lan_peers|"))return false;
+  if(candidate.isNull()||!knownFields(candidate,"|connections||_version||device||auth||wifi||mqtt||climate||pm_power||indicator_rules||indicator||lan_peers|"))return false;
 #endif
+  if(candidate.containsKey("connections") &&
+     (!candidate["connections"].is<uint8_t>() || !(candidate["connections"].as<uint8_t>() & PH_CONN_SAVED) ||
+      (candidate["connections"].as<uint8_t>() & ~(supportedConnections | PH_CONN_SAVED | PH_CONN_XIAOMI))))return false;
   if(candidate.containsKey("_version")&&(!candidate["_version"].is<unsigned>()||candidate["_version"].as<unsigned>()!=1))return false;
   for(JsonPairConst kv:candidate){
     String section=kv.key().c_str();
-    if(section=="_version")continue;
+    if(section=="_version"||section=="connections")continue;
     if(section=="lan_peers"){
       JsonArrayConst peers=kv.value().as<JsonArrayConst>();if(peers.isNull()||peers.size()>12)return false;
       for(JsonObjectConst peer:peers){IPAddress address;if(peer.size()<2||peer.size()>3||!knownFields(peer,"|peer||ip||pair_created|")||!peer["peer"].is<const char*>()||!lc_peer(peer["peer"])||!address.fromString(peer["ip"]|""))return false;
@@ -367,7 +374,7 @@ static String execute(const String &body,bool binary=true){
 #ifdef IOTCLOUD_BRY88_SCREEN
   // UDP and MQTT need the same complete status as HTTP. Reuse its encoded
   // publication instead of decoding the full G3 tree into another JSON pool.
-  if(binary){String response;if(publicReadCommand(body,response,true))return response;}
+  if(binary&&fullHttp){String response;if(publicReadCommand(body,response,true))return response;}
 #endif
   size_t requestCapacity=6144,replyCapacity=8192;
 #ifdef IOTCLOUD_BRY88_SCREEN
@@ -378,7 +385,13 @@ static String execute(const String &body,bool binary=true){
      phv_get(&envelope,"action",&readAction)){
     const bool mediaStatus=phv_equal_text(&readAction,"screen.media.get")||phv_equal_text(&readAction,"screen.push.get");
     const bool shortStatus=phv_equal_text(&readAction,"screen.link.get")||phv_equal_text(&readAction,"screen.stream.get");
-    if(mediaStatus){
+    if(phv_equal_text(&readAction,"services.get")||phv_equal_text(&readAction,"services.set")
+#ifdef PHICOMM_MIOT_BLE
+       ||phv_equal_text(&readAction,"mi_home_ble.unbind")||phv_equal_text(&readAction,"mi_home_ble.wake")
+#endif
+       ){
+      requestCapacity=1024;replyCapacity=1024;
+    }else if(mediaStatus){
       // Both reject all params. Keep the full queue/history reply budget.
       requestCapacity=1024;
     } else if(shortStatus||phv_equal_text(&readAction,"screen.calibration.get")||phv_equal_text(&readAction,"screen.calibration.start")||phv_equal_text(&readAction,"screen.calibration.cancel")||phv_equal_text(&readAction,"screen.weather.get")||phv_equal_text(&readAction,"screen.module.get")||phv_equal_text(&readAction,"screen.page.get")||phv_equal_text(&readAction,"screen.page.set")||phv_equal_text(&readAction,"screen.diagnostics.get")||phv_equal_text(&readAction,"screen.diagnostics.start")||phv_equal_text(&readAction,"screen.diagnostics.read")||phv_equal_text(&readAction,"screen.diagnostics.stop")||phv_equal_text(&readAction,"diagnostics.get")){
@@ -420,7 +433,47 @@ static String execute(const String &body,bool binary=true){
 #ifdef IOTCLOUD_BRY88_SCREEN
     else if(action.startsWith("ota."))code=g3OnlineCommand(action,params,data);
 #endif
-    else if(action=="status.get")state(data);
+    else if(action=="services.get"||action=="services.set"){
+      uint8_t desired=desiredConnections;
+      if(action=="services.set"){
+        uint8_t found=0;
+        for(unsigned i=0;i<5;++i){
+          uint8_t bit=1u<<i;
+          const char *name=ph_connection_name(i);
+          if(!(supportedConnections&bit)||!params[name].is<bool>())continue;
+          if(params[name].as<bool>())desired|=bit;else desired&=~bit;
+          ++found;
+        }
+        if(!found||found!=params.size())code="invalid_params";
+        else{
+          const uint8_t changed=desired^desiredConnections.load();
+          DynamicJsonDocument next(config);
+          const uint8_t previous=config["connections"] | 0;
+          next["connections"]=desired|PH_CONN_SAVED|(previous & PH_CONN_XIAOMI & ~supportedConnections);
+          if(!saveConfig(next))code="storage_error";
+          else {
+            code="accepted";
+            if(changed&PH_CONN_MQTT)mqttRestart=true;
+#ifdef IOTCLOUD_HUB
+            hubConnectionSettingsChanged(changed & PH_CONN_MQTT,changed & PH_CONN_BEMFA);
+#endif
+          }
+        }
+      }else if(params.size())code="invalid_params";
+      if(!strcmp(code,"ok")||!strcmp(code,"accepted"))
+        for(unsigned i=0;i<5;++i)if(supportedConnections&(1u<<i))
+          data[ph_connection_name(i)]=bool(desired&(1u<<i));
+    }else if(action=="status.get")state(data);
+#ifdef PHICOMM_MIOT_BLE
+    else if(action=="mi_home_ble.unbind"){
+      if(params.size())code="invalid_params";
+      else if(miHomeBleForgetBinding())data["cleared"]=true;
+      else code="storage_error";
+    }else if(action=="mi_home_ble.wake"){
+      if(params.size())code="invalid_params";
+      else if(!miHomeBleRequestPhoneConnection())code="not_ready";
+    }
+#endif
     else if(action=="diagnostics.get")diagnostics(data);
     else if(action=="binding.status.get")sessionStatus(data);
     else if(action=="capabilities.get")capabilities(data);

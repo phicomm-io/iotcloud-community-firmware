@@ -14,6 +14,7 @@ ph_device bl_device;
 ph_auth_state bl_auth;
 volatile bool bl_ready=true;
 bool bl_ota_pending;
+bool bl_http_basic(void){return bl_ota_pending;}
 static char password[33];
 static uint32_t tick=12345,random_value;
 static bool fail_random,fail_commit;
@@ -116,7 +117,7 @@ static void waiting_request(unsigned mode,unsigned kind,unsigned how,ph_wire_for
  if(kind==RECEIPT){post_body();bl_http_app.complete(&exchange);envelope(200,"accepted");bl_http_app.release(&exchange,true);}
  if(kind!=GET_QUERY)post_body();else http_request("GET","/api/v1/status",header,f);
  unsigned before=relay_calls,before_sequence=bl_device.sequence;
- current_kind=kind;pause_at=kind==GET_QUERY?2:1;paused=gate_owned=attempting=false;
+ current_kind=kind;pause_at=kind==GET_QUERY?3:1;paused=gate_owned=attempting=false;
  pthread_t thread;assert(!pthread_create(&thread,NULL,finish_waiting,NULL));
  assert(!pthread_mutex_lock(&rendezvous));while(!paused)assert(!pthread_cond_wait(&changed,&rendezvous));
  bl_lock();gate_owned=true;assert(!pthread_cond_broadcast(&changed));

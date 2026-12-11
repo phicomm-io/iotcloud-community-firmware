@@ -15,6 +15,7 @@ Project-maintained code uses GPL-3.0. SDKs and third-party components retain the
 | newlib 数字转换：[common/json_numeric](common/json_numeric/) | David M. Gay / AT&T / Lucent 和 Berkeley 的许可保留于源文件头；[完整通知汇集](licenses/newlib-numeric.txt) |
 | TC1 中保留的 MXCHIP 示例代码 | [TC1/TC1.mk](TC1/TC1.mk)、[mico_config.h](TC1/mico_config.h)、[app_httpd.c](TC1/http_server/app_httpd.c)、[app_httpd.h](TC1/http_server/app_httpd.h) 和 [ota_server.h](TC1/ota_server/ota_server.h)保留各自 MIT 许可及版权头 |
 | HomeSpan：[DAIKIN/lib/HomeSpan](DAIKIN/lib/HomeSpan/) | MIT；1.9.1，提交 `d6fcc50a0b44c559780db1cef5e14078e2f41541`。[原许可](DAIKIN/lib/HomeSpan/LICENSE)与[上游及修改索引](DAIKIN/lib/HomeSpan/UPSTREAM.json)保留；用于开发中的 `hub` HAP 桥接 |
+| MIoT BLE SDK：[common/xiaomi_iot/miot-ble-sdk](common/xiaomi_iot/miot-ble-sdk/) | 米家 BLE 研究组件。[许可](common/xiaomi_iot/miot-ble-sdk/LICENSE)与[声明](common/xiaomi_iot/miot-ble-sdk/NOTICE.md)随源码保留 |
 
 本产品包含由加州大学伯克利分校开发的软件。This product includes software developed by the University of California, Berkeley. 此归属说明对应 `common/json_numeric/scan.c` 的随附许可。
 

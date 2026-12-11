@@ -347,6 +347,8 @@ def overlay(app, sdk, run, boot_trace=False, stock_layout=True):
     shutil.copytree(HERE/'protocol',target/'protocol',dirs_exist_ok=True)
     shutil.copytree(HERE/'common',target/'common',dirs_exist_ok=True)
     shutil.copy2(HERE.parent/'common/wall_schedule.h',target/'common/wall_schedule.h')
+    for name in ('connection_services.h', 'connection_services_mp.h'):
+        shutil.copy2(HERE.parent/'common'/name,target/'common'/name)
     (target/'common/ota').mkdir(parents=True,exist_ok=True)
     for name in ('release_manifest.h','version.h'):
         shutil.copy2(HERE.parent/'common/ota'/name,target/'common/ota'/name)

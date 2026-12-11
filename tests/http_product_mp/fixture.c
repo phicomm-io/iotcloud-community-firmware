@@ -2,10 +2,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include "common/httpd/product.h"
+#include "common/connection_services_mico.h"
 static long budget=-1,blocks=0;
 static unsigned claim_result=600,claims,releases,waiting,enters,leaves;
 static const void *borrowed;static size_t borrowed_length;static ph_buf *reply;
 static const ph_auth_context *borrowed_auth;
+static bool paused;
+uint8_t ph_mico_connections(void){return PH_CONN_HTTP;}
+bool ph_mico_connections_paused(void){return paused;}
 void *ph_wire_malloc(size_t n){if(!budget)return NULL;if(budget>0)--budget;void *p=malloc(n);if(p)blocks++;return p;}
 void ph_wire_free(void *p){if(p){blocks--;free(p);}}
 unsigned service_memory_claim(size_t n){claims++;assert(n<=20000);return claim_result;}
@@ -57,6 +61,18 @@ static void ownership(void){
  reply=response_code("busy");ph_http_query(&p,&x,"status.get");message(&x,"code","busy",503);
  ph_http_command_mp(&p,&x,input,sizeof(input));assert(!p.wire&&!blocks);message(&x,"code","busy",503);ph_http_product_release(&p);
 }
+static void provisioning(void){
+ reset();ph_http_product p;ph_http_exchange x={0};ph_http_product_init(&p,&x);
+ const char blocked[]="\x81\xa6" "action\xa9" "light.set";
+ const char allowed[]="\x81\xa6" "action\xa9" "wifi.scan";
+ paused=true;borrowed=NULL;ph_http_command_mp(&p,&x,blocked,sizeof(blocked)-1);
+ message(&x,"code","busy",503);assert(!borrowed);
+ reply=response();ph_http_command_mp(&p,&x,allowed,sizeof(allowed)-1);
+ message(&x,"code","ok",200);assert(borrowed==allowed);
+ paused=false;reply=response();ph_http_command_mp(&p,&x,blocked,sizeof(blocked)-1);
+ message(&x,"code","ok",200);assert(borrowed==blocked);
+ ph_http_product_release(&p);assert(!blocks);
+}
 static void fixed(void){
  reset();ph_http_product p;ph_http_exchange x={0};ph_http_product_init(&p,&x);budget=0;
  ph_http_message(&p,&x,401,"password required");assert(x.response.body==p.scalar&&!blocks);message(&x,"message","password required",401);
@@ -66,4 +82,4 @@ static void fixed(void){
  const char invalid[]={ (char)0xc0,(char)0xaf,0};ph_http_message(&p,&x,400,invalid);message(&x,"code","busy",503);
  ph_http_product_release(&p);budget=-1;assert(!blocks);
 }
-int main(int argc,char **argv){assert(argc==2);if(!strcmp(argv[1],"admission"))admission();else if(!strcmp(argv[1],"failures"))failures();else if(!strcmp(argv[1],"ownership"))ownership();else if(!strcmp(argv[1],"fixed"))fixed();else abort();return 0;}
+int main(int argc,char **argv){assert(argc==2);if(!strcmp(argv[1],"admission"))admission();else if(!strcmp(argv[1],"failures"))failures();else if(!strcmp(argv[1],"ownership"))ownership();else if(!strcmp(argv[1],"fixed"))fixed();else if(!strcmp(argv[1],"provisioning"))provisioning();else abort();return 0;}

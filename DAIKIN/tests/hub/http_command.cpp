@@ -7,6 +7,7 @@
 #include "hub_lan_queue.h"
 #include "hub_http_command.h"
 #include "hub_lan_result.h"
+#include <atomic>
 #include <cassert>
 #include <cstdio>
 #include <map>
@@ -56,6 +57,7 @@ using portMUX_TYPE=int;
 static String deviceId="02c400000002",deviceHostname="iotcloud-daikin-test";
 static DynamicJsonDocument config(16384);static iotcloud::HubService hubService(config);
 static bool configRecovery=false,localAuthReady=true,hubRestoring=false,heapReady=true;
+static bool fullHttp=true,udpRunning=true;
 static ph_auth_state localAuth;static char webPassword[33]={};static int authMux;
 static inline bool localAuthContextValid(const ph_auth_context *c){return c&&c->owner==&localAuth&&!configRecovery&&ph_auth_context_valid(c,PH_AUTH_SCOPE_ADMIN);}
 #include "http-auth.inc"

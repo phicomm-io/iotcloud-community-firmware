@@ -106,6 +106,10 @@ static int authMux __attribute__((unused))=0;
 #define portENTER_CRITICAL(mux) (void)(mux)
 #define portEXIT_CRITICAL(mux) (void)(mux)
 static uint32_t millis(){return 100;}
+static bool due(uint32_t now,uint32_t deadline){return int32_t(now-deadline)>=0;}
+static bool connectionsQuiesced=false,otaRebootPending=false;
+#define pdMS_TO_TICKS(ms) (ms)
+static void vTaskDelay(unsigned ms){if(ms!=20)abort();connectionsQuiesced=true;}
 static void delay(unsigned milliseconds){if(milliseconds!=1)abort();yields++;burst=0;}
 static void flashWork(size_t n){burst+=n;maximumBurst=std::max(maximumBurst,burst);}
 static int httpd_req_get_hdr_value_str(httpd_req_t *,const char *name,char *out,size_t n){

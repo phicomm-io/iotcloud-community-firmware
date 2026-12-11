@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "port_internal.h"
+#include "../common/connection_services_mp.h"
 #include "port.h"
 #include "../protocol/httpd/http.h"
 #include "../protocol/http_cors.h"
@@ -60,6 +61,8 @@ static ph_http_action begin(ph_http_exchange *x) {
  }
  if(!local_origin(r->origin))return fail(x,403,"forbidden_origin");
  if(!bl_ready)return fail(x,503,"not_ready");
+ bl_lock();bool basic=bl_http_basic();bl_unlock();
+ if(basic&&!ph_http_basic_path(r->path))return fail(x,503,"busy");
  authenticated=authenticate(r->authorization);
  bool home=route_is(r,"/")||route_is(r,"/index.html");
  if(home) {
@@ -112,6 +115,7 @@ static void complete(ph_http_exchange *x) {
    * in one critical section, before any receipt or cached query is returned. */
   bl_lock();
   if(!context_valid_locked(PH_AUTH_SCOPE_CONTROL)){bl_unlock();fail(x,401,"unauthorized");return;}
+  if(bl_http_basic()&&!ph_http_basic_command(r->content_format,input,used)){bl_unlock();fail(x,503,"busy");return;}
   bool admin=context_valid_locked(PH_AUTH_SCOPE_ADMIN);
   size_t n=ph_command(&bl_device,input,used,r->content_format,format,true,admin,output,sizeof(output));bl_unlock();
   if(!n)fail(x,400,"invalid_params");else response(x,200,n);return;
@@ -136,7 +140,7 @@ static void complete(ph_http_exchange *x) {
 static void release(ph_http_exchange *x,bool sent) {(void)x;(void)sent;memset(input,0,used);used=0;authenticated=false;memset(&request_auth,0,sizeof(request_auth));}
 static unsigned admission(void) {
  if(!bl_ready)return 0;
- bl_lock();bool upgrading=bl_ota_pending;bl_unlock();
+ bl_lock();bool upgrading=bl_http_basic();bl_unlock();
  return upgrading?2:PH_HTTP_CLIENT_SLOTS;
 }
 const ph_http_app bl_http_app={begin,NULL,body,complete,release,admission};

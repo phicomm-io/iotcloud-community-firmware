@@ -52,6 +52,7 @@ int main(void){
    producers.SensorProducers().compile_run(flags+r'''
 #include "common/mqtt/bemfa.h"
 #include "common/automation.h"
+#include "common/connection_services.h"
 #include <assert.h>
 #include <string.h>
 typedef struct{bool retained;void *payload;size_t payloadlen;}MQTTMessage;
@@ -71,6 +72,7 @@ static queued_command commands[4];static bemfa_config_t live;static bool network
 static unsigned calls;static automation_action_t last;
 void bemfa_config_get(bemfa_config_t *out){*out=live;}
 bool bemfa_network_ready(void){return network;}
+uint8_t ph_mico_connections(void){return live.enabled ? PH_CONN_BEMFA : 0;}
 static bool apply(const automation_action_t *a,bool button){assert(!button);last=*a;calls++;return true;}
 bool a1_automation_execute(const automation_action_t*a,bool b){return apply(a,b);}
 bool tc1_automation_execute(const automation_action_t*a,bool b){return apply(a,b);}
@@ -108,21 +110,30 @@ int main(void){
  def test_status_flags_capture_without_credential_copy(self):
   capture=function((ROOT/'common/mqtt/bemfa.c').read_text(),'void bemfa_status_capture(')
   for model in ('A1','TC1'):
-   getter=function((ROOT/model/'main.c').read_text(),'void bemfa_config_flags_get(')
+   getter=function((ROOT/'common/connection_services_mico.inc').read_text(),'uint8_t ph_mico_connections(')
    setup = ("typedef struct {bemfa_config_t bemfa;} app_storage_t;\n"
-            "static app_storage_t storage;static void *a1_config=&storage;static int a1_config_lock;\n"
+            "static app_storage_t storage;static int a1_config_lock;\n"
             "static void mico_rtos_lock_mutex(int *m){(void)m;assert(!locked);locked=true;}\n"
             "static void mico_rtos_unlock_mutex(int *m){(void)m;assert(locked);locked=false;}\n"
             "#define CONFIG storage.bemfa\n" if model=='A1' else
-            "static struct {bemfa_config_t bemfa;} storage,*user_config=&storage;\n"
+            "static struct {bemfa_config_t bemfa;} storage;\n"
             "static void tc1_status_lock(void){assert(!locked);locked=true;}\n"
             "static void tc1_status_unlock(void){assert(locked);locked=false;}\n"
             "#define CONFIG storage.bemfa\n")
+   setup += (r"""
+#define CONNECTION_LOCK()   LOCK
+#define CONNECTION_UNLOCK() UNLOCK
+#define CONNECTION_RECORD CONFIG.connection_services
+#define CONNECTION_LEGACY 0
+#define PH_MICO_SERVICES (PH_CONN_HTTP|PH_CONN_MQTT|PH_CONN_BEMFA)
+""".replace(" LOCK"," mico_rtos_lock_mutex(&a1_config_lock)" if model=='A1' else " tc1_status_lock()")
+   .replace(" UNLOCK"," mico_rtos_unlock_mutex(&a1_config_lock)" if model=='A1' else " tc1_status_unlock()"))
    with self.subTest(model=model):
     producers.SensorProducers().compile_run(r'''
 #include "common/mqtt/bemfa.h"
 #define PHICOMM_BEMFA 1
 #include "common/device_status.h"
+#include "common/connection_services.h"
 #include <assert.h>
 #include <string.h>
 static bool locked;
@@ -134,7 +145,7 @@ void bemfa_config_get(bemfa_config_t *out){(void)out;assert(0);}
 int main(void){
  memset(&CONFIG,0xa5,sizeof(CONFIG));
  for(unsigned m=0;m<4;m++){
-  CONFIG.mqtt_enabled=(m&1)?255:0;CONFIG.enabled=(m&2)?7:0;
+  CONFIG.connection_services=PH_CONN_SAVED | ((m&1)?PH_CONN_MQTT:0) | ((m&2)?PH_CONN_BEMFA:0);
   bemfa_config_t before=CONFIG;struct device_network n;memset(&n,0,sizeof(n));
   bemfa_status_capture(&n);
   assert(!locked&&n.mqtt_enabled==!!(m&1)&&n.bemfa_enabled==!!(m&2));

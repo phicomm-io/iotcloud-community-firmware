@@ -38,7 +38,7 @@ void service_product_info_mp(ph_writer *out)
 }
 void service_product_capabilities_mp(ph_writer *out,const char *const *extra,bool restricted)
 {
-    static const char *const actions[]={"time.get","time.set","power.get","status.get","diagnostics.get","capabilities.get","config.get","logs.get","schedules.get","schedules.put","schedules.delete","schedules.enable","buttons.get","buttons.set","config.set","name.set","wifi.scan","wifi.scan.get","ota.start","system.reset","system.reboot","outlet.set","indicator.set","child_lock.set",NULL};
+    static const char *const actions[]={"services.get","services.set","time.get","time.set","power.get","status.get","diagnostics.get","capabilities.get","config.get","logs.get","schedules.get","schedules.put","schedules.delete","schedules.enable","buttons.get","buttons.set","config.set","name.set","wifi.scan","wifi.scan.get","ota.start","system.reset","system.reboot","outlet.set","indicator.set","child_lock.set",NULL};
     phw_begin(out,NULL,false);phw_text(out,"model","tc1");phw_text(out,"device_id",str_mac);
     phw_text(out,"firmware_version",VERSION);phw_text(out,"variant",PHICOMM_FIRMWARE_VARIANT);phw_text(out,"mqtt_protocol","tmcp");
     phw_int(out,"mqtt_protocol_version",2);phw_int(out,"protocol",2);

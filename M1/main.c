@@ -2,6 +2,7 @@
 
 #include "../common/backup.h"
 #include "../common/device_hostname_mico.h"
+#include "../common/connection_services_mico.h"
 static bool config_recovery, config_commit_uncertain;
 bool device_config_recovery(void) { return config_recovery || config_commit_uncertain; }
 void device_config_recovery_set(bool recovery) { config_recovery=recovery || config_commit_uncertain; }
@@ -78,7 +79,8 @@ static bool m1_config_commit(void *opaque,const ph_auth_store *auth_store)
         mico_rtos_unlock_mutex(&config_lock); return false;
     }
     m1_config_t old = *app_config;
-    const ph_auth_store *auth_before=device_local_auth()?&device_local_auth()->store:NULL;AUTH_STORE=*auth_store;
+    const ph_auth_store *auth_before=device_local_auth()?&device_local_auth()->store:NULL;
+    ph_auth_store_assign(&AUTH_STORE,auth_store);
     memcpy(app_config, c, sizeof(*c));
     app_config->revision = old.revision + 1;
     feature_config_storage_t *features = &((app_storage_t *)app_config)->features;
@@ -246,9 +248,10 @@ static void alarm_load_locked(m1_alarm_config_t *out)
         memset(out, 0, sizeof(*out));
     /* Older threshold-only records retain their limits and revision. A new
      * or unrecognised alarm extension always starts with both buzzers off. */
-    if (out->reserved[0] != M1_ALARM_SCHEMA || (out->reserved[1] & ~3u) || out->reserved[2]) {
+    if (out->reserved[0] != M1_ALARM_SCHEMA || (out->reserved[1] & ~3u) ||
+        !ph_connections_record_valid(out->reserved[2], PH_MICO_SERVICES)) {
         out->reserved[0] = M1_ALARM_SCHEMA;
-        out->reserved[1] = out->reserved[2] = 0;
+        out->reserved[1] = 0;
     }
 }
 
@@ -274,6 +277,9 @@ const char *m1_alarm_set(bool pm25, uint16_t low, uint16_t high, uint32_t revisi
         uint8_t old[20];
         uint8_t *live = ((app_storage_t *)app_config)->reserved_controller_config;
         memcpy(old, live, sizeof(old));
+        uint8_t connection_record = live[offsetof(m1_alarm_config_t, reserved) + 2];
+        next.reserved[2] = ph_connections_record_valid(connection_record, PH_MICO_SERVICES)
+            ? connection_record : 0;
         uint16_t *pair = pm25 ? next.pm25 : next.hcho;
         pair[0] = low; pair[1] = high;
         next.magic = M1_ALARM_MAGIC; next.revision++;
@@ -319,7 +325,7 @@ static bool m1_reset_commit(void *opaque,const ph_auth_store *auth_store)
         if(full)config_recovery=false;
         if (full) appRestoreDefault_callback(app_config, sizeof(*old));
         else { app_config->ssid[0] = 0; app_config->wifi_password[0] = 0; app_config->web_password[0] = 0; }
-        AUTH_STORE=*auth_store;
+        ph_auth_store_assign(&AUTH_STORE,auth_store);
         ok = mico_system_context_update(m1_context) == kNoErr;
         if (!ok) { memcpy(app_config, old, sizeof(*old)); config_recovery=was_recovery || config_commit_uncertain; }
         mico_rtos_lock_mutex(&m1_lock);
@@ -334,9 +340,8 @@ static bool m1_reset_commit(void *opaque,const ph_auth_store *auth_store)
 
 bool m1_reset(bool full)
 {
-    const ph_auth_store *empty=ph_auth_store_empty_value();
     return device_local_auth()?ph_auth_credential_commit(device_local_auth(),"",true,m1_reset_commit,&full):
-        m1_reset_commit(&full,empty);
+        m1_reset_commit(&full,NULL);
 }
 
 void m1_state_get(m1_state_t *out)
@@ -690,3 +695,20 @@ static void backup_finish(bool ok) {
     mico_rtos_unlock_mutex(&m1_lock);
 }
 #include "../common/backup_mico.inc"
+
+#define CONNECTION_RECORD ((app_storage_t *)app_config)->reserved_controller_config[offsetof(m1_alarm_config_t,reserved)+2]
+#define CONNECTION_LEGACY (app_config->mqtt_host[0] ? PH_CONN_MQTT : 0)
+#define CONNECTION_LOCK() mico_rtos_lock_mutex(&config_lock)
+#define CONNECTION_UNLOCK() mico_rtos_unlock_mutex(&config_lock)
+#define CONNECTION_RESERVE() true
+#define CONNECTION_RELEASE() (void)0
+#define CONNECTION_SAVE() (mico_system_context_update(m1_context)==kNoErr)
+static bool connections_high_memory(void)
+{
+    mico_rtos_lock_mutex(&m1_lock);
+    bool active=m1_state.scan_busy || m1_state.ap_active || m1_state.wifi_trial_active || m1_state.mcu_updating;
+    mico_rtos_unlock_mutex(&m1_lock);
+    return active;
+}
+#define CONNECTION_HIGH_MEMORY connections_high_memory()
+#include "../common/connection_services_mico.inc"

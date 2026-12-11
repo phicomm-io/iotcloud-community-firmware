@@ -12,7 +12,9 @@ class DeviceNames(fixture.NativePublish):
         build=Path(cls.temp.name)
         source=(ROOT/'DAIKIN/src/commands.inc').read_text()
         # status_cache.cpp already includes the shared section validators.
-        dispatcher = fixture.section(ROOT/'DAIKIN/src/commands.inc', 'static const char *actions', 'static bool knownFields(')
+        dispatcher = '#include "connection_services.h"\n'
+        dispatcher += fixture.section(ROOT/'DAIKIN/src/main.cpp', 'static constexpr uint8_t supportedConnections=', 'static std::atomic<bool> connectionsQuiesced')
+        dispatcher += fixture.section(ROOT/'DAIKIN/src/commands.inc', 'static const char *actions', 'static bool knownFields(')
         dispatcher += 'static bool validConfig(' + source.split('static bool validConfig(',1)[1]
         (build/'commands-execute.inc').write_text(dispatcher)
         objects=[str(build/(name+'.o')) for name in ('typed_wire','wire_buffer')]

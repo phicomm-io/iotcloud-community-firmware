@@ -100,12 +100,15 @@ static ph_http_action prepare(ph_http_exchange *x)
         ph_http_query(&product,x,query_action);
     return next;
 }
+#include "../common/connection_services_mico.h"
 static ph_http_action begin(ph_http_exchange *x)
 {
     ph_http_product_init(&product,x);operation=DIRECT;upload_open=false;
     const ph_http_request *r=x->request;
     x->response.cors=phicomm_cors_headers(r->origin);
     if(!strcmp(r->method,"OPTIONS")) { response(x,*x->response.cors?200:403,"text/plain","",0,false);return PH_HTTP_REPLY; }
+    if ((ph_mico_connections_paused() || !(ph_mico_connections() & PH_CONN_HTTP)) &&
+        !ph_http_basic_path(r->path)) {ph_http_busy(x);return PH_HTTP_REPLY;}
     if(!strcmp(r->method,"GET") && !strcmp(r->path,"/api/v1/info")){
         http_auth_info(&product,x);return PH_HTTP_REPLY;
     }
@@ -228,6 +231,6 @@ static void release(ph_http_exchange *x,bool sent)
     (void)x;(void)sent;if(upload_open)m1_ota_abort("Upload interrupted");upload_open=false;upload_pending=false;
     ph_http_product_release(&product);
 }
-static unsigned admission(void) { ota_job_poll();return (upload_pending || ota_job_active())?2:HTTP_TCP_CLIENT_LIMIT; }
+static unsigned admission(void) { ota_job_poll();return (upload_pending || ph_mico_connections_paused() || !(ph_mico_connections() & PH_CONN_HTTP))?2:HTTP_TCP_CLIENT_LIMIT; }
 static const ph_http_app app={begin,prepare,body_chunk,complete,release,admission};
 OSStatus m1_http_start(void) { return ph_http_start(&app,HTTP_TCP_CLIENT_LIMIT); }

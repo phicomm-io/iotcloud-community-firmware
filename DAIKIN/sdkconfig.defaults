@@ -14,3 +14,9 @@ CONFIG_MBEDTLS_KEY_EXCHANGE_PSK=y
 # G3 factory startup frequency and physical flash size.
 CONFIG_ESP32_DEFAULT_CPU_FREQ_80=y
 CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+# Leave the Wi-Fi RX fast path in flash to reclaim instruction RAM on G3.
+# Retain the SDK's Wi-Fi IRAM option for the rest of the driver.
+# CONFIG_ESP32_WIFI_RX_IRAM_OPT is not set
+
+# Standard G3 build has no Bluetooth component.
+# CONFIG_BT_ENABLED is not set

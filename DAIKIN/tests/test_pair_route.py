@@ -16,7 +16,9 @@ class PairRoute(unittest.TestCase):
    source=(ROOT/'DAIKIN/src/main.cpp').read_text();start=source.index('static bool saveConfigTransaction(DynamicJsonDocument &candidate');end=source.index('static void startAccessPoint(',start)
    queued=source[source.index('  if(webPending){',source.index('void loop()')):source.index('  if(mqttQueued)',source.index('void loop()'))]
    (temp/'transaction.inc').write_text(source[start:end]+'\nstatic void dispatchQueued(){\n'+queued+'\n}\n')
-   (temp/'route-valid.inc').write_text(function(ROOT/'common/lan_client_core.inc','static bool lc_peer(')+'\n'+function(ROOT/'DAIKIN/src/commands.inc','static bool validConfig('))
+   supported=source[source.index('static constexpr uint8_t supportedConnections='):source.index('static std::atomic<uint8_t> desiredConnections')]
+   (temp/'route-valid.inc').write_text('#include "connection_services.h"\n'+supported+
+       function(ROOT/'common/lan_client_core.inc','static bool lc_peer(')+'\n'+function(ROOT/'DAIKIN/src/commands.inc','static bool validConfig('))
    obj=temp/'auth.o';subprocess.run(['cc','-g','-fsanitize=address,undefined','-fno-pie','-c',str(ROOT/'common/local_auth.c'),'-o',str(obj)],check=True)
    for variant in ('full','hub'):
     binary=temp/variant

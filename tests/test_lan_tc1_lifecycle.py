@@ -16,6 +16,7 @@ class TC1LanLifecycle(unittest.TestCase):
 #include <ctype.h>
 #include <string.h>
 #define OTA_MODEL_TC1 1
+#define PH_CONN_UDP 4
 #define kNoErr 0
 #define kNoMemoryErr -2
 #define kUnknownErr -3
@@ -37,10 +38,16 @@ static int MicoRandomNumberRead(uint8_t*p,unsigned n){memset(p,0,n);return rando
 static void mico_thread_msleep(unsigned n){at+=n;sleeps++;if(finish_on_sleep)tc1_lan_running=tc1_lan_ready=false;assert(sleeps<1000);}
 static void tc1_lan_worker(mico_thread_arg_t arg){(void)arg;}
 static int mico_rtos_create_thread(void*h,int priority,const char*name,void(*run)(mico_thread_arg_t),unsigned stack,int arg){assert(!h&&priority==8&&!strcmp(name,"lan_business")&&run==tc1_lan_worker&&stack==12288&&!arg);creates++;return create_rc;}
+static bool provisioning,udp_enabled=true;
+static uint8_t ph_mico_connections(void){return udp_enabled?PH_CONN_UDP:0;}
+static bool tc1_wifi_provisioning(void){return provisioning;}
 static void service_event(const char*a,const char*b,const char*c){(void)a;(void)b;(void)c;}
 /* LAN */
 /* MODE */
 int main(void){
+ provisioning=true;assert(tc1_lan_start()==kNoErr&&!creates&&!mutex_inits);
+ provisioning=false;udp_enabled=false;assert(tc1_lan_start()==kNoErr&&!creates&&!mutex_inits);
+ udp_enabled=true;
  random_rc=-1;assert(tc1_lan_start()==kUnknownErr&&mutex_inits==1);assert(tc1_lan_start()==kUnknownErr&&mutex_inits==1);
  random_rc=0;create_rc=-2;assert(tc1_lan_start()==-2&&!tc1_lan_running&&creates==1);assert(!strcmp(tc1_lan_id,"d0bae4636d3d")&&tc1_lan_boot==1);
  create_rc=0;assert(tc1_lan_start()==kInProgressErr&&tc1_lan_running&&creates==2);assert(tc1_lan_start()==kInProgressErr&&creates==2);

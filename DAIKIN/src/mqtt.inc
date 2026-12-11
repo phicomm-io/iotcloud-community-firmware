@@ -98,7 +98,12 @@ static void stopMqtt(){
   if(mqtt){esp_mqtt_client_stop(mqtt);esp_mqtt_client_destroy(mqtt);mqtt=nullptr;}
   mqttConnected=false;mqttCommandReady=false;mqttOnline=false;for(auto &s:sessions)s=SensorSession();
   mqttReceiving=false;mqttReceived=0;mqttSensorCommand=false;
-  portENTER_CRITICAL(&mqttMux);mqttQueued=false;mqttPending[0]=0;portEXIT_CRITICAL(&mqttMux);
+  portENTER_CRITICAL(&mqttMux);mqttQueued=false;portEXIT_CRITICAL(&mqttMux);
+#ifdef IOTCLOUD_BRY88_SCREEN
+  free(mqttPending);mqttPending=nullptr;
+#else
+  mqttPending[0]=0;
+#endif
 }
 static void startMqtt(){
 #ifdef IOTCLOUD_HUB
@@ -112,7 +117,11 @@ static void startMqtt(){
   String userKey=mqttAccountScope(config["mqtt"]["user"]|"");
   mqttRoot="phicomm/v2/"+userKey+"/daikin/"+deviceId;
   sensorRoot="phicomm/v2/"+userKey+"/sensor/"+deviceId;
-  if(!*host)return;
+  if(!*host||!connectionEnabled(PH_CONN_MQTT))return;
+#ifdef IOTCLOUD_BRY88_SCREEN
+  mqttPending=static_cast<char*>(malloc(4097));
+  if(!mqttPending)return;
+#endif
   // Both adapters assemble fragmented input and the SDK streams large output.
   // A hub must leave byte heap available for its HAP graph and UDP receipts.
 #ifdef IOTCLOUD_HUB
@@ -131,5 +140,7 @@ static void startMqtt(){
   c.host=host;c.port=config["mqtt"]["port"]|1883;c.username=config["mqtt"]["user"]|"";c.password=config["mqtt"]["password"]|"";
   c.client_id=clientId.c_str();c.lwt_topic=availability.c_str();c.lwt_msg="offline";c.lwt_qos=1;c.lwt_retain=1;c.buffer_size=bufferSize;c.out_buffer_size=bufferSize;c.keepalive=30;
 #endif
-  mqtt=esp_mqtt_client_init(&c);if(mqtt){esp_mqtt_client_register_event(mqtt,MQTT_EVENT_ANY,mqttEvent,nullptr);esp_mqtt_client_start(mqtt);}
+  mqtt=esp_mqtt_client_init(&c);
+  if(!mqtt || esp_mqtt_client_register_event(mqtt,MQTT_EVENT_ANY,mqttEvent,nullptr)!=ESP_OK ||
+     esp_mqtt_client_start(mqtt)!=ESP_OK)stopMqtt();
 }

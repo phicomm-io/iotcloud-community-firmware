@@ -40,7 +40,7 @@ static void login(ph_http_product *p,ph_http_exchange *x,const char *pw,char tok
 }
 static bool commit(void *p,const ph_auth_store *store){
     assert(local_auth_mutex);mico_rtos_lock_mutex(&config_mutex);
-    __typeof__(config) old=config;strcpy(config.password,p);config.store=*store;
+    __typeof__(config) old=config;strcpy(config.password,p);ph_auth_store_assign(&config.store,store);
     bool ok=persist(&config)==0;if(!ok)config=old;mico_rtos_unlock_mutex(&config_mutex);return ok;
 }
 static ph_http_product auth_product;

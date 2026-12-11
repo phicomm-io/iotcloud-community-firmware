@@ -3,6 +3,9 @@ from pathlib import Path
 import gzip
 import hashlib
 import json
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
+from embed_connection_services import embed_connection_services
 
 WEB = Path(__file__).resolve().parent / 'web'
 
@@ -20,7 +23,7 @@ def render():
         text = text.replace('/* @include ' + name + ' */', (WEB / name).read_text())
     if '/* @include ' in text:
         raise ValueError('Unresolved frontend include')
-    return text.encode()
+    return embed_connection_services(text.encode())
 
 def header(html):
     data = gzip.compress(html, mtime=0)

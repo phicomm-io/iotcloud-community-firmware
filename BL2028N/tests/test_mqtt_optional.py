@@ -49,6 +49,7 @@ def recover(host,run):
   # Login and helpers exercise actual HTTP + MQTT + source-port UDP services.
   helper_class=type('OptionalNetwork',(Network,),dict(broker=broker,port=t.port))
   h=helper_class('test_01_auth_binary_and_json_rejection');h.token=helper_class.login('secret')
+  assert h.command('services.set',{'udp':True},'optional-enable-lan')['code']=='accepted'
   assert t.http()['mqtt_connected'] and dict(t.http('diagnostics')['fields'])[35]==0
   assert t.command('optional-refused-control','outlet.set',{'on':False})['code']=='accepted'
   broker.publish('ha/set',b'ON',800);broker.ack(800)

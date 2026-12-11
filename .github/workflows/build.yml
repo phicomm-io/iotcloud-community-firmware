@@ -341,6 +341,14 @@ jobs:
         run: |
           python3 -m unittest DAIKIN.tests.test_ota_identity DAIKIN.tests.test_wire_msgpack \
             DAIKIN.tests.test_web_auth DAIKIN.tests.test_lan_pairing DAIKIN.tests.test_auth_storage DAIKIN.tests.test_sensor_runtime
+      - name: Test Mi Home BLE certificate transfer
+        if: matrix.variant == 'full'
+        run: |
+          sdk=common/xiaomi_iot/miot-ble-sdk
+          mkdir -p build
+          cc -std=c11 -Wall -Wextra -Werror -I"$sdk/include" DAIKIN/tests/mi_home_certificate.c \
+            "$sdk"/src/{miot_auth,miot_ag2,miot_crypto}.c -o build/mi-home-certificate
+          build/mi-home-certificate
       - name: Test ESP32 protocol and actual embedded page
         if: matrix.variant == 'full'
         run: |

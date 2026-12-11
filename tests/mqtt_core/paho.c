@@ -1,4 +1,5 @@
 #include "mico.h"
+#include "../connection_services_mico.h"
 #include "client.h"
 #include "session.h"
 #include "queue.h"
@@ -73,10 +74,13 @@ static bool inject_large,inject_subscription,fail_send,missing_ack,handler_neste
 static unsigned disconnects,opens,closes,cycles,ready_events,close_events;
 static bool open_fail,subscribe_fail;
 #ifdef REAL_SERVICE
+const char *ph_mico_save_connections(uint8_t desired){(void)desired;return "accepted";}
 static void real_handler(MessageData *);
 static char last_topic[512],last_body[10000];
 static unsigned busy_publications;static char busy_target[512];
 #endif
+uint8_t ph_mico_connections(void){return PH_CONN_HTTP | PH_CONN_MQTT;}
+bool ph_mico_connections_paused(void){return false;}
 #ifdef OVERLOAD_FIXTURE
 static void overload_handler(MessageData *);
 static void overload_publication(const unsigned char *, unsigned, const unsigned char *, size_t);

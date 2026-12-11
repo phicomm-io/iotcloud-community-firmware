@@ -30,7 +30,7 @@ static struct {
 } a1_state;
 static unsigned a1_lock, mqtt_calls, mqtt_failures, suspend_ap_calls, station_calls, ap_calls;
 static unsigned loops, limit, ready_from, ready_until, blocked_until;
-static bool saved_ssid, wrong_ssid, pending_reboot;
+static bool saved_ssid, wrong_ssid, pending_reboot, mqtt_running;
 static unsigned ip_mode;
 static uint32_t now, mqtt_times[8];
 static jmp_buf done;
@@ -68,10 +68,14 @@ static void watchdog_beat(int slot) { assert(slot==WATCHDOG_NETWORK); }
 static bool watchdog_network_begin(void) { return true; }
 static void watchdog_network_end(void) { }
 static void feature_clock_tick(void) { }
+static bool ph_mico_mqtt_enabled(void) { return true; }
 static int a1_mqtt_start(void) {
     assert(a1_state.wifi_connected && loops>=ready_from && !a1_state.ota_active);
+    if(mqtt_running)return 0;
     assert(mqtt_calls<8);mqtt_times[mqtt_calls++]=now;
-    if(mqtt_failures) { --mqtt_failures;return -1; }return 0;
+    if(mqtt_failures) { --mqtt_failures;return -1; }
+    mqtt_running=true;
+    return 0;
 }
 static void mico_thread_msleep(unsigned ms) {
     assert(ms==500);now+=ms;
@@ -83,6 +87,7 @@ static void run(uint32_t initial,unsigned n,unsigned first_ready,unsigned end_re
     memset(&a1_state,0,sizeof(a1_state));now=initial;loops=0;limit=n;
     ready_from=first_ready;ready_until=end_ready;blocked_until=blocked;saved_ssid=saved;
     mqtt_calls=suspend_ap_calls=station_calls=ap_calls=0;mqtt_failures=failures;
+    mqtt_running=false;
     a1_state.ota_active=blocked>0;
     a1_state.reboot_pending=pending_reboot;a1_state.reboot_at=initial+100000u;
     if(!setjmp(done))network_worker(0);
