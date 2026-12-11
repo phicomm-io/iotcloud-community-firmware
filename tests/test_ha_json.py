@@ -17,6 +17,7 @@ def a1_discovery_source():
 #include <stdio.h>
 #include <stdlib.h>
 #define MQTT_TOPIC_MAX 256
+#define MQTT_KEY_MAX (2u + 63u * 2u + 1u)
 #define FEATURE_TOPIC_MAX 256
 #define MQTT_SUCCESS 0
 #define MQTT_FAILURE -1
