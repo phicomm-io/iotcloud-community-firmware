@@ -87,18 +87,6 @@
             }
             list.append(row);
           }
-          const miHome = Client.miHomeDownloads(release.tag, model);
-          if (miHome) {
-            const row = element('li'); row.append(element('b', t('米家版', 'Mi Home')));
-            for (const [label, href] of [
-              [t('下载 ZIP', 'Download ZIP'), miHome.zip],
-              [t('米家版 SHA256', 'Mi Home SHA256'), miHome.checksums],
-              [t('开源组件使用说明', 'Open-source component notices'), '/guides/' + (english ? 'en/' : '') + 'open-source-components.html'],
-            ]) {
-              const link = element('a', label); link.href = href; row.append(doc.createTextNode(' · '), link);
-            }
-            list.append(row);
-          }
           if (!list.childElementCount) continue;
           const channel = Notes.parseVersion(release.tag).stage === 'rc' ? 'RC' : 'Beta';
           available = true; group.append(element('h4', release.tag + ' · ' + channel));
@@ -119,6 +107,25 @@
         }
         if (!available) group.append(element('p', t('暂无此型号的候选版文件。', 'No candidate files are available for this model.')));
         candidateDownloads.append(group);
+        for (const release of releases) {
+          const downloads = Client.miHomeDownloads(release.tag, model);
+          if (!downloads) continue;
+          const generation = model === 'daikin' ? 'G2' : 'G3';
+          const card = element('article', null, 'notes-change');
+          card.id = group.id + '-mi-home';
+          card.append(element('h3', t(`大金空气质量检测（${generation}）|米家版`, `Daikin air quality monitor (${generation}) | Mi Home`)),
+            element('p', release.tag));
+          const links = element('p', null, 'notes-actions');
+          for (const [label, href] of [
+            [t('下载 ZIP', 'Download ZIP'), downloads.zip],
+            [t('SHA256 校验文件', 'SHA256 checksums'), downloads.checksums],
+            [t('开源组件使用说明', 'Open-source component notices'), '/guides/' + (english ? 'en/' : '') + 'open-source-components.html'],
+          ]) {
+            const link = element('a', label); link.href = href; links.append(link);
+          }
+          card.append(links);
+          candidateDownloads.append(card);
+        }
       }
       candidateStatus.textContent = t('Beta 用于功能预览，RC 用于正式发布前验证。稳定版仍为 ',
         'Beta builds are for preview testing. RC builds are for release qualification. The stable release remains ') + snapshot.catalog.stable + (english ? '.' : '。');
