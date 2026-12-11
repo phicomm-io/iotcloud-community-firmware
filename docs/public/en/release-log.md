@@ -2,6 +2,16 @@
 
 Features, fixes and upgrade requirements for each release.
 
+## v1.1.0-beta.1
+
+### Connection services
+
+Manage HTTP, MQTT, LAN UDP and Bemfa independently under Connection services. New configurations enable HTTP only. Upgrades retain configured services. The basic management page can re-enable HTTP. OTA, Wi-Fi provisioning and Mi Home pairing pause the applicable services. The configured state resumes after completion, cancellation or failure.
+
+### Daikin G2 / G3 Mi Home builds
+
+Separate local builds for BRY88AB and BRY88BBA15G enable Mi Home BLE pairing, sensor reporting and pairing reset. G3 reports actual battery readings when available. The public Beta downloads use the standard build configuration. See [open-source component notices](open-source-components.md) for build options and upstream links.
+
 ## v1.0.0
 
 **v1.0.0 accumulates features and fixes since v0.9.27. Back up configuration and choose the matching model and variant. Components update separately; see each guide for matching versions. G1 compatibility remains unconfirmed.**
