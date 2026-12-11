@@ -55,6 +55,7 @@ class StockRuntimeTest(unittest.TestCase):
 #include "M1/config_legacy.h"
 #include "M1/storage.h"
 #include "common/automation.h"
+#include "common/connection_services_mico.h"
 #include <setjmp.h>
 static unsigned now,writes;
 static bool fail_flash;

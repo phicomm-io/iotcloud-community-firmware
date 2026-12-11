@@ -27,6 +27,7 @@ class TC1Lifecycle(unittest.TestCase):
 #include <stdlib.h>
 #include "client.h"
 #include "session.h"
+#include "../connection_services_mico.h"
 typedef int OSStatus;
 typedef void (*mico_thread_function_t)(mico_thread_arg_t);
 #define MICO_APPLICATION_PRIORITY 0
@@ -60,6 +61,9 @@ static void session_event(void*x,unsigned e,int rc){(void)x;(void)e;(void)rc;}
 static bool session_initial_ready(void*x){(void)x;return true;}
 static bool session_valid(void*x){(void)x;return true;}
 static bool session_stop(void *);
+uint8_t ph_mico_connections(void){return PH_CONN_MQTT;}
+bool ph_mico_connections_paused(void){return false;}
+bool ph_mqtt_receipt_pending(void){return false;}
 uint32_t mico_rtos_get_time(void){struct timespec t;assert(!clock_gettime(CLOCK_MONOTONIC,&t));return (uint32_t)(t.tv_sec*1000u+t.tv_nsec/1000000u);}
 void mico_thread_msleep(unsigned ms){struct timespec t={ms/1000u,(long)(ms%1000u)*1000000L};nanosleep(&t,NULL);}
 bool ph_mqtt_owner_init(const mqtt_account_t*a,size_t n,mico_thread_t*t,bool(*f)(MessageData*,messageHandler)){(void)a;(void)n;(void)t;(void)f;return true;}

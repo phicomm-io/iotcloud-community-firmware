@@ -32,6 +32,7 @@ class M1MqttStartup(unittest.TestCase):
     @staticmethod
     def fixture(product):
         worker = function(product, 'static void mqtt_worker(')
+        stop = function(product, 'static bool session_stop(')
         start = function(product, 'OSStatus m1_mqtt_start(')
         return r'''
 #define main existing_paho_scenarios
@@ -41,6 +42,7 @@ typedef int OSStatus;
 #define MICO_APPLICATION_PRIORITY 0
 #define custom_log(...) ((void)0)
 static mico_thread_t mqtt_owner_thread;
+static bool mqtt_running;
 static ph_mqtt_startup mqtt_startup;
 static unsigned created,deleted,owner_attempts,owner_failures,session_runs,status;
 static bool create_fail;
@@ -78,6 +80,7 @@ static int prepare_mp(void *ctx,ph_mqtt_connection *spec){int rc=prepare(ctx,spe
 #define session_cycle cycle
 #define session_closing closing
 #define session_event event
+/* SESSION STOP */
 /* WORKER */
 /* START */
 static void dispatch(void){
@@ -96,16 +99,16 @@ int main(int argc,char **argv){
  unsigned failures=owner_failures;
  assert(m1_mqtt_start()==kNoErr&&pending_worker);
  dispatch();
- assert(created==(mode==3?2u:1u)&&!deleted);
+ assert(created==(mode==3?2u:1u)&&deleted==1&&!mqtt_running);
  assert(owner_attempts==failures+1&&session_runs==1&&ready_events==1);
  assert(now_ms>=failures*1000u&&cycles==2&&close_events==1&&fixture_discoveries==1);
- assert(!native_live&&!charged_live);ph_mqtt_owner_end();
+ assert(!native_live&&!charged_live);
  assert(!ph_mqtt_owner());
  printf("M1 actual startup/session: case=%u init_attempts=%u threads=%u READY=%u PASS\n",
         mode,owner_attempts,created,ready_events);
  return 0;
 }
-'''.replace('/* WORKER */', worker).replace('/* START */', start).replace(
+'''.replace('/* SESSION STOP */', stop).replace('/* WORKER */', worker).replace('/* START */', start).replace(
             '#include "tests/mqtt_core/paho.c"', observe_discovery((ROOT/'tests/mqtt_core/paho.c').read_text()))
 
     @classmethod

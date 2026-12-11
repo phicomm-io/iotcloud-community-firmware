@@ -2,6 +2,7 @@
 
 #include "../common/backup.h"
 #include "../common/device_hostname_mico.h"
+#include "../common/connection_services_mico.h"
 static bool config_recovery, config_commit_uncertain;
 bool device_config_recovery(void) { return config_recovery || config_commit_uncertain; }
 void device_config_recovery_set(bool recovery) { config_recovery=recovery || config_commit_uncertain; }
@@ -247,7 +248,8 @@ static void alarm_load_locked(m1_alarm_config_t *out)
         memset(out, 0, sizeof(*out));
     /* Older threshold-only records retain their limits and revision. A new
      * or unrecognised alarm extension always starts with both buzzers off. */
-    if (out->reserved[0] != M1_ALARM_SCHEMA || (out->reserved[1] & ~3u)) {
+    if (out->reserved[0] != M1_ALARM_SCHEMA || (out->reserved[1] & ~3u) ||
+        !ph_connections_record_valid(out->reserved[2], PH_MICO_SERVICES)) {
         out->reserved[0] = M1_ALARM_SCHEMA;
         out->reserved[1] = 0;
     }
@@ -275,7 +277,9 @@ const char *m1_alarm_set(bool pm25, uint16_t low, uint16_t high, uint32_t revisi
         uint8_t old[20];
         uint8_t *live = ((app_storage_t *)app_config)->reserved_controller_config;
         memcpy(old, live, sizeof(old));
-        next.reserved[2]=live[offsetof(m1_alarm_config_t,reserved)+2];
+        uint8_t connection_record = live[offsetof(m1_alarm_config_t, reserved) + 2];
+        next.reserved[2] = ph_connections_record_valid(connection_record, PH_MICO_SERVICES)
+            ? connection_record : 0;
         uint16_t *pair = pm25 ? next.pm25 : next.hcho;
         pair[0] = low; pair[1] = high;
         next.magic = M1_ALARM_MAGIC; next.revision++;
