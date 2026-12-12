@@ -36,7 +36,7 @@ const {chromium}=require(process.env.PHICOMM_PLAYWRIGHT||'@playwright/test');
   await page.locator('details:has(> .collection-body > #archive) > summary').click();
   const archivedRelease=page.locator('#archive .release:has(.release-notes)').first();
   await archivedRelease.locator(':scope > summary').click();
-  await archivedRelease.locator('.download-options > summary').click();
+  assert.ok(await archivedRelease.locator(':scope > .release-checksums > summary').isVisible());
   await archivedRelease.locator('.release-notes > summary').click();
   assert.ok(await archivedRelease.locator('.notes').textContent());await page.close();cases++;
   fs.writeFileSync('build/notes-evidence/browser.json',JSON.stringify({status:'PASS',cases,local_site:base,real_device:false,production:false},null,2)+'\n');
