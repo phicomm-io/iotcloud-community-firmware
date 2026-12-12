@@ -16,7 +16,7 @@ typedef int (*sender_t)(const char *,const void *,size_t,bool);
 typedef struct { unsigned revision,speed;bool fan_on; } a1_config_t;
 typedef struct { bool wifi_connected,led_visible; } mqtt_state_t;
 typedef struct { unsigned n; } a1_filter_storage_t;
-static a1_config_t cfg={1,90,true},current;
+static a1_config_t cfg={1,90,true},current,session_config;
 static mqtt_state_t state;
 static mqtt_account_t account;
 static struct { bool fan_ready,ota_active,reboot_pending; } a1_state={true,false,false};
@@ -67,7 +67,7 @@ static bool ota_job_active(void) { return ota_active; }
 static void mqtt_state_get(mqtt_state_t *s) { s->wifi_connected=wifi; }
 static void a1_config_get(a1_config_t *c) { *c=cfg; }
 static bool same_connection(const a1_config_t *a,const a1_config_t *b) {
-    assert(a==&cfg && b==&current);return connection;
+    assert(a==&session_config && b==&current);return connection;
 }
 static uint8_t device_language_get(void) { return 0; }
 static uint32_t feature_config_revision(void) { return cfg.revision; }
