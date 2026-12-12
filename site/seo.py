@@ -56,13 +56,13 @@ def guide_metadata(slug, title, summary, language='zh'):
     return metadata(title, summary, path, language, alternates)
 
 
-def write_discovery(output):
+def write_discovery(output, extra_paths=()):
     """List real content only; aliases, binaries and control apps are omitted.
 
     No fabricated lastmod dates: rebuilding alone does not update the content.
     """
     paths = ['', 'en/', 'guides/en/'] + [f'guides/{prefix}{slug}.html'
-                                for prefix in ('', 'en/') for slug, *_ in PAGES]
+                                for prefix in ('', 'en/') for slug, *_ in PAGES] + list(extra_paths)
     namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'
     ET.register_namespace('', namespace)
     root = ET.Element(f'{{{namespace}}}urlset')

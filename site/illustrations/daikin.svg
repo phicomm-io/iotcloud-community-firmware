@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72" class="device-illustration" aria-hidden="true" focusable="false">
+        <rect x="27" y="15" width="42" height="42" rx="9" transform="rotate(45 48 36)"/>
+        <rect class="art-light" x="38" y="26" width="20" height="20" rx="4" transform="rotate(45 48 36)"/>
+        <g class="art-cutout">
+            <circle cx="48" cy="19" r="3"/>
+            <circle cx="65" cy="36" r="3"/>
+            <circle cx="48" cy="53" r="3"/>
+            <circle cx="31" cy="36" r="3"/>
+        </g>
+</svg>

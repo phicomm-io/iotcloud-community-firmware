@@ -28,14 +28,17 @@ const {chromium}=require(process.env.PHICOMM_PLAYWRIGHT||'@playwright/test');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    await page.screenshot({path:`build/notes-evidence/${locale}-nojs.png`,fullPage:true});await page.close();cases++;
   }
-  const page=await browser.newPage();await page.goto(base+'/');await page.locator('#archive .release').first().waitFor({state:'attached'});
-  assert.equal(await page.locator('#archive .release').count(),releaseCount);assert.equal(await page.locator('#latest .release').count(),1);
-  await page.locator('#download-tab-network').click();
-  assert.equal(await page.locator('#downloads-network').isVisible(),true);
-  await page.locator('#downloads-network > details.collection > summary').click();
-  await page.locator('#archive .release > summary').first().click();
-  await page.locator('#archive .release-notes > summary').first().click();
-  assert.ok(await page.locator('#archive .notes').first().textContent());await page.close();cases++;
+  const page=await browser.newPage();await page.goto(base+'/');
+  await page.locator('#devices [data-device="a1"] .download-link').click();
+  await page.locator('#archive .release').first().waitFor({state:'attached'});
+  assert.equal(await page.locator('#archive .release').count(),releaseCount - 1);
+  assert.equal(await page.locator('#latest .release').count(),1);
+  await page.locator('details:has(> .collection-body > #archive) > summary').click();
+  const archivedRelease=page.locator('#archive .release:has(.release-notes)').first();
+  await archivedRelease.locator(':scope > summary').click();
+  await archivedRelease.locator('.download-options > summary').click();
+  await archivedRelease.locator('.release-notes > summary').click();
+  assert.ok(await archivedRelease.locator('.notes').textContent());await page.close();cases++;
   fs.writeFileSync('build/notes-evidence/browser.json',JSON.stringify({status:'PASS',cases,local_site:base,real_device:false,production:false},null,2)+'\n');
   console.log(`${cases} release history / comparison browser scenarios passed`);
  }finally{await browser.close();}

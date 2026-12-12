@@ -253,12 +253,23 @@ test('candidate download links reject foreign or traversal paths and require a s
   }finally{p.close();}
 });
 
-async function controllerHomepage({locale='zh',releases=[],fallback=false,candidateError=null,candidateSnapshot=null,nativeCatalog=null}={}) {
+const downloadPages = JSON.parse(execFileSync('python3', ['-c', `
+import json, sys
+sys.path.insert(0, 'site')
+from build import DOWNLOAD_MODELS, render_download
+print(json.dumps({language: {group: render_download(group, group, language, '{"releases":[]}')
+                            for group in DOWNLOAD_MODELS}
+                  for language in ('zh', 'en')}))
+`], {cwd: require('node:path').resolve(__dirname, '..'), maxBuffer: 2e6}));
+
+async function controllerDownload({locale='zh',group='m1',releases=[],fallback=false,candidateError=null,candidateSnapshot=null,nativeCatalog=null}={}) {
   const root=require('node:path').resolve(__dirname,'..'),calls=[],f=CandidateUI.fixture();
-  const dom=new JSDOM(readFileSync(root+'/site/'+(locale==='en'?'index-en.html':'index.html'),'utf8'),
-    {url:'https://phicomm-io.github.io/'+(locale==='en'?'en/':''),runScripts:'outside-only'});
-  if(nativeCatalog){const node=dom.window.document.createElement('script');node.id='native-downloads';node.type='application/json';node.textContent=JSON.stringify(nativeCatalog);dom.window.document.head.append(node);}
-  Object.assign(dom.window,{ReleaseNotes:Notes,ReleaseNotesClient:{...Client,snapshot:async(_source,options={})=>{if(options.channel==='candidate'){if(candidateError)throw candidateError;return candidateSnapshot||f.candidate;}return f.stable;}},AbortController,
+  const language=locale==='en'?'en':'zh';
+  const prefix=language==='en'?'/en':'';
+  const dom=new JSDOM(downloadPages[language][group],
+    {url:'https://phicomm-io.github.io'+prefix+'/downloads/'+group+'/',runScripts:'outside-only'});
+  if(nativeCatalog)dom.window.document.getElementById('native-downloads').textContent=JSON.stringify(nativeCatalog);
+  Object.assign(dom.window,{ReleaseNotes:Notes,ReleaseNotesClient:{...Client,snapshot:async(source,options={})=>{if(options.channel==='candidate'){if(candidateError)throw candidateError;return candidateSnapshot||f.candidate;}return {...f.stable,source};}},AbortController,
     fetch:async url=>{calls.push(String(url));return {ok:!fallback||calls.length>1,status:503,json:async()=>releases};}});
   try {
     await dom.window.eval(readFileSync(root+'/site/releases.js','utf8'));
@@ -266,13 +277,13 @@ async function controllerHomepage({locale='zh',releases=[],fallback=false,candid
     return {dom,calls,close(){dom.window.close();}};
   } catch(error){dom.window.close();throw error;}
 }
-test('the real homepage reads strict MCU RC tags, orders candidates numerically and retains Wi-Fi stable', async()=>{
+test('the M1 download page reads strict MCU RC tags, orders candidates numerically and retains Wi-Fi stable', async()=>{
   const release=(tag_name,extra={})=>({tag_name,draft:false,prerelease:false,assets:[{name:'m1-mcu-ota.bin'},{name:'release.json'}],...extra});
   const valid=['v0.9.9','v1.0.0-rc.2','v1.0.0-rc','v0.9.10','v1.0.0-rc.10','v1.0.0-rc.0'];
   const invalid=['v01.0.0','v1.0.0-rc.01','v1.0.0-rc1','v1.0.0-RC','v1.0.0-beta.01',
     'v1.0.0-rc-abcdef','v1.0.0-abcdef','1.0.0-rc','v9007199254740992.0.0','v1.0.0-rc.9007199254740992','v1.0.0-rc\n'];
   for(const locale of ['zh','en']){
-    const p=await controllerHomepage({locale,releases:[...valid.map(tag=>release(tag)),...invalid.map(tag=>release(tag)),
+    const p=await controllerDownload({locale,releases:[...valid.map(tag=>release(tag)),...invalid.map(tag=>release(tag)),
       release('v9.0.0',{draft:true}),release('v8.0.0',{assets:null}),null]});
     try {
       const document=p.dom.window.document,rows=[...document.querySelectorAll('#m1-mcu-versions > details')];
@@ -287,18 +298,13 @@ test('the real homepage reads strict MCU RC tags, orders candidates numerically 
         'https://github.com/phicomm-io/phicomm_m1_mcu_atsamd20/releases/tag/v1.0.0-rc.10']);
       assert.match(document.querySelector('#latest h3').textContent,/^v0\.9\.27/);
       assert.ok(!document.querySelector('#latest').textContent.includes('-rc'));
-      const candidates=[...document.querySelectorAll('.device-grid .card-links a')].filter(a=>a.search.includes('channel=candidate'));
-      assert.deepEqual(candidates.map(a=>new URL(a.href).searchParams.get('model')),['tc1','m1','a1','s30','daikin']);
-      assert.ok(candidates.every(a=>a.hash==='#notes-candidate-'+new URL(a.href).searchParams.get('model')));
-      assert.ok(candidates.every(a=>a.pathname==='/guides/'+(locale==='en'?'en/':'')+'release-log.html'));
-      assert.ok([...document.querySelectorAll('.quick-links a')].every(a=>a.classList.contains('btn')));
       assert.equal(p.calls.length,1);assert.match(p.calls[0],/\/releases\?per_page=100$/);
     } finally {p.close();}
   }
 });
 test('MCU snapshot fallback uses the same RC ordering and stable versions precede their own candidates', async()=>{
   const releases=['v1.0.0-rc.10','v1.0.0','v1.0.0-rc','v1.1.0-rc'].map(tag_name=>({tag_name,assets:[]}));
-  const p=await controllerHomepage({locale:'en',releases,fallback:true});
+  const p=await controllerDownload({locale:'en',releases,fallback:true});
   try {
     const document=p.dom.window.document;
     assert.deepEqual([...document.querySelectorAll('#m1-mcu-versions summary')].map(n=>n.textContent.split(' · ')[0]),
@@ -310,39 +316,40 @@ test('MCU snapshot fallback uses the same RC ordering and stable versions preced
   } finally {p.close();}
 });
 
-// Homepage downloads must expose prereleases without changing stable/history.
-test('homepage lists all ten RC targets separately from stable, including after mirror selection', async()=>{
+test('device downloads expose all ten RC targets separately from stable, including after mirror selection', async()=>{
   for(const locale of ['zh','en']) {
-    const p=await controllerHomepage({locale});
-    try {
-      const d=p.dom.window.document,area=d.getElementById('candidate-releases');
-      assert.match(area.querySelector('h3').textContent,/v1\.0\.0-rc/);
-      assert.equal(area.querySelector('.tag').textContent,'RC');
-      assert.equal(area.querySelectorAll('a[href$=".ota.bin.signed"]').length,10);
-      assert.deepEqual([...area.querySelectorAll('[data-download-model]')].map(n=>n.dataset.downloadModel),['tc1','m1','a1','daikin']);
-      assert.equal(area.querySelectorAll('dialog').length,4);
-      for(const card of area.querySelectorAll('[data-download-model]')){
-        const button=card.querySelector('button'),dialog=card.querySelector('dialog');
-        assert.equal(button.getAttribute('aria-controls'),dialog.id);
-        assert.ok(dialog.getAttribute('aria-labelledby'));
-        assert.equal(dialog.open,false);button.click();assert.equal(dialog.open,true);
-        assert.ok(dialog.querySelectorAll('.firmware-variant').length>=1);
-        dialog.querySelector('button').click();assert.equal(dialog.open,false);
-      }
-      assert.ok([...area.querySelectorAll('a')].every(a=>a.origin==='https://phicomm-io.github.io'));
-      assert.match(d.querySelector('#latest h3').textContent,/^v0\.9\.27/);
-      assert.ok(!d.getElementById('archive').textContent.includes('v1.0.0-rc'));
-      const selector=d.getElementById('source');selector.value='https://phicomm.fjrcn.cn';
-      selector.dispatchEvent(new p.dom.window.Event('change'));await tick();
-      assert.equal(area.querySelectorAll('a[href$=".ota.bin.signed"]').length,10);
-      assert.ok([...area.querySelectorAll('a')].every(a=>a.origin==='https://phicomm-io.github.io'));
-      assert.match(d.querySelector('#latest h3').textContent,/^v0\.9\.27/);
-    }finally{p.close();}
+    for(const [group,count] of Object.entries({tc1:2,m1:2,a1:4,daikin:2})) {
+      const p=await controllerDownload({locale,group});
+      try {
+        const d=p.dom.window.document,area=d.getElementById('candidate-releases');
+        const candidateLinks=()=>[...area.querySelectorAll('a[href$=".ota.bin.signed"]')];
+        assert.match(area.querySelector('h3').textContent,/v1\.0\.0-rc/);
+        assert.equal(area.querySelector('.badge').textContent,'RC');
+        assert.equal(candidateLinks().length,count);
+        assert.ok(candidateLinks().every(a=>a.pathname.split('/').pop().startsWith(group+'-')));
+        assert.equal(area.querySelectorAll('.firmware-variant').length,count);
+        const file=area.querySelector('.firmware-file');
+        assert.match(file.querySelector('.firmware-file-head small').textContent,/1 KiB/);
+        const metadata=file.querySelector('details');
+        metadata.querySelector('summary').click();
+        assert.equal(metadata.open,true);
+        assert.match(metadata.querySelector('dl > div:last-child dd code').textContent,/^[a-f0-9]{64}$/);
+        assert.ok(candidateLinks().every(a=>a.origin==='https://phicomm-io.github.io'));
+        assert.match(d.querySelector('#latest h3').textContent,/^v0\.9\.27/);
+        assert.ok(!d.getElementById('archive').textContent.includes('v1.0.0-rc'));
+        const selector=d.getElementById('source');selector.value='https://phicomm.fjrcn.cn';
+        selector.dispatchEvent(new p.dom.window.Event('change'));await tick();
+        assert.equal(candidateLinks().length,count);
+        assert.ok(candidateLinks().every(a=>a.origin==='https://phicomm-io.github.io'));
+        assert.match(d.querySelector('#latest h3').textContent,/^v0\.9\.27/);
+        assert.equal(d.querySelector('#latest .firmware-file a').origin,'https://phicomm.fjrcn.cn');
+      }finally{p.close();}
+    }
   }
 });
 test('candidate catalog failure leaves stable downloads usable and displays no unverified candidate links', async()=>{
   for(const code of ['CANDIDATE_UNAVAILABLE','SOURCE_MISMATCH']) {
-    const p=await controllerHomepage({locale:'en',candidateError:Object.assign(Error('unavailable'),{code})});
+    const p=await controllerDownload({locale:'en',candidateError:Object.assign(Error('unavailable'),{code})});
     try {
       const d=p.dom.window.document;
       assert.equal(d.getElementById('candidate-releases').childElementCount,0);
@@ -360,25 +367,21 @@ test('S30 native downloads appear only for the matching RC, with installation-sp
     // they do not need a source-file entry pinned before publication.
     const nativeCatalog={schema:1,releases:[JSON.parse(JSON.stringify(historical).replaceAll('1.0.0-rc.4',tag.slice(1)))]};
     const f=CandidateUI.fixture();CandidateUI.appendCandidate(f.candidate,tag.slice(1),'1.0.0-rc',107);
-    const p=await controllerHomepage({locale,candidateSnapshot:f.candidate,nativeCatalog});
+    const p=await controllerDownload({locale,group:'s30',candidateSnapshot:f.candidate,nativeCatalog});
     try {
       const d=p.dom.window.document,area=d.getElementById('candidate-releases');
-      assert.equal(area.querySelectorAll('[data-download-model]').length,5);
-      const card=area.querySelector('[data-download-model="s30"]'),dialog=card.querySelector('dialog');
-      card.querySelector('button').click();assert.equal(dialog.open,true);
-      assert.equal(dialog.querySelectorAll('.firmware-file').length,2);
-      assert.equal(dialog.querySelectorAll('a[href$=".ota.bin.signed"],a[href$=".all.bin"]').length,0);
-      assert.match(dialog.textContent,/0x11000/);assert.match(dialog.textContent,/HTTP/);
-      for(const row of dialog.querySelectorAll('.firmware-file')){
-        assert.match(row.textContent,/SHA-256: [a-f0-9]{64}/);
+      assert.equal(area.querySelectorAll('.firmware-file').length,2);
+      assert.equal(area.querySelectorAll('a[href$=".ota.bin.signed"],a[href$=".all.bin"]').length,0);
+      assert.match(area.textContent,/0x11000/);assert.match(area.textContent,/HTTP/);
+      for(const row of area.querySelectorAll('.firmware-file')){
+        assert.match(row.textContent,/SHA-256[a-f0-9]{64}/);
         assert.equal(row.querySelector('a').origin,'https://github.com');
         assert.ok(row.querySelector('a').pathname.includes('/'+tag+'/'));
       }
-      assert.ok(dialog.querySelector('a[href*="s30-flash.html"]'));
-      dialog.querySelector('button').click();assert.equal(dialog.open,false);
+      assert.ok(d.querySelector('a[href$="s30-guide.html"]'));
     }finally{p.close();}
-    const newer=multipleCandidates(),other=await controllerHomepage({locale,candidateSnapshot:newer.candidate,nativeCatalog});
-    try{assert.equal(other.dom.window.document.querySelectorAll('#candidate-releases [data-download-model="s30"]').length,0);}
+    const newer=multipleCandidates(),other=await controllerDownload({locale,group:'s30',candidateSnapshot:newer.candidate,nativeCatalog});
+    try{assert.equal(other.dom.window.document.querySelectorAll('#candidate-releases .firmware-file').length,0);}
     finally{other.close();}
   }
 });
@@ -390,16 +393,15 @@ function multipleCandidates() {
   CandidateUI.appendCandidate(f.candidate,'1.0.0-rc.2','1.0.0-rc.1',104);
   return f;
 }
-test('homepage displays only the latest numeric RC and explains Beta stability in both languages',async()=>{
+test('device downloads display only the latest numeric RC and explain Beta stability in both languages',async()=>{
   for(const locale of ['zh','en']) {
-    const f=multipleCandidates(),p=await controllerHomepage({locale,candidateSnapshot:f.candidate});
+    const f=multipleCandidates(),p=await controllerDownload({locale,candidateSnapshot:f.candidate});
     try {
       const d=p.dom.window.document,area=d.getElementById('candidate-releases');
       assert.equal(area.children.length,1);assert.match(area.querySelector('h3').textContent,/v1\.0\.0-rc\.10/);
-      assert.equal(area.querySelectorAll('a[href$=".ota.bin.signed"]').length,10);
+      assert.equal(area.querySelectorAll('a[href$=".ota.bin.signed"]').length,2);
       assert.ok([...area.querySelectorAll('a')].filter(a=>a.pathname.startsWith('/releases/')).every(a=>a.pathname.includes('/v1.0.0-rc.10/')));
-      assert.match(d.getElementById('candidate-release-status').textContent,locale==='en'?/preview testing/:/Beta 用于功能预览/);
-      assert.match(d.querySelector('.version-note').textContent,locale==='en'?/preview testing/:/Beta 用于功能预览/);
+      assert.match(d.getElementById('candidate-release-status').textContent,locale==='en'?/Beta builds preview new features/:/Beta 用于功能预览/);
       assert.match(d.querySelector('#latest h3').textContent,/^v0\.9\.27/);
     }finally{p.close();}
   }
@@ -438,7 +440,7 @@ test('the committed MCU fallback snapshot exposes the published RC and preserves
   assert.equal(releases[0].prerelease,true);
   assert.deepEqual(releases.slice(1).map(r=>r.tag_name),['v0.9.4','v0.9.3','v0.9.2','v0.9.1']);
   for(const locale of ['zh-CN','en']) {
-    const p=await controllerHomepage({locale,releases,fallback:true});
+    const p=await controllerDownload({locale,releases,fallback:true});
     try {
       const doc=p.dom.window.document;
       assert.match(doc.querySelector('#m1-mcu-versions summary').textContent,/^v1\.0\.0-rc ·/);
