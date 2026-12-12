@@ -82,17 +82,15 @@ static bool publicReadCommand(const String &body,String &response,bool binaryErr
      !phv_get(&root,"params",&params)||params.kind!=PHV_MAP||!phv_keys(&params,""))return false;
   if(phv_get(&root,"request_id",&id)&&(!phv_text(&id,requestId,sizeof(requestId))||!requestId[0]))return false;
   auto busy=[&](){StaticJsonDocument<256> error;error["code"]="busy";if(*requestId)error["request_id"]=requestId;response="";if(binaryErrors)serializeWireMP(error,response);else serializeJson(error,response);};
-  String data;
-  if(!businessReadSnapshot.copy(data,false,millis())){busy();return true;}
-  ph_writer writer;
-  if(!phw_init_capacity(&writer,PH_WIRE_MSGPACK,data.length()+160)){busy();return true;}
-  ph_buf cached={const_cast<char*>(data.c_str()),data.length(),data.length()+1,nullptr,nullptr,0};
+  char header[144];ph_buf buffer{};ph_writer writer;
+  if(!phw_init_fixed(&writer,PH_WIRE_MSGPACK,&buffer,header,sizeof(header))){busy();return true;}
   phw_begin(&writer,nullptr,false);if(*requestId)phw_text(&writer,"request_id",requestId);
   phw_text(&writer,"code","ok");phw_text(&writer,"message","ok");
-  phw_cached_value(&writer,"data",&cached,8);phw_end(&writer);
-  ph_buf *wire=phw_take(&writer);
-  if(!wire||!response.reserve(wire->len)||!response.concat(wire->buf,wire->len))busy();
-  ph_buf_free(wire);return true;
+  // Replace the final one-byte MessagePack nil with the encoded snapshot.
+  phw_null(&writer,"data");phw_end(&writer);
+  const size_t n=phw_finish_fixed(&writer);
+  if(!n||!businessReadSnapshot.copyReply(response,header,n-1))busy();
+  return true;
 }
 static esp_err_t commandHandler(httpd_req_t *req){
   if(!authorized(req))return ESP_OK;
@@ -296,7 +294,7 @@ static esp_err_t statusHandler(httpd_req_t *req){
   if(!fullHttp)return jsonResponse(req,"503 Service Unavailable","{\"code\":\"busy\"}");
   if(!authorized(req))return ESP_OK;
   String response;
-  if(otaActive||!businessReadSnapshot.copy(response,true,millis()))return jsonResponse(req,"503 Service Unavailable","{\"code\":\"busy\"}");
+  if(otaActive||!businessReadSnapshot.copyHttp(response))return jsonResponse(req,"503 Service Unavailable","{\"code\":\"busy\"}");
   return jsonResponse(req,"200 OK",response);
 }
 static esp_err_t optionsHandler(httpd_req_t *req){httpd_resp_set_hdr(req,"Access-Control-Allow-Origin","*");httpd_resp_set_hdr(req,"Access-Control-Allow-Methods","GET, POST, OPTIONS");httpd_resp_set_hdr(req,"Access-Control-Allow-Headers","Content-Type, Authorization, X-IoTCloud-Target-Variant, X-IoTCloud-Confirm");return httpd_resp_send(req,nullptr,0);}

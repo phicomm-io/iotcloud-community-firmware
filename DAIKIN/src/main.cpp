@@ -427,7 +427,7 @@ static void pollLocalControls(uint32_t now){
   #endif
   pollIndicators(now);
   if(!otaActive)pollSensors(now);
-  pollBusinessStatusCache(now);
+  if(!otaActive)pollBusinessStatusCache(now);
 }
 void setup(){
   Serial.begin(115200);
@@ -587,8 +587,7 @@ void loop(){
   const bool connectionsPaused=pollConnections();
   pollLocalControls(now);
   if(udpRunning){pollSessions();pollLanPairing();pollLanBusiness();}
-  if(!connectionsPaused)
-    pollBusinessStatusCache(now);
+  if(!connectionsPaused&&businessStatusInvalid)pollBusinessStatusCache(now);
   if(webPending){
     if(webAuthRequired&&!localAuthContextValid(&webAuthContext)){
       webResult="{\"code\":\"unauthorized\"}";
@@ -599,7 +598,7 @@ void loop(){
 #ifdef IOTCLOUD_HUB
     if(webOperation==3){if(otaActive){hubHttpStatus=503;webResult="{\"code\":\"busy\"}";}else hubApiExecute();}else
 #endif
-    if(webOperation==4){if(businessStatusReady)webResult=cachedHttpStatus();else webResult="{\"code\":\"busy\"}";}else webResult=otaActive?"{\"code\":\"busy\",\"message\":\"OTA active\"}":webOperation?backupExecute():execute(webBody);}
+    webResult=otaActive?"{\"code\":\"busy\",\"message\":\"OTA active\"}":webOperation?backupExecute():execute(webBody);}
     portENTER_CRITICAL(&webMux);webPending=false;
 #ifdef IOTCLOUD_HUB
     webDone=!hubHttpDeferred;
@@ -671,7 +670,7 @@ void loop(){
   screenPoll(millis());
   // UART publications invalidate status near the end of this iteration.
   // Publish their replacement before tickless idle exposes a busy window.
-  if(businessStatusInvalid)pollBusinessStatusCache(millis());
+  if(!otaActive&&businessStatusInvalid)pollBusinessStatusCache(millis());
   screenPowerPoll(millis(),otaActive||screenUploadBusy||screenOtaActive()||g3OnlineBusy);
   // Active stop-and-wait traffic needs prompt credit/ACK service. Keep the
   // longer tickless idle interval when no media transfer owns the UART.

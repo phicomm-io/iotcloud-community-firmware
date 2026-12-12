@@ -133,7 +133,7 @@ static void startMqtt(){
 #endif
   // Both adapters assemble fragmented input and the SDK streams large output.
   // A hub must leave byte heap available for its HAP graph and UDP receipts.
-#ifdef IOTCLOUD_HUB
+#if defined(IOTCLOUD_HUB) || defined(IOTCLOUD_BRY88_SCREEN)
   constexpr int bufferSize=1024;
 #else
   constexpr int bufferSize=4608;

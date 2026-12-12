@@ -62,8 +62,15 @@ class NativePublish(unittest.TestCase):
 #include <chrono>
 typedef std::timed_mutex *SemaphoreHandle_t;
 static const int pdTRUE=1;
-static std::timed_mutex snapshotMutex;
-static inline SemaphoreHandle_t xSemaphoreCreateMutex(){return &snapshotMutex;}
+#define pdMS_TO_TICKS(ms) (ms)
+static std::timed_mutex snapshotMutex,scratchMutex;
+static inline SemaphoreHandle_t xSemaphoreCreateMutex(){
+#ifdef IOTCLOUD_BRY88_SCREEN
+ static unsigned count=0;
+ if(count++%2)return &scratchMutex;
+#endif
+ return &snapshotMutex;
+}
 static inline int xSemaphoreTake(SemaphoreHandle_t m,unsigned ticks){return ticks?m->try_lock_for(std::chrono::milliseconds(ticks)):m->try_lock();}
 static inline void xSemaphoreGive(SemaphoreHandle_t m){m->unlock();}
 ''')

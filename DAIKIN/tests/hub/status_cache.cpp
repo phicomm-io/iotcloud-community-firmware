@@ -5,7 +5,6 @@
 #include <functional>
 #include <thread>
 #include "wire_mp.h"
-#include "http_read_snapshot.h"
 #include "auth_storage_diagnostics.h"
 extern "C" {
 #include "typed_wire.h"
@@ -21,6 +20,7 @@ ARDUINOJSON_END_PRIVATE_NAMESPACE
 extern "C" char *utoa(unsigned value,char *out,int base){assert(base==10);std::sprintf(out,"%u",value);return out;}
 static uint32_t clockMs = 240000;
 static uint32_t millis() { return clockMs; }
+#include "http_read_snapshot.h"
 enum Sensor { PM25, CO2, TEMPERATURE, HUMIDITY, TVOC, HCHO, PM10, SENSOR_COUNT };
 static daikin::Sample readings[SENSOR_COUNT];
 static const char *keys[] = {"pm25", "co2", "temperature", "humidity", "tvoc", "formaldehyde", "pm10"};
@@ -181,11 +181,11 @@ static void tvocMeasurementWarmup(){
 }
 static void telemetryKeepsPublication(){
  auto receive=[&](const std::function<void()> &callback){
-  String before,copy;assert(businessReadSnapshot.copy(before,false,clockMs));
+  String before,copy;assert(businessReadSnapshot.copy(before,clockMs));
   const unsigned builds=businessStatusBuilds;
   callback();assert(businessStatusInvalid);
-  assert(businessReadSnapshot.copy(copy,false,clockMs)&&copy==before);
-  duringStateBuild=[](){String previous;assert(businessReadSnapshot.copy(previous,false,clockMs));};
+  assert(businessReadSnapshot.copy(copy,clockMs)&&copy==before);
+  duringStateBuild=[](){String previous;assert(businessReadSnapshot.copy(previous,clockMs));};
   assert(pollBusinessStatusCache(clockMs));duringStateBuild=nullptr;
   assert(businessStatusBuilds==builds+1);
  };
@@ -205,7 +205,7 @@ static void telemetryKeepsPublication(){
  assert(doc["screen"]["module"]["available"]==true&&doc["screen"]["module"]["set_high"]==false);
  // An ordinary telemetry refresh must not weaken invalid-sample withdrawal.
  readings[PM25].received=false;
- duringStateBuild=[](){String previous;assert(!businessReadSnapshot.copy(previous,false,clockMs));};
+ duringStateBuild=[](){String previous;assert(!businessReadSnapshot.copy(previous,clockMs));};
  assert(pollBusinessStatusCache(clockMs));duringStateBuild=nullptr;
  doc.clear();state(doc.to<JsonObject>());assert(doc["sensors"]["pm25"]["valid"]==false);
  readings[PM25].set(52,clockMs);assert(pollBusinessStatusCache(clockMs));
@@ -214,7 +214,7 @@ static void telemetryKeepsPublication(){
 
 static void httpReads(){
  String original;
- assert(businessReadSnapshot.copy(original,false,clockMs));
+ assert(businessReadSnapshot.copy(original,clockMs));
  DynamicJsonDocument request(512),reply(8192);
  for(const char *action:{"status.get","config.get"}){
   request.clear();request["action"]=action;request["request_id"]="read-01";request.createNestedObject("params");
@@ -232,14 +232,14 @@ static void httpReads(){
  request["request_id"]="valid";request["unexpected"]=true;body="";serializeWireMP(request,body);assert(!publicReadCommand(body,out));
  request.remove("unexpected");body="";serializeWireMP(request,body);body.concat("\0",1);assert(!publicReadCommand(body,out));
  // Copy lifetime, invalidation and a bounded lease including the clock wrap.
- invalidateBusinessStatusCache();String copy;assert(!businessReadSnapshot.copy(copy,false,clockMs));
+ invalidateBusinessStatusCache();String copy;assert(!businessReadSnapshot.copy(copy,clockMs));
  request["params"].to<JsonObject>();request["request_id"]="busy-id";body="";serializeWireMP(request,body);out="";
  assert(publicReadCommand(body,out));assert(!deserializeJson(reply,out));
  assert(reply["code"]=="busy"&&reply["request_id"]=="busy-id");
  out="";reply.clear();assert(publicReadCommand(body,out,true));
  assert(!deserializeMsgPack(reply,out.c_str(),out.length()));
  assert(reply["code"]=="busy"&&reply["request_id"]=="busy-id");
- assert(pollBusinessStatusCache(clockMs));assert(businessReadSnapshot.copy(copy,false,clockMs));
+ assert(pollBusinessStatusCache(clockMs));assert(businessReadSnapshot.copy(copy,clockMs));
 }
 
 static void largeEncodedRead(){
@@ -251,7 +251,7 @@ static void largeEncodedRead(){
  for(unsigned i=0;i<80;i++)details[std::string("setting_")+std::to_string(i)]=std::string(32,'a'+i%26);
  assert(!full.overflowed());String wire;serializeWireMP(full,wire);assert(wire.length()<8192);
  assert(deserializeMsgPack(formerPool,wire.c_str(),wire.length())==DeserializationError::NoMemory);
- String http("unused");assert(businessReadSnapshot.publish(String(wire),std::move(http),clockMs));
+ assert(businessReadSnapshot.publish(String(wire),clockMs));
  request["action"]="status.get";request["request_id"]="large-read";request.createNestedObject("params");
  String body,out;serializeWireMP(request,body);assert(publicReadCommand(body,out,true));
  assert(!deserializeMsgPack(reply,out.c_str(),out.length()));
@@ -261,36 +261,36 @@ static void largeEncodedRead(){
 
 static void concurrentCopies(){
  HttpReadSnapshot cache;assert(cache.begin());
- String data("initial"),envelope("envelope");assert(cache.publish(std::move(data),std::move(envelope),UINT32_MAX-1000));
- String before;assert(cache.copy(before,false,999));assert(!cache.copy(before,false,1000));
+ String data("initial");assert(cache.publish(std::move(data),UINT32_MAX-1000));
+ String before;assert(cache.copy(before,999));assert(!cache.copy(before,1000));
  // HTTP captures now before entering copy(); the owner may refresh between
  // that capture and the atomic load. A newer publication is still fresh.
- cache.refresh(1001);assert(cache.copy(before,false,1000));
- assert(!cache.copy(before,false,3002));
- cache.refresh(1);assert(cache.copy(before,false,UINT32_MAX));
- assert(!cache.copy(before,false,2002));
+ cache.refresh(1001);assert(cache.copy(before,1000));
+ assert(!cache.copy(before,3002));
+ cache.refresh(1);assert(cache.copy(before,UINT32_MAX));
+ assert(!cache.copy(before,2002));
  // A reader briefly holding the publication lock cannot invalidate an older
  // complete snapshot merely by overlapping a replacement attempt.
- snapshotMutex.lock();String pending("pending"),pendingHttp("http");
- assert(!cache.publish(std::move(pending),std::move(pendingHttp),1));snapshotMutex.unlock();
- assert(cache.copy(before,false,2)&&before=="initial");
- String limited("limited"),limitedHttp("http");assert(cache.publish(std::move(limited),std::move(limitedHttp),100,1000));
- assert(cache.copy(before,false,1099));cache.refresh(1100);assert(!cache.copy(before,false,1100));
- String initial("initial"),initialHttp("envelope");assert(cache.publish(std::move(initial),std::move(initialHttp),1));
- assert(cache.copy(before,false,1)&&before=="initial");
+ snapshotMutex.lock();String pending("pending");
+ assert(!cache.publish(std::move(pending),1));snapshotMutex.unlock();
+ assert(cache.copy(before,2)&&before=="initial");
+ String limited("limited");assert(cache.publish(std::move(limited),100,1000));
+ assert(cache.copy(before,1099));cache.refresh(1100);assert(!cache.copy(before,1100));
+ String initial("initial");assert(cache.publish(std::move(initial),1));
+ assert(cache.copy(before,1)&&before=="initial");
  std::atomic<bool> done{false};std::atomic<unsigned> successes{0};
  std::thread reader([&](){while(!done.load()){
-  String value;if(cache.copy(value,false,5000)){
+  String value;if(cache.copy(value,5000)){
    assert(value.length()==512);for(unsigned i=1;i<value.length();i++)assert(value[i]==value[0]);++successes;
   }std::this_thread::yield();
  }});
  for(unsigned i=0;i<10000;i++){
   char bytes[513];memset(bytes,'a'+i%26,512);bytes[512]=0;
-  String value(bytes),http("envelope");cache.publish(std::move(value),std::move(http),5000);
+  String value(bytes);cache.publish(std::move(value),5000);
   if(!(i%100))std::this_thread::yield();
  }
  done.store(true);reader.join();assert(successes>0&&before=="initial");
- cache.invalidate();String missing;assert(!cache.copy(missing,false,5000));
+ cache.invalidate();String missing;assert(!cache.copy(missing,5000));
 }
 
 #ifdef IOTCLOUD_BRY88_SCREEN
@@ -308,7 +308,8 @@ static void envelopeFixtures(){
  for(const char *json:fixtures){
   DynamicJsonDocument doc(512);assert(!deserializeJson(doc,json));
   String wire,http;serializeWireMP(doc,wire);
-  assert(encodeBusinessHttpEnvelope(wire,http));exactBusinessEnvelope(wire,http);
+  HttpReadSnapshot cache;assert(cache.begin());assert(cache.publish(String(wire),clockMs));
+  assert(cache.copyHttp(http));exactBusinessEnvelope(wire,http);
  }
 }
 #endif
@@ -339,12 +340,13 @@ int main(){
  hchoPresent=false;readings[HCHO].received=false;readings[PM10].received=false;
 #endif
  assert(pollBusinessStatusCache(clockMs));const unsigned count=businessStatusBuilds;
- const String wire=cachedBusinessState(),http=cachedHttpStatus();
+ const String wire=cachedBusinessState();String http;assert(businessReadSnapshot.copyHttp(http));
 #ifdef IOTCLOUD_BRY88_SCREEN
  exactBusinessEnvelope(wire,http);envelopeFixtures();
 #endif
  clockMs+=1000;assert(pollBusinessStatusCache(clockMs));assert(businessStatusBuilds==count);
- assert(cachedBusinessState()==wire&&cachedHttpStatus()==http);
+ String again;assert(businessReadSnapshot.copyHttp(again));
+ assert(cachedBusinessState()==wire&&again==http);
  DynamicJsonDocument doc(16384);state(doc.to<JsonObject>());
  assert(doc["snapshot_uptime_ms"]==240000&&doc["sensors"]["pm25"]["valid"]==true);
  assert(!doc.containsKey("free_memory")&&!doc.containsKey("ota_partitions"));
@@ -362,16 +364,16 @@ int main(){
  // Both the source check and JSON construction call digitalRead(). The old
  // publication must remain available throughout an ordinary sensor refresh.
  readings[PM25].set(52,clockMs);
- duringStateBuild=[](){String previous;assert(businessReadSnapshot.copy(previous,false,clockMs));};
+ duringStateBuild=[](){String previous;assert(businessReadSnapshot.copy(previous,clockMs));};
  assert(pollBusinessStatusCache(clockMs));duringStateBuild=nullptr;
  // A periodic screen refresh also replaces a complete publication. Readers
  // must retain the previous snapshot while JSON and MessagePack are built.
  const String beforePeriodic=cachedBusinessState();
  const unsigned beforePeriodicBuilds=businessStatusBuilds;
  clockMs+=1000;requestBusinessStatusRefresh();
- String periodicCopy;assert(businessReadSnapshot.copy(periodicCopy,false,clockMs));
+ String periodicCopy;assert(businessReadSnapshot.copy(periodicCopy,clockMs));
  assert(periodicCopy==beforePeriodic);
- duringStateBuild=[](){String previous;assert(businessReadSnapshot.copy(previous,false,clockMs));};
+ duringStateBuild=[](){String previous;assert(businessReadSnapshot.copy(previous,clockMs));};
  assert(pollBusinessStatusCache(clockMs));duringStateBuild=nullptr;
  assert(businessStatusBuilds==beforePeriodicBuilds+1);
  assert(cachedBusinessState()!=beforePeriodic);
@@ -382,7 +384,7 @@ int main(){
  tvocSettingsValidationAndReplay();
 #endif
  config["device"]["name"]="changed";invalidateBusinessStatusCache();
- String invalidated;assert(!businessReadSnapshot.copy(invalidated,false,clockMs));
+ String invalidated;assert(!businessReadSnapshot.copy(invalidated,clockMs));
  doc.clear();state(doc.to<JsonObject>());assert(doc["name"]=="changed");
  clockMs=100000;co2Module.warmed=false;assert(pollBusinessStatusCache(clockMs));unsigned warm=businessStatusBuilds;
  clockMs+=1000;assert(pollBusinessStatusCache(clockMs));
@@ -404,5 +406,17 @@ int main(){
  unsigned beforeTTL=businessStatusBuilds;readings[PM25].max_age_ms=120000;
  assert(pollBusinessStatusCache(clockMs));assert(!businessStatusKey.samples[PM25].valid);
  assert(businessStatusBuilds==beforeTTL+1);readings[PM25].max_age_ms=20000;
+#ifdef IOTCLOUD_BRY88_SCREEN
+ // Simulate a reply holding the scratch slot. The owner defers work and
+ // the next pass builds only the newest sample.
+ const unsigned builds=businessStatusBuilds;
+ scratchMutex.lock();
+ std::thread owner([](){
+  readings[PM25].set(56,clockMs);assert(!pollBusinessStatusCache(clockMs));
+  readings[PM25].set(57,clockMs);assert(!pollBusinessStatusCache(clockMs));
+ });
+ owner.join();scratchMutex.unlock();
+ assert(pollBusinessStatusCache(clockMs)&&businessStatusBuilds==builds+1);
+#endif
  httpReads();largeEncodedRead();concurrentCopies();
 }
