@@ -126,10 +126,18 @@ static void mqttEvent(void *,esp_event_base_t,int32_t eventId,void *eventData){
     mqttReceiving=mqttPending!=nullptr;
 #endif
   }
+  // A continuation of a dropped message must not release a queued command.
+  if(!mqttReceiving)return;
+  if(event->current_data_offset!=(int)mqttReceived||event->data_len<=0||
 #ifndef IOTCLOUD_HUB
-  if(event->total_data_len!=int(mqttExpected)){releaseMqttBuffer();mqttReceiving=false;return;}
+     event->total_data_len!=int(mqttExpected)||
 #endif
-  if(!mqttReceiving||event->current_data_offset!=(int)mqttReceived||event->data_len<=0||event->data_len>event->total_data_len-event->current_data_offset||mqttReceived+size_t(event->data_len)>4096){mqttReceiving=false;return;}
+     event->data_len>event->total_data_len-event->current_data_offset||mqttReceived+size_t(event->data_len)>4096){
+#ifndef IOTCLOUD_HUB
+    releaseMqttBuffer();
+#endif
+    mqttReceiving=false;return;
+  }
   memcpy(mqttPending+mqttReceived,event->data,event->data_len);mqttReceived+=event->data_len;
   if(mqttReceived==(size_t)event->total_data_len){mqttPending[mqttReceived]=0;portENTER_CRITICAL(&mqttMux);mqttQueued=true;portEXIT_CRITICAL(&mqttMux);mqttReceiving=false;}
 }
