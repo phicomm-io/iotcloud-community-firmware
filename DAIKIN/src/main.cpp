@@ -616,7 +616,20 @@ void loop(){
     portENTER_CRITICAL(&mqttMux);mqttQueued=false;portEXIT_CRITICAL(&mqttMux);
     if(!otaActive){
       if(sensor)sessionGrant(body);
-      else if(!sessionGrant(body))publish(mqttRoot+"/result",execute(body),false);
+      else if(!sessionGrant(body)){
+#ifdef IOTCLOUD_BRY88_SCREEN
+        const String result=execute(body);
+        const String topic=mqttRoot+"/result";
+        // QoS 1 needs a second full packet in the outbox. Give earlier PUBACKs
+        // time to free it, retaining only this reply and never replaying a write.
+        for(unsigned attempt=0;attempt<4 && mqttConnected && !otaActive;++attempt){
+          if(attempt)delay(20);
+          if(publish(topic,result,false))break;
+        }
+#else
+        publish(mqttRoot+"/result",execute(body),false);
+#endif
+      }
     }
   }
   if(mqttOnline){mqttOnline=false;
