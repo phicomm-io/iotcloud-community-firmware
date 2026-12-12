@@ -219,7 +219,7 @@
     header.append(heading, close);
     const section = element('section', null, 'firmware-variant');
     for (const [kind, label, purpose] of [
-      ['signed', t('下载签名 OTA', 'Download signed OTA'), t('已安装社区固件的日常升级包。', 'For updating community firmware.')],
+      ['signed', t('下载签名 OTA', 'Download signed OTA'), t('已安装 OpenIoT 固件的日常升级包。', 'For updating OpenIoT Firmware.')],
       ['raw', t('下载原始 OTA', 'Download raw OTA'), t('用于原厂迁移或教程指定的升级流程。', 'For stock migration or upgrade paths that require a raw image.')],
       ['full', t('下载完整镜像', 'Download full image'), t('用于串口首次安装或恢复。', 'For first-time wired installation or recovery.')],
     ]) {

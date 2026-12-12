@@ -2,7 +2,7 @@
 
 The [stock-backup section]({{SITE_URL}}en/#stock-backups) groups programs, controllers and resources by device. Every download includes its size and SHA-256. The [machine-readable catalog](assets/firmware/stock/manifest.json) also records the uncompressed size, checksum, format and confirmed Flash address.
 
-Published files contain shareable programs and resources. Regions containing Wi-Fi credentials, accounts, factory parameters or calibration remain in private backups. Keep a full backup of your own device before installation. Choose current community firmware under [Firmware & resources]({{SITE_URL}}en/#releases); stock files retain their original versions.
+Published files contain shareable programs and resources. Regions containing Wi-Fi credentials, accounts, factory parameters or calibration remain in private backups. Keep a full backup of your own device before installation. Choose current OpenIoT Firmware under [Firmware & resources]({{SITE_URL}}en/#releases); stock files retain their original versions.
 
 ## Available devices
 
@@ -19,7 +19,7 @@ Published files contain shareable programs and resources. Regions containing Wi-
 | Daikin G3 screen MCU | Original first 80 KiB boot region | Two matching read-only backups; for comparison and offline recovery research; ordinary serial OTA preserves it |
 | Daikin G3 external SPI NOR | Stock screen resources | Decompresses to a full 16 MiB NOR image with animation, pictures and glyphs; not an MCU application |
 
-G1 is BRY88AA151K, G2 is BRY88AB151K and G3 is the screen-equipped BRY88BBA15G. No verified stock G1 image is available locally; G2 files cannot substitute for it. `BRY88AX151K` is the wildcard name for AA/AB; see the [G1/G2 guide](daikin-guide) for community firmware.
+G1 is BRY88AA151K, G2 is BRY88AB151K and G3 is the screen-equipped BRY88BBA15G. No verified stock G1 image is available locally; G2 files cannot substitute for it. `BRY88AX151K` is the wildcard name for AA/AB; see the [G1/G2 guide](daikin-guide) for OpenIoT Firmware.
 
 ## Download and verify
 
@@ -45,7 +45,7 @@ The original BRY88AB151K 4 MiB UART dump matches its restoration readback: SHA-2
 
 Both G2 and G3 ESP32 component addresses are bootloader `0x1000`, partition table `0x8000` and application `0x10000`. Use a matching model and partition set. Ordinary application recovery should preserve the device's bootloader, NVS, PHY and OTA-selection data; devices with two OTA slots also need their selected slot checked. These component files are not a one-click full restore. Community signed-upload interfaces do not automatically accept stock applications.
 
-G3 screen application, boot region and external NOR are three different files. Normal screen recovery uses the [serial OTA channel](daikin-g3-guide#online-updates-on-community-firmware), preserving the original bootloader. Stock NOR resources and community font/wallpaper storage use different layouts; do not overwrite the entire NOR during operation. Preserve the boot region when SWD recovery is unavailable.
+G3 screen application, boot region and external NOR are three different files. Normal screen recovery uses the [serial OTA channel](daikin-g3-guide#online-updates-on-openiot-firmware), preserving the original bootloader. Stock NOR resources and community font/wallpaper storage use different layouts; do not overwrite the entire NOR during operation. Preserve the boot region when SWD recovery is unavailable.
 
 ## Keep your own backup
 

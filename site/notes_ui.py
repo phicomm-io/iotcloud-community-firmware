@@ -64,8 +64,8 @@ def recent_updates(manifest, candidates, locale):
     dates = read(DATA / 'display-dates.json')
     rows = []
     for channel, tag in reversed(recent_tags(manifest, candidates).items()):
-        label = ('Community firmware · Stable' if english else '社区固件正式版') if channel == 'stable' else (
-            'Community firmware · Prerelease' if english else '社区固件测试版')
+        label = ('OpenIoT Firmware · Stable' if english else 'OpenIoT 固件正式版') if channel == 'stable' else (
+            'OpenIoT Firmware · Prerelease' if english else 'OpenIoT 固件测试版')
         notes = (manifest if channel == 'stable' else candidates) or {}
         highlights = [change['title'].get(locale) for change in notes.get('changes', ())
                       if change['version'] == tag[1:] and change['title'].get(locale)]
@@ -94,7 +94,7 @@ def body(manifest, locale, candidates=None):
 
     return f'''<div class="notes-app" data-release-notes data-locale="{locale}">
 <div class="updates-head"><div><h1>{t('更新动态', 'Release updates')}</h1>
-<p>{t('查看社区固件和配套组件的变化。', 'See what changed in community firmware and its components.')}</p></div>
+<p>{t('查看 OpenIoT 固件和配套组件的变化。', 'See what changed in OpenIoT Firmware and its components.')}</p></div>
 <a class="btn" href="#history">{t('查看历史版本 ↓', 'Browse release history ↓')}</a></div>
 <div class="updates-layout"><aside class="updates-sidebar">
 <section class="card"><h2>{t('查找更多版本', 'Find more releases')}</h2>

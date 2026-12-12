@@ -10,7 +10,7 @@ This page covers factory OTA internals, image packaging and alternative network 
 
 In provisioning mode, the stock firmware exposes a local configuration service. Its OTA endpoint has a stack-overflow vulnerability. A specially crafted request (payload) from the computer redirects execution into the firmware's own **factory OTA update process**.
 
-TC1 then joins the open Wi-Fi network `PHICOMM_OTA_AP` and downloads `mico_ota.bin` from the TFTP server at `10.0.0.2`. It verifies the file, switches firmware slots and reboots into community firmware.
+TC1 then joins the open Wi-Fi network `PHICOMM_OTA_AP` and downloads `mico_ota.bin` from the TFTP server at `10.0.0.2`. It verifies the file, switches firmware slots and reboots into OpenIoT Firmware.
 
 There are two connections: **the computer first joins the TC1 provisioning AP to send the trigger; TC1 then joins the router's AP to download the firmware.** Prepare the OTA AP and file server before sending the trigger. The connections do not need to share a Wi-Fi adapter.
 
@@ -153,7 +153,7 @@ Watch the computer's **TFTP logs** for a request and download of `mico_ota.bin`.
 
 On the OTA network, TC1 uses `10.<last three MAC bytes as decimals>` with mask `/8`; its address differs per device. The usual sequence is: join the OTA AP → erase the inactive slot → download firmware → verify MD5 → switch slots and reboot. Keep power connected until the whole process completes.
 
-After a successful first boot, the open AP **`TC1_A1-AP-<last six MAC chars in uppercase>`** appears. Join it with a computer or phone and open **`http://192.168.0.1`** in a browser to continue setup in the community firmware's local web UI.
+After a successful first boot, the open AP **`TC1_A1-AP-<last six MAC chars in uppercase>`** appears. Join it with a computer or phone and open **`http://192.168.0.1`** in a browser to continue setup in the OpenIoT Firmware's local web UI.
 
 ### 5. Confirm success and restore your network
 

@@ -160,7 +160,7 @@ curl --noproxy '*' --connect-timeout 3 --max-time 5 "http://${DeviceIp}:8000/con
 
 以下载区实际版本为准，无需先安装旧教程示例中的 v0.9.27。RC 仅用于 Beta 测试。
 
-**核对型号为 M1、版本至少 0.9.21。** 本文首次迁移使用上面指定的完整版文件；不使用 `no-frontend-resources` 精简版。`.all.bin` 和整片备份用于其他恢复流程，`.ota.bin.signed` 用于已经运行社区固件的设备，都不能作为原厂接口的上传正文。不要将这些文件改名为 `.raw` 使用。
+**核对型号为 M1、版本至少 0.9.21。** 本文首次迁移使用上面指定的完整版文件；不使用 `no-frontend-resources` 精简版。`.all.bin` 和整片备份用于其他恢复流程，`.ota.bin.signed` 用于已经运行 OpenIoT 固件的设备，都不能作为原厂接口的上传正文。不要将这些文件改名为 `.raw` 使用。
 
 先计算镜像的 SHA-256，并与清单中 **`phicomm_m1.ota.bin.raw` 对应的那一行**逐字符比较；不一致时停止。
 
@@ -300,11 +300,11 @@ tail -f /tmp/m1-dns-migration/dns.log
 1. `tls`、`/device/active?mac=…&productId=1`：原厂设备访问兼容服务。
 2. `/firmware/checkUpdate?...wifiSoftwareVer=...&mainSoftwareVer=...`：设备主动检查更新，依赖原主控正常返回版本。
 3. `/m1-native.bin?设备MAC`、`download_complete`：完整镜像已发送。服务同时支持查询参数和 Range。
-4. `cloud_tcp` 内 `wifiSoftware.ifSuccess: true`：原厂上报更新成功。随后按下一节确认社区版本。
+4. `cloud_tcp` 内 `wifiSoftware.ifSuccess: true`：原厂上报更新成功。随后按下一节确认 OpenIoT 固件版本。
 
-响应中的 `14.2.4.2` 用于满足原厂 `14.2.4.1` 的版本比较，不改变所下载镜像的社区版本。没有这些请求时检查设备联网、DNS 规则计数、服务器端口和主控状态，不要反复重启或换文件强刷。
+响应中的 `14.2.4.2` 用于满足原厂 `14.2.4.1` 的版本比较，不改变所下载镜像的 OpenIoT 固件版本。没有这些请求时检查设备联网、DNS 规则计数、服务器端口和主控状态，不要反复重启或换文件强刷。
 
-### 第四步：确认社区固件并重新配网
+### 第四步：确认 OpenIoT 固件并重新配网
 
 等待数分钟，扫描 `M1-AP-XXXXXX`，按第 5 节访问 `192.168.0.1` 并设置 2.4 GHz Wi-Fi。查新 DHCP 地址，用 `/api/v1/status` 核对完整 `device_id`、实际 `version`、`wifi_connected`、`sensor_valid` 和持续增加的 `rx_frames`；网页应正常打开。软件重启后还应自动联网、保留配置。
 

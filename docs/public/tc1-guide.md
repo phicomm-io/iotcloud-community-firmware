@@ -91,4 +91,4 @@ RC5 业务使用 `openiot` 二进制 MQTT；不提供旧 JSON 业务兼容层，
 
 ## 升级
 
-社区固件更新见 [固件更新](firmware-update)。使用当前设备变体对应的签名 OTA，不把完整镜像上传到升级页。六路控制、计量与按键特点集中在 [TC1 特色功能](tc1-features)。
+OpenIoT 固件更新见 [固件更新](firmware-update)。使用当前设备变体对应的签名 OTA，不把完整镜像上传到升级页。六路控制、计量与按键特点集中在 [TC1 特色功能](tc1-features)。

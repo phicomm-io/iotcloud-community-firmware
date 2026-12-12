@@ -1,6 +1,6 @@
 # Troubleshooting
 
-This page covers community firmware. For A1 / M1 still running factory firmware, see [M1 factory setup](m1-no-disassembly) / [A1 factory setup](a1-no-disassembly).
+This page covers OpenIoT Firmware. For A1 / M1 still running factory firmware, see [M1 factory setup](m1-no-disassembly) / [A1 factory setup](a1-no-disassembly).
 
 ## Connection indicators
 

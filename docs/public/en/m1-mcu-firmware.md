@@ -40,7 +40,7 @@ Custom pollutant thresholds control indicator colors, with configuration readbac
 
 Use **controller v1.0.0-rc (beta)** to test v1 features. Use the image from that Release, reporting `1.0.0-rc-97a03b`. Obtain the pinned buffering-aware tools through the [network update guide](m1-mcu-update), rather than the older tools in the RC tag. Network migration from stock 11.x requires companion Wi-Fi v1.0.0 and a check of its `mcu_ota_max_bytes` buffering capability.
 
-Older compatibility requirements remain: controllers already running community firmware can use Wi-Fi v0.9.26 or newer for network updates and complete-frame queries. Web music, tone controls and particle details require at least Wi-Fi v0.9.27 and matching controller capabilities. These minimum versions do not replace the buffered-upgrade requirement for stock 11.x. The download section lists all public controller releases, including prereleases, separately from Wi-Fi firmware. Update the two MCUs separately.
+Older compatibility requirements remain: controllers already running OpenIoT Firmware can use Wi-Fi v0.9.26 or newer for network updates and complete-frame queries. Web music, tone controls and particle details require at least Wi-Fi v0.9.27 and matching controller capabilities. These minimum versions do not replace the buffered-upgrade requirement for stock 11.x. The download section lists all public controller releases, including prereleases, separately from Wi-Fi firmware. Update the two MCUs separately.
 
 
 - `m1-mcu-ota.bin` is the controller application linked at **0x4000**. Check its JSON manifest and SHA256SUMS.

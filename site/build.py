@@ -24,7 +24,7 @@ from release_version import TAG_PATTERN, version_key
 from seo import EN_INDEX_TITLE, EN_INDEX_DESCRIPTION, guide_metadata, metadata, write_discovery  # noqa: E402
 
 EXTENSIONS = ['tables', 'fenced_code', 'attr_list', 'toc']
-SITE_NAME = 'PHICOMM COMMUNITY'
+SITE_NAME = 'OpenIoT'
 DOWNLOAD_MODELS = {'tc1': 'tc1', 'm1': 'm1', 'a1': 'a1', 's30': 's30',
                    'daikin': 'daikin', 'daikin-g3': 'bry88bba15g'}
 DEVICE_GUIDES = {
@@ -48,7 +48,7 @@ def directory_footer(base, language, alternate):
         (base + 'local/', 'Local control' if english else '本地管理'),
     )
     items = ''.join(f'<a href="{url}">{label}</a>' for url, label in links)
-    caption = 'IoTCloud Community Firmware' if english else 'IoTCloud 社区固件'
+    caption = 'OpenIoT Firmware' if english else 'OpenIoT 固件'
     return (f'<footer class="directory-footer"><div class="directory-wrap"><span>{caption}</span>'
             f'<div class="directory-links">{items}<a href="{alternate}" lang="{"zh-CN" if english else "en"}"'
             f'{" data-home-language" if alternate == (base if english else "en/") else ""}>'
@@ -171,7 +171,7 @@ def header(base, language="zh", current=None, directory=False):
     nav = ''.join(f'<a href="{href}"{" aria-current=page" if section == current else ""}>'
                   f'{en if english else zh}</a>' for section, href, zh, en in links)
     if directory:
-        brand = 'IoTCloud Community Firmware' if english else 'IoTCloud 社区固件'
+        brand = 'OpenIoT Firmware' if english else 'OpenIoT 固件'
         label = 'Toggle dark mode' if english else '切换深色模式'
         return (f'<header class="directory-header"><div class="directory-wrap">'
                 f'<a class="brand" href="{home}">{BRAND_ICON}{brand}</a>'
@@ -181,8 +181,8 @@ def header(base, language="zh", current=None, directory=False):
     theme, system, light, dark = (('Theme', 'System', 'Light', 'Dark') if english else
                                   ('主题', '跟随系统', '浅色', '深色'))
     return (f'<header class="site-header"><div class="wrap">'
-            f'<a class="brand" href="{home or "./"}"><span class="mark" aria-hidden="true">{"P" if english else "斐"}</span>'
-            f'<span>{"IoTCloud Community Firmware" if english else "IoTCloud 社区固件"}</span></a>'
+            f'<a class="brand" href="{home or "./"}"><span class="mark">{BRAND_ICON}</span>'
+            f'<span>{"OpenIoT Firmware" if english else "OpenIoT 固件"}</span></a>'
             f'<nav class="site-nav" aria-label="{"Main navigation" if english else "主导航"}">{nav}</nav>'
             f'<div class="prefs"><label class="sr" for="themePick">{theme}</label>'
             f'<select id="themePick"><option value="system">{system}</option>'
@@ -203,7 +203,7 @@ def footer(language="zh", guide_base=""):
         urls[0] += 'en/'
     links = ''.join(f'<li><a href="{url}">{name}</a></li>' for url, name in zip(urls, source))
     return ('<footer class="site-footer"><div class="wrap">'
-            f'<div><b>IoTCloud COMMUNITY</b><p>{description}</p></div>'
+            f'<div><b>OpenIoT</b><p>{description}</p></div>'
             f'<div><b>{"Guides" if english else "使用指南"}</b><ul>{guides}</ul></div>'
             f'<div><b>{"Source and protocols" if english else "源码与协议"}</b><ul>{links}</ul></div>'
             '</div></footer>')
