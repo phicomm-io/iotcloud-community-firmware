@@ -607,7 +607,17 @@ void loop(){
     webDone=true;
 #endif
     portEXIT_CRITICAL(&webMux);}
+#ifdef IOTCLOUD_BRY88_SCREEN
+  // Leave the command in its existing slot while a large QoS 1 packet drains.
+  // Keep polling UDP, UART and Wi-Fi so their buffers can be released.
+  static uint32_t commandWaitSince=0;
+  if(!mqttQueued)commandWaitSince=0;
+  else if(!commandWaitSince)commandWaitSince=millis();
+  if(mqttQueued && (ESP.getFreeHeap()>=18432 || millis()-commandWaitSince>=150)){
+    commandWaitSince=0;
+#else
   if(mqttQueued){
+#endif
     String body(mqttPending,mqttReceived);
     const bool sensor=mqttSensorCommand;
 #ifndef IOTCLOUD_HUB
@@ -653,14 +663,7 @@ void loop(){
   const bool outputReady=mqttConnected;
 #endif
   if(haBirth&&outputReady){haBirth=false;discovery();}
-  if(outputReady&&due(now,nextPublish)){
-#ifdef IOTCLOUD_BRY88_SCREEN
-    // Allow a command reply to drain before enqueueing the periodic 4 KiB state.
-    const bool replyPending=mqttQueued||esp_mqtt_client_get_outbox_size(mqtt)>=4096;
-    if(!replyPending||now-nextPublish>=200)
-#endif
-    {nextPublish=now+5000;publishState();}
-  }
+  if(outputReady&&due(now,nextPublish)){nextPublish=now+5000;publishState();}
 #ifdef PHICOMM_MIOT_BLE
   if (miHomeBleStarted()) {
     static uint32_t nextMiHomeSample = 0;

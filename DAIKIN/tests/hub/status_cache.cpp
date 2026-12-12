@@ -20,6 +20,7 @@ ARDUINOJSON_END_PRIVATE_NAMESPACE
 extern "C" char *utoa(unsigned value,char *out,int base){assert(base==10);std::sprintf(out,"%u",value);return out;}
 static uint32_t clockMs = 240000;
 static uint32_t millis() { return clockMs; }
+#include "http_read_snapshot.h"
 enum Sensor { PM25, CO2, TEMPERATURE, HUMIDITY, TVOC, HCHO, PM10, SENSOR_COUNT };
 static daikin::Sample readings[SENSOR_COUNT];
 static const char *keys[] = {"pm25", "co2", "temperature", "humidity", "tvoc", "formaldehyde", "pm10"};
@@ -47,10 +48,6 @@ struct {
   unsigned getMinFreeHeap() const { return 150000; }
   unsigned getMaxAllocHeap() const { return 60000; }
 } ESP;
-#ifdef IOTCLOUD_BRY88_SCREEN
-static void delay(unsigned n){clockMs+=n;}
-#endif
-#include "http_read_snapshot.h"
 enum { WL_CONNECTED = 3, WIFI_AP = 2, LOW = 0 };
 struct HostIP { String toString() const { return String("192.0.2.10"); } };
 struct {
@@ -106,6 +103,7 @@ static struct {bool active=false;} screenImage;
 static struct {unsigned mode=0;} screenGuard;
 static bool screenRecovering=false;
 static bool screenGuardAvailable(){return true;}
+static void delay(unsigned n){clockMs+=n;}
 static bool screenFields(JsonObjectConst,const char *){return true;}
 static bool bry_bridge_send(void *,const void *,size_t,unsigned){return true;}
 #include "../../../BRY88BBA15G/screen_brightness.inc"
