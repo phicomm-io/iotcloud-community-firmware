@@ -68,7 +68,7 @@ static void console(const char *line)
 {
     unsigned value;
     if(sscanf(line,"HEAP %u",&value)==1){available=value;printf("HEAP %zu\n",available);}
-    else if(sscanf(line,"ADVANCE %u",&value)==1){advance_ms+=value;ph_lan_v4_poll(&endpoint);printf("ADVANCE %u\n",advance_ms);}
+    else if(sscanf(line,"ADVANCE %u",&value)==1){advance_ms+=value;printf("ADVANCE %u\n",advance_ms);}
     else if(!strncmp(line,"FAIL_REPLY",10)){fail_reply=true;puts("FAIL_REPLY OK");}
     else if(!strncmp(line,"ALIAS",5)){alias_next=true;puts("ALIAS OK");}
     else if(!strncmp(line,"PAUSE",5)){ph_lan_v4_pause(&endpoint);puts("PAUSE OK");}
@@ -81,7 +81,7 @@ static void console(const char *line)
         printf("SENSOR_GRANT %s\n",ok?"OK":"DENIED");
     }
     else if(!strncmp(line,"MQTT_CLOSE",10)){
-        memset(auth.mqtt,0,sizeof(auth.mqtt));ph_lan_v4_poll(&endpoint);puts("MQTT_CLOSE OK");
+        memset(auth.mqtt,0,sizeof(auth.mqtt));puts("MQTT_CLOSE OK");
     }
     else if(!strncmp(line,"GRANT ",6)){
         char peer[13],token[33];unsigned scopes;
@@ -116,7 +116,12 @@ int main(int argc,char **argv)
                 if(k)assert(sendto(fd,output,k,0,(struct sockaddr *)&remote,size)==(ssize_t)k);
             }
         }
-        ph_lan_v4_poll(&endpoint);
+        char ip[16];uint16_t port;
+        size_t count=ph_lan_v4_poll(&endpoint,frame,ip,&port);
+        if(count){
+            struct sockaddr_in peer={0};peer.sin_family=AF_INET;peer.sin_port=htons(port);peer.sin_addr.s_addr=inet_addr(ip);
+            assert(sendto(fd,frame,count,0,(struct sockaddr *)&peer,sizeof(peer))==(ssize_t)count);
+        }
     }
     ph_lan_v4_revoke(&endpoint);ph_status_cache_release(&device);close(fd);return 0;
 }

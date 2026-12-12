@@ -1,13 +1,14 @@
 #include "product_name.h"
-static void publish(const String &topic,const String &text,bool retain=true){
-  if(!topic||!topic.length()||!text)return;
+static bool publish(const String &topic,const String &text,bool retain=true){
+  if(!topic||!topic.length()||!text)return false;
 #ifdef IOTCLOUD_HUB
-  if(hubRestartPending())return;
+  if(hubRestartPending())return false;
 #endif
-  if(mqtt&&mqttConnected)esp_mqtt_client_publish(mqtt,topic.c_str(),text.c_str(),text.length(),1,retain);
+  bool sent=mqtt&&mqttConnected&&esp_mqtt_client_publish(mqtt,topic.c_str(),text.c_str(),text.length(),1,retain)>=0;
 #ifdef IOTCLOUD_HUB
   hubLocalPublish(topic,text,retain);
 #endif
+  return sent;
 }
 static bool mqttStateJson(String &text,void (*fill)(JsonObject),size_t capacity=4096,bool binary=false){
   text="";
@@ -32,12 +33,18 @@ static void haStateBody(JsonObject out){
   JsonObject sensors=out.createNestedObject("sensors");uint32_t now=millis();
   for(unsigned i=0;i<SENSOR_COUNT;i++)if(sensorPresent(i)){JsonObject value=sensors.createNestedObject(keys[i]);bool valid=readings[i].valid(now);value["valid"]=valid;if(valid)value["value"]=readings[i].value;else value["value"]=nullptr;}
 }
+static uint32_t publishedDescriptor=0;
 static void publishState(){
   // Reuse the owned business snapshot; only HA and sensor feeds build here.
   if(businessStatusInvalid)pollBusinessStatusCache(millis());
   if(businessStatusReady)publish(mqttRoot+"/state",cachedBusinessState());
   {String text;if(mqttStateJson(text,haStateBody,2048))publish(mqttRoot+"/ha/state",text);}
-  {String text;if(mqttStateJson(text,sensorMetadata,2048,true))publish(sensorRoot+"/metadata",text);}
+  // Metadata is retained. Keep periodic samples independent of its revision.
+  const uint32_t revision=sensorDescriptorRevision();
+  if(revision!=publishedDescriptor){
+    String text;
+    if(mqttStateJson(text,sensorMetadata,2048,true)&&publish(sensorRoot+"/metadata",text))publishedDescriptor=revision;
+  }
   {String text;if(mqttStateJson(text,sensorBody,2048,true))publish(sensorRoot+"/state",text,false);}
 }
 
@@ -68,7 +75,7 @@ static void discovery(){
 }
 static bool mqttSensorCommand=false;
 static volatile bool mqttOnline=false,haBirth=false;
-#ifdef IOTCLOUD_BRY88_SCREEN
+#ifndef IOTCLOUD_HUB
 static void releaseMqttBuffer(){
   free(mqttPending);mqttPending=nullptr;
 }
@@ -84,7 +91,7 @@ static void mqttEvent(void *,esp_event_base_t,int32_t eventId,void *eventData){
   if(eventId==MQTT_EVENT_SUBSCRIBED&&event->msg_id==commandSubId){mqttCommandReady=true;mqttOnline=true;}
   if(eventId==MQTT_EVENT_DISCONNECTED){
     mqttConnected=false;mqttCommandReady=false;
-#ifdef IOTCLOUD_BRY88_SCREEN
+#ifndef IOTCLOUD_HUB
     if(mqttReceiving){releaseMqttBuffer();mqttReceiving=false;}
 #endif
   }
@@ -95,7 +102,7 @@ static void mqttEvent(void *,esp_event_base_t,int32_t eventId,void *eventData){
   if(eventId!=MQTT_EVENT_DATA||event->retain)return; // Never execute retained commands.
   if(event->current_data_offset==0){
     if(mqttQueued)return;
-#ifdef IOTCLOUD_BRY88_SCREEN
+#ifndef IOTCLOUD_HUB
     // A new first fragment supersedes any interrupted receive.
     releaseMqttBuffer();mqttReceiving=false;
 #endif
@@ -112,15 +119,15 @@ static void mqttEvent(void *,esp_event_base_t,int32_t eventId,void *eventData){
     mqttSensorCommand=commandTopic(sensorRoot);
     mqttReceiving=(mqttSensorCommand||commandTopic(mqttRoot))&&event->total_data_len>0&&event->total_data_len<=4096;
     mqttReceived=0;
-#ifdef IOTCLOUD_BRY88_SCREEN
+#ifndef IOTCLOUD_HUB
     if(!mqttReceiving)return;
     mqttExpected=event->total_data_len;
     mqttPending=static_cast<char*>(malloc(mqttExpected+1));
     mqttReceiving=mqttPending!=nullptr;
 #endif
   }
-#ifdef IOTCLOUD_BRY88_SCREEN
-  if(event->total_data_len!=int(mqttExpected)){mqttReceiving=false;return;}
+#ifndef IOTCLOUD_HUB
+  if(event->total_data_len!=int(mqttExpected)){releaseMqttBuffer();mqttReceiving=false;return;}
 #endif
   if(!mqttReceiving||event->current_data_offset!=(int)mqttReceived||event->data_len<=0||event->data_len>event->total_data_len-event->current_data_offset||mqttReceived+size_t(event->data_len)>4096){mqttReceiving=false;return;}
   memcpy(mqttPending+mqttReceived,event->data,event->data_len);mqttReceived+=event->data_len;
@@ -131,7 +138,7 @@ static void stopMqtt(){
   mqttConnected=false;mqttCommandReady=false;mqttOnline=false;for(auto &s:sessions)s=SensorSession();
   mqttReceiving=false;mqttReceived=0;mqttSensorCommand=false;
   portENTER_CRITICAL(&mqttMux);mqttQueued=false;portEXIT_CRITICAL(&mqttMux);
-#ifdef IOTCLOUD_BRY88_SCREEN
+#ifndef IOTCLOUD_HUB
   releaseMqttBuffer();
 #else
   mqttPending[0]=0;
@@ -152,11 +159,7 @@ static void startMqtt(){
   if(!*host||!connectionEnabled(PH_CONN_MQTT))return;
   // Both adapters assemble fragmented input and the SDK streams large output.
   // A hub must leave byte heap available for its HAP graph and UDP receipts.
-#if defined(IOTCLOUD_HUB) || defined(IOTCLOUD_BRY88_SCREEN)
   constexpr int bufferSize=1024;
-#else
-  constexpr int bufferSize=4608;
-#endif
   esp_mqtt_client_config_t c={};
   String clientId="daikin-"+deviceId,availability=mqttRoot+"/availability";
 #if ESP_IDF_VERSION_MAJOR >= 5

@@ -59,5 +59,5 @@ static void lan_business_network_ready(bool ready)
     if(udp>=0 && lan_business_model && !lan_business_bonjour_started)
         lan_business_bonjour_started=bonjour_lan_start(LOCAL_ID,lan_business_model,PHICOMM_FIRMWARE_VARIANT,lan_business_version);
 }
-static void lan_business_poll(void){lan_v4_server_expire(&lan_business,&lan_business_ops);}
+static void lan_business_poll(void *wire){lan_v4_server_poll(&lan_business,&lan_business_ops,wire,LAN_V4_FRAME_MAX);}
 static void lan_business_stop(void){lan_business_network_ready(false);lan_business_model=NULL;lan_business_version=NULL;lan_v4_server_release(&lan_business);}

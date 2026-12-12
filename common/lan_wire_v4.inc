@@ -3,6 +3,7 @@
 #define PH_LAN_WIRE_V4_IMPLEMENTATION
 #include "lan_wire_v4.h"
 #include <string.h>
+#include <stdlib.h>
 static const char *const lv4_names[]={"","command","result","pull","ack"};
 static bool lv4_id(const char *s)
 {
@@ -86,13 +87,19 @@ bool lan_v4_encode(ph_writer *w,const lan_v4_packet *p)
     }
     phw_end(w);return !w->failed;
 }
-void lan_v4_server_release(lan_v4_server *s)
+static void lv4_drop_response(lan_v4_server *s)
 {if(s){PH_LAN_V4_BUFFER_FREE(s->response);s->response=NULL;s->response_id=0;}}
+void lan_v4_server_release(lan_v4_server *s)
+{
+    if(!s)return;
+    lv4_drop_response(s);
+    free(s->pending);s->pending=NULL;
+}
 void lan_v4_server_expire(lan_v4_server *s,const lan_v4_ops *o)
 {
-    if(s->response&&(uint32_t)(o->now(o->user)-s->response_at)>=LAN_V4_RESPONSE_MS)lan_v4_server_release(s);
+    if(s->response&&(uint32_t)(o->now(o->user)-s->response_at)>=LAN_V4_RESPONSE_MS)lv4_drop_response(s);
     for(unsigned i=0;i<LAN_V4_SESSIONS;i++)if(s->sessions[i].used&&!o->valid(o->user,&s->sessions[i].context)){
-        if(s->response&&s->response_slot==i)lan_v4_server_release(s);
+        if(s->response&&s->response_slot==i)lv4_drop_response(s);
         memset(&s->sessions[i],0,sizeof(s->sessions[i]));
     }
 }
@@ -111,6 +118,25 @@ static bool lv4_emit(lan_v4_server *s,const lan_v4_ops *o,const lan_v4_packet *p
     if(cap>LAN_V4_FRAME_MAX)cap=LAN_V4_FRAME_MAX;
     if(!phw_init_fixed(&w,PH_WIRE_MSGPACK,&b,scratch,cap)||!lan_v4_encode(&w,&reply))return false;
     size_t length=phw_finish_fixed(&w);return length&&o->send(o->user,ip,port,scratch,length);
+}
+/* Called only after authentication, replay checks and a declined dispatch.
+ * Input may alias scratch. Copy before emitting anything, never retain a view. */
+static bool lv4_defer(lan_v4_server *s,const lan_v4_packet *p,const char *ip,uint16_t port,uint32_t now)
+{
+    if(s->pending)return false;
+    ph_value root,action,params;
+    if(!phv_parse(PH_WIRE_MSGPACK,p->body,p->body_length,&root)||
+       !phv_get(&root,"action",&action)||!phv_equal_text(&action,"status.get")||
+       !phv_get(&root,"params",&params)||params.kind!=PHV_MAP||!phv_keys(&params,""))return false;
+    lan_v4_wait *wait;
+    if(strlen(ip)>=sizeof(wait->ip))return false;
+    wait=(lan_v4_wait *)malloc(sizeof(*wait)+p->body_length);
+    if(!wait)return false;
+    wait->packet=*p;
+    wait->packet.body=memcpy(wait+1,p->body,p->body_length);
+    strcpy(wait->ip,ip);wait->port=port;wait->started=wait->attempt=now;
+    s->pending=wait;
+    return true;
 }
 bool lan_v4_server_input(lan_v4_server *s,const lan_v4_ops *o,const lan_v4_packet *p,
                          const char *ip,uint16_t port,void *scratch,size_t capacity)
@@ -133,7 +159,7 @@ bool lan_v4_server_input(lan_v4_server *s,const lan_v4_ops *o,const lan_v4_packe
     if(r->used&&r->boot!=p->boot)return lv4_emit(s,o,p,ip,port,"conflict",0,scratch,capacity);
     if(p->op!=LAN_V4_COMMAND){
         if(!r->used||r->last_id!=p->id)return lv4_emit(s,o,p,ip,port,"expired",0,scratch,capacity);
-        if(p->op==LAN_V4_ACK){if(s->response&&s->response_slot==slot&&s->response_id==p->id)lan_v4_server_release(s);return lv4_emit(s,o,p,ip,port,"acked",0,scratch,capacity);}
+        if(p->op==LAN_V4_ACK){if(s->response&&s->response_slot==slot&&s->response_id==p->id)lv4_drop_response(s);return lv4_emit(s,o,p,ip,port,"acked",0,scratch,capacity);}
         if(!s->response||s->response_slot!=slot||s->response_id!=p->id)return lv4_emit(s,o,p,ip,port,"expired",0,scratch,capacity);
         if(p->part>=(PH_LAN_V4_BUFFER_LENGTH(s->response)+LAN_V4_CHUNK-1)/LAN_V4_CHUNK)return lv4_emit(s,o,p,ip,port,"invalid_params",0,scratch,capacity);
         return lv4_emit(s,o,p,ip,port,"ok",p->part,scratch,capacity);
@@ -147,9 +173,18 @@ bool lan_v4_server_input(lan_v4_server *s,const lan_v4_ops *o,const lan_v4_packe
     if(s->response&&s->response_slot!=slot)return lv4_emit(s,o,p,ip,port,"busy",0,scratch,capacity);
     /* A new id from this owner implicitly releases its previous response.
      * Never construct a second full response while retaining the first. */
-    lan_v4_server_release(s);
+    lv4_drop_response(s);
     bool admitted=true;PH_LAN_V4_BUFFER *response=o->dispatch(o->user,p->body,p->body_length,&context,&admitted);
-    if(!admitted){PH_LAN_V4_BUFFER_FREE(response);return lv4_emit(s,o,p,ip,port,"busy",0,scratch,capacity);}
+    if(!admitted){
+        PH_LAN_V4_BUFFER_FREE(response);
+        uint32_t now=o->now(o->user);
+        if(s->pending&&p==&s->pending->packet&&(uint32_t)(now-s->pending->started)<200u){
+            s->pending->attempt=now;s->pending->retry=true;
+            return true;
+        }
+        if(lv4_defer(s,p,ip,port,now))return true;
+        return lv4_emit(s,o,p,ip,port,"busy",0,scratch,capacity);
+    }
     /* Commit the high-water mark even if encoding/IO fails after a mutation. */
     r->used=true;r->context=context;r->boot=p->boot;r->last_id=p->id;
     memcpy(r->token,p->token,16);memcpy(r->digest,digest,32);
@@ -157,5 +192,16 @@ bool lan_v4_server_input(lan_v4_server *s,const lan_v4_ops *o,const lan_v4_packe
     if(!PH_LAN_V4_BUFFER_LENGTH(response)||PH_LAN_V4_BUFFER_LENGTH(response)>LAN_V4_RESPONSE_MAX){PH_LAN_V4_BUFFER_FREE(response);return lv4_emit(s,o,p,ip,port,"too_large",0,scratch,capacity);}
     s->response=response;s->response_at=o->now(o->user);s->response_id=p->id;s->response_slot=slot;
     return lv4_emit(s,o,p,ip,port,"ok",0,scratch,capacity);
+}
+void lan_v4_server_poll(lan_v4_server *s,const lan_v4_ops *o,void *scratch,size_t capacity)
+{
+    lan_v4_wait *wait=s->pending;
+    if(!wait){lan_v4_server_expire(s,o);return;}
+    uint32_t now=o->now(o->user);
+    if((uint32_t)(now-wait->attempt)<20u&&(uint32_t)(now-wait->started)<200u)return;
+    /* Retain only if dispatch explicitly declined again before the deadline. */
+    wait->retry=false;
+    lan_v4_server_input(s,o,&wait->packet,wait->ip,wait->port,scratch,capacity);
+    if(!wait->retry){s->pending=NULL;free(wait);}
 }
 #endif

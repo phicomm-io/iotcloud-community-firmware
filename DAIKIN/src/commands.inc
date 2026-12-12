@@ -126,8 +126,16 @@ static BusinessStatusKey businessStatusSource(uint32_t now){
   key.requested=co2Module.requestedAt;key.completed=co2Module.completedAt;
   key.calibration=unsigned(co2Module.calibration);key.target=co2Module.target;
   key.pending=co2Module.pending();key.awaiting=co2Module.awaitingMeasurement;key.attempted=co2Module.attempted;
-  key.wifiStatus=WiFi.status();key.wifiMode=WiFi.getMode();key.rssi=WiFi.RSSI();
-  key.ip=(key.wifiStatus==WL_CONNECTED?WiFi.localIP():WiFi.softAPIP()).toString();
+  key.wifiStatus=WiFi.status();key.wifiMode=WiFi.getMode();
+  static uint32_t wifiSampleAt=0;
+  if(!businessStatusReady||businessStatusInvalid||key.wifiStatus!=businessStatusKey.wifiStatus||
+     key.wifiMode!=businessStatusKey.wifiMode||uint32_t(now-wifiSampleAt)>=2000){
+    key.rssi=WiFi.RSSI();
+    key.ip=(key.wifiStatus==WL_CONNECTED?WiFi.localIP():WiFi.softAPIP()).toString();
+    wifiSampleAt=now;
+  }else{
+    key.rssi=businessStatusKey.rssi;key.ip=businessStatusKey.ip;
+  }
   key.button=
 #ifdef IOTCLOUD_BRY88_SCREEN
   false;
@@ -152,10 +160,12 @@ static bool pollBusinessStatusCache(uint32_t now){
     if(next.samples[i].valid)freshFor=std::min(freshFor,next.samples[i].max_age_ms-uint32_t(now-next.samples[i].at));
   }
   businessStatusReady=false;
-#ifdef IOTCLOUD_BRY88_SCREEN
+#ifndef IOTCLOUD_HUB
   // Defer to the next loop if a reply is being assembled. Updates coalesce.
   HttpReadSnapshot::ScratchSlot slot(businessReadSnapshot,0);
   if(!slot)return false;
+#endif
+#ifdef IOTCLOUD_BRY88_SCREEN
   // Only the encoded publication survives this call. Release its scratch pool
   // before weather admission; a resident 6 KiB pool can starve later TLS jobs.
   // Leave room for the replacement wire buffer before building the tree.

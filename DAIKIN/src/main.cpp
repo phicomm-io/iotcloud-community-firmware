@@ -87,7 +87,7 @@ static uint32_t sgpSince=0, nextSample=0, nextSgp=0, nextPublish=0, connectAt=0;
 static volatile uint32_t rebootAt=0;
 static String deviceId, apName, mqttRoot, deviceHostname;
 static portMUX_TYPE mqttMux=portMUX_INITIALIZER_UNLOCKED;
-#ifdef IOTCLOUD_BRY88_SCREEN
+#ifndef IOTCLOUD_HUB
 static char *mqttPending=nullptr;
 static size_t mqttExpected=0;
 #else
@@ -556,7 +556,7 @@ static bool pollConnections(){
   const bool wantUdp=(running & PH_CONN_UDP)!=0;
   if(!wantUdp && udpRunning){
     sensorUdp.stop();
-    releaseLanBusiness();
+    lan_v4_server_release(&lanBusinessServer);
     udpRunning=false;
     if(connectedSince)mdns_service_remove("_openiot","_udp");
 #ifdef IOTCLOUD_HUB
@@ -610,7 +610,7 @@ void loop(){
   if(mqttQueued){
     String body(mqttPending,mqttReceived);
     const bool sensor=mqttSensorCommand;
-#ifdef IOTCLOUD_BRY88_SCREEN
+#ifndef IOTCLOUD_HUB
     releaseMqttBuffer();
 #endif
     portENTER_CRITICAL(&mqttMux);mqttQueued=false;portEXIT_CRITICAL(&mqttMux);
@@ -620,6 +620,7 @@ void loop(){
     }
   }
   if(mqttOnline){mqttOnline=false;
+    publishedDescriptor=0;
     DynamicJsonDocument doc(1024);capabilities(doc.to<JsonObject>());String text;serializeWireMP(doc,text);publish(mqttRoot+"/capabilities",text);publish(mqttRoot+"/availability","online");
     String discoveryTopic=mqttRoot.substring(0,mqttRoot.indexOf("/daikin/"))+"/discovery/"+deviceId;
     doc.clear();doc["schema"]=2;doc["model"]="daikin";doc["protocol"]="tmcp";doc["protocol_version"]=2;doc["version"]="v2";

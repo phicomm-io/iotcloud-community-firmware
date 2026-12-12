@@ -18,20 +18,20 @@ class HttpReadSnapshot {
   bool hasDeadline_=false;
   std::atomic<uint32_t> unavailable_{0},expired_{0},contended_{0},allocationFailed_{0};
   String data_;
-#ifdef IOTCLOUD_BRY88_SCREEN
+#ifndef IOTCLOUD_HUB
   SemaphoreHandle_t scratch_=nullptr;
 #endif
 public:
   // Called once during setup, before the HTTP task starts.
   bool begin(){
     mutex_=xSemaphoreCreateMutex();
-#ifdef IOTCLOUD_BRY88_SCREEN
+#ifndef IOTCLOUD_HUB
     scratch_=xSemaphoreCreateMutex();
     if(!scratch_)return false;
 #endif
     return mutex_!=nullptr;
   }
-#ifdef IOTCLOUD_BRY88_SCREEN
+#ifndef IOTCLOUD_HUB
   // Only the builder and reply assembly compete for transient heap. Never
   // hold this slot across network I/O or while waiting for the main loop.
   class ScratchSlot {
@@ -64,7 +64,7 @@ public:
     return copyReply(out,prefix,sizeof(prefix)-1);
   }
   bool copyReply(String &out,const char *prefix,size_t prefixLength){
-#ifdef IOTCLOUD_BRY88_SCREEN
+#ifndef IOTCLOUD_HUB
     ScratchSlot slot(*this,pdMS_TO_TICKS(120));
     if(!slot){++contended_;return false;}
 #endif

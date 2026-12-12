@@ -47,15 +47,15 @@ int main(){
  otaActive=true;pollLanBusiness();assert(!lanBusinessServer.response);p.id=5;input(p);assert(!strcmp(result().code,"busy"));
  otaActive=false;credentialsValid=false;input(p);assert(!strcmp(result().code,"auth_required"));pollLanBusiness();assert(!lanBusinessServer.response);
  credentialsValid=true;ESP.freeHeap=16000;
- input(p);assert(!waitingStatus&&!strcmp(result().code,"busy"));
+ input(p);assert(!lanBusinessServer.pending&&!strcmp(result().code,"busy"));
  request["action"]="status.get";request["params"].to<JsonObject>();body="";serializeWireMP(request,body);
  p.body=body.c_str();p.body_length=body.length();sent.clear();clockMs=UINT32_MAX-100;
- input(p);assert(waitingStatus&&sent.empty());clockMs+=199;pollLanBusiness();assert(sent.empty());
- ++clockMs;pollLanBusiness();assert(!waitingStatus&&!strcmp(result().code,"busy")&&calls==2);
- sent.clear();input(p);assert(waitingStatus&&sent.empty());
- ESP.freeHeap=50000;pollLanBusiness();assert(!waitingStatus&&!strcmp(result().code,"ok")&&calls==3);
+ input(p);assert(lanBusinessServer.pending&&sent.empty());clockMs+=199;pollLanBusiness();assert(sent.empty());
+ ++clockMs;pollLanBusiness();assert(!lanBusinessServer.pending&&!strcmp(result().code,"busy")&&calls==2);
+ sent.clear();input(p);assert(lanBusinessServer.pending&&sent.empty());
+ ESP.freeHeap=50000;clockMs+=20;pollLanBusiness();assert(!lanBusinessServer.pending&&!strcmp(result().code,"ok")&&calls==3);
  input(p);assert(calls==3);
- ESP.freeHeap=16000;++p.id;input(p);assert(waitingStatus);otaActive=true;pollLanBusiness();assert(!waitingStatus);
- otaActive=false;input(p);assert(waitingStatus);credentialsValid=false;ESP.freeHeap=50000;pollLanBusiness();
- assert(!waitingStatus&&!strcmp(result().code,"auth_required")&&calls==3);
+ ESP.freeHeap=16000;++p.id;input(p);assert(lanBusinessServer.pending);otaActive=true;pollLanBusiness();assert(!lanBusinessServer.pending);
+ otaActive=false;input(p);assert(lanBusinessServer.pending);credentialsValid=false;ESP.freeHeap=50000;clockMs+=20;pollLanBusiness();
+ assert(!lanBusinessServer.pending&&!strcmp(result().code,"auth_required")&&calls==3);
 }

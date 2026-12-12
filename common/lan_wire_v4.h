@@ -53,6 +53,14 @@ typedef struct {
     bool used;
 } lan_v4_session;
 typedef struct {
+    lan_v4_packet packet;
+    char ip[16];
+    uint16_t port;
+    uint32_t started,attempt;
+    bool retry;
+} lan_v4_wait;
+typedef struct {
+    lan_v4_wait *pending;
     lan_v4_session sessions[LAN_V4_SESSIONS];
     PH_LAN_V4_BUFFER *response; /* Exactly one independently owned response, no copy. */
     uint32_t response_at,response_id;
@@ -76,6 +84,8 @@ typedef struct {
 bool lan_v4_server_input(lan_v4_server *,const lan_v4_ops *,const lan_v4_packet *,
                          const char *ip,uint16_t port,void *scratch,size_t capacity);
 void lan_v4_server_expire(lan_v4_server *,const lan_v4_ops *);
+/* Retry one authenticated read using the owner's existing frame buffer. */
+void lan_v4_server_poll(lan_v4_server *,const lan_v4_ops *,void *scratch,size_t capacity);
 /* Pause drops bytes but preserves session high-water marks across OTA retries. */
 void lan_v4_server_release(lan_v4_server *);
 #ifdef __cplusplus

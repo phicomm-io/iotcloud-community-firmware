@@ -49,7 +49,7 @@ bool ph_lan_v4_sensor_grant(ph_lan_v4 *,const char *peer,const char *token_text,
  * bytes after releasing the product mutex. Input/frame may alias. */
 size_t ph_lan_v4_feed(ph_lan_v4 *,const void *,size_t,const char *,uint16_t,
                      void *frame,size_t capacity);
-void ph_lan_v4_poll(ph_lan_v4 *);
+size_t ph_lan_v4_poll(ph_lan_v4 *,void *frame,char ip[16],uint16_t *port);
 /* OTA/bind pause: drop retained bytes, retain replay high-water marks. */
 void ph_lan_v4_pause(ph_lan_v4 *);
 /* Credential reset: release bytes before resetting the session table. */

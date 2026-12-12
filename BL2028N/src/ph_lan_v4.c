@@ -140,8 +140,19 @@ size_t ph_lan_v4_feed(ph_lan_v4 *s,const void *bytes,size_t length,const char *i
     }
     size_t result=s->frame_length;pair_owner=NULL;s->feeding=false;s->input_boot=0;s->frame=NULL;s->frame_capacity=0;s->frame_length=0;return result;
 }
-void ph_lan_v4_poll(ph_lan_v4 *s)
-{if(s&&!s->feeding){lan_v4_ops ops=server_ops(s);lan_v4_server_expire(&s->server,&ops);}}
+size_t ph_lan_v4_poll(ph_lan_v4 *s,void *frame,char ip[16],uint16_t *port)
+{
+    lan_v4_ops ops=server_ops(s);
+    lan_v4_wait *wait=s->server.pending;
+    if(!wait){lan_v4_server_expire(&s->server,&ops);return 0;}
+    strcpy(ip,wait->ip);*port=wait->port;
+    s->input_boot=wait->packet.boot;
+    s->feeding=true;s->frame=frame;s->frame_capacity=LAN_V4_FRAME_MAX;
+    lan_v4_server_poll(&s->server,&ops,frame,s->frame_capacity);
+    size_t result=s->frame_length;
+    s->feeding=false;s->input_boot=0;s->frame=NULL;s->frame_capacity=0;s->frame_length=0;
+    return result;
+}
 void ph_lan_v4_pause(ph_lan_v4 *s)
 {if(s&&!s->feeding)lan_v4_server_release(&s->server);}
 void ph_lan_v4_revoke(ph_lan_v4 *s)

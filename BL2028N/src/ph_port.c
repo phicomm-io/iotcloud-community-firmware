@@ -626,7 +626,9 @@ static void network_thread(beken_thread_arg_t arg) {
   bool upgrading=bl_ota_pending;
   bool udp_paused=upgrading||bl_wifi_provisioning()||!(bl_connections() & PH_CONN_UDP);
 #ifdef PH_S30_LAN_V4
-  if(udp_paused)ph_lan_v4_pause(&udp_state);else ph_lan_v4_poll(&udp_state);
+  char peer_ip[16];uint16_t peer_port=0;size_t reply_size=0;
+  if(udp_paused)ph_lan_v4_pause(&udp_state);
+  else reply_size=ph_lan_v4_poll(&udp_state,udp_in,peer_ip,&peer_port);
 #endif
   unlock();
   if(reset) {
@@ -655,6 +657,11 @@ static void network_thread(beken_thread_arg_t arg) {
 #endif
   }
 #ifdef PH_S30_LAN_V4
+  if(reply_size&&udp_fd>=0){
+   struct sockaddr_in peer={0};peer.sin_family=AF_INET;peer.sin_port=htons(peer_port);
+   peer.sin_addr.s_addr=inet_addr(peer_ip);
+   sendto(udp_fd,udp_in,reply_size,0,(struct sockaddr *)&peer,sizeof(peer));
+  }
   PH_BL_MdnsPoll(udp_fd>=0&&Main_IsConnectedToWiFi());
 #endif
   fd_set reads;FD_ZERO(&reads);if(udp_fd>=0)FD_SET(udp_fd,&reads);

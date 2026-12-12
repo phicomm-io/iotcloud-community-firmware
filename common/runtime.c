@@ -952,7 +952,7 @@ static void feature_worker(mico_thread_arg_t arg) {
 #endif
     if (udp >= 0) {
       lan_client_poll();
-      lan_business_poll();
+      lan_business_poll(wire);
       fd_set fds;
       FD_ZERO(&fds);
       FD_SET(udp, &fds);

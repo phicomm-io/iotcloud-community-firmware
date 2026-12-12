@@ -82,6 +82,22 @@ class LanV4(unittest.TestCase):
         self.assertEqual(reply['code'],'ok');self.assertEqual(reply['data']['socket_states'],[False]);self.assertEqual(reply['request_id'],'lan-1')
         self.assertEqual((frame['src'],frame['dst'],frame['request_boot']),(self.local,self.peer,self.boot))
         self.assertNotEqual(self.sock.getsockname()[1],11288)
+    def test_status_wait_recovers_and_times_out_without_burning_id(self):
+        request=self.command(self.resume(self.pair()))
+        self.console('HEAP 7680')
+        self.sock.sendto(pack(request),self.address)
+        self.sock.settimeout(.05)
+        with self.assertRaises(socket.timeout):self.sock.recvfrom(1200)
+        self.console('HEAP 32768')
+        self.sock.settimeout(1)
+        data,source=self.sock.recvfrom(1200)
+        self.assertEqual((source,unpack(data)['code']),(self.address,'ok'))
+        self.result(request)
+        request['id']=2
+        self.console('HEAP 7680')
+        self.assertEqual(self.exchange(request)['code'],'busy')
+        self.console('HEAP 32768')
+        self.result(request)
     def test_duplicate_conflict_ack_and_burned_highwater(self):
         token=self.resume(self.pair());request=self.command(token,action='outlet.set',params={'index':0,'on':True})
         a=self.exchange(request);b=self.exchange(request);self.assertEqual(a,b);self.assertEqual(self.counters()['relay'],1)
