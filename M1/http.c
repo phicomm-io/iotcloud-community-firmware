@@ -179,7 +179,7 @@ static ph_http_action begin(ph_http_exchange *x)
         if(!r->have_length || !r->length) {
             ph_http_message(&product,x,400,"Invalid OTA size or busy");return PH_HTTP_REPLY;
         }
-        /* Verify reduced listener admission before synchronous flash setup. */
+        /* Reserve the listener for this request before starting OTA. */
         operation=UPLOAD;upload_pending=true;return PH_HTTP_WAIT;
     }
     ph_http_message(&product,x,404,"Not found");return PH_HTTP_REPLY;
@@ -231,6 +231,13 @@ static void release(ph_http_exchange *x,bool sent)
     (void)x;(void)sent;if(upload_open)m1_ota_abort("Upload interrupted");upload_open=false;upload_pending=false;
     ph_http_product_release(&product);
 }
-static unsigned admission(void) { ota_job_poll();return (upload_pending || ph_mico_connections_paused() || !(ph_mico_connections() & PH_CONN_HTTP))?2:HTTP_TCP_CLIENT_LIMIT; }
+static unsigned admission(void)
+{
+    ota_job_poll();
+    /* A direct upload owns the only body buffer until its response is ready. */
+    if (upload_pending || upload_open) return 1;
+    return ph_mico_connections_paused() || !(ph_mico_connections() & PH_CONN_HTTP)
+        ? 2 : HTTP_TCP_CLIENT_LIMIT;
+}
 static const ph_http_app app={begin,prepare,body_chunk,complete,release,admission};
 OSStatus m1_http_start(void) { return ph_http_start(&app,HTTP_TCP_CLIENT_LIMIT); }
