@@ -622,7 +622,7 @@ void loop(){
         const String topic=mqttRoot+"/result";
         // QoS 1 needs a second full packet in the outbox. Give earlier PUBACKs
         // time to free it, retaining only this reply and never replaying a write.
-        for(unsigned attempt=0;attempt<4 && mqttConnected && !otaActive;++attempt){
+        for(unsigned attempt=0;attempt<8 && mqttConnected && !otaActive;++attempt){
           if(attempt)delay(20);
           if(publish(topic,result,false))break;
         }

@@ -68,6 +68,16 @@ public:
     ScratchSlot slot(*this,pdMS_TO_TICKS(120));
     if(!slot){++contended_;return false;}
 #endif
+#ifdef IOTCLOUD_BRY88_SCREEN
+    // Only retry a failed allocation. The snapshot mutex is released before
+    // waiting and each attempt checks freshness again. No command is replayed.
+    for(unsigned attempt=0;attempt<4;++attempt){
+      const auto failures=allocationFailed_.load();
+      if(copy(out,millis(),prefix,prefixLength))return true;
+      if(failures==allocationFailed_.load())return false;
+      delay(20);
+    }
+#endif
     return copy(out,millis(),prefix,prefixLength);
   }
   bool copy(String &out,uint32_t now,const char *prefix=nullptr,size_t prefixLength=0){
