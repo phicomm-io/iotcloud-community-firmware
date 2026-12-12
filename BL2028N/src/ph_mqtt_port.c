@@ -67,7 +67,14 @@ static bool publish_room(const char *topic,size_t n) {
 }
 static bool result_room(const mqtt_target_t *target,size_t n) {
  char topic[MQTT_TOPIC_MAX];
- return mqtt_target_leaf(target,"result",topic,sizeof(topic))&&publish_room(topic,n);
+ if(!mqtt_target_leaf(target,"result",topic,sizeof(topic)))return false;
+ /* HTTP/UDP can release their response while the MQTT owner yields.
+  * Keep the existing stack buffer and never repeat the command. */
+ for(unsigned attempt=0;!publish_room(topic,n);++attempt){
+  if(attempt==4)return false;
+  ph_os_sleep(20);
+ }
+ return true;
 }
 static void handle_command(const void *bytes,size_t n,ph_wire_format f) {
  /* Copy borrowed input and capture its namespace before releasing ingress.
