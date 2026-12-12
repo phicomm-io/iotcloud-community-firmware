@@ -583,6 +583,42 @@ static bool pollConnections(){
   return paused;
 }
 
+static void pollMqttCommand(){
+#ifdef IOTCLOUD_BRY88_SCREEN
+  // Leave the command in its existing slot while a large QoS 1 packet drains.
+  // Keep polling UDP, UART and Wi-Fi so their buffers can be released.
+  static uint32_t waitSince=0;
+  if(ESP.getFreeHeap()<18432){
+    if(!waitSince)waitSince=millis();
+    if(millis()-waitSince<150)return;
+  }
+  waitSince=0;
+#endif
+  String body(mqttPending,mqttReceived);
+  const bool sensor=mqttSensorCommand;
+#ifndef IOTCLOUD_HUB
+  releaseMqttBuffer();
+#endif
+  portENTER_CRITICAL(&mqttMux);mqttQueued=false;portEXIT_CRITICAL(&mqttMux);
+  if(!otaActive){
+    if(sensor)sessionGrant(body);
+    else if(!sessionGrant(body)){
+#ifdef IOTCLOUD_BRY88_SCREEN
+      const String result=execute(body);
+      const String topic=mqttRoot+"/result";
+      // QoS 1 needs a second full packet in the outbox. Give earlier PUBACKs
+      // time to free it, retaining only this reply and never replaying a write.
+      for(unsigned attempt=0;attempt<4 && mqttConnected && !otaActive;++attempt){
+        if(attempt)delay(20);
+        if(publish(topic,result,false))break;
+      }
+#else
+      publish(mqttRoot+"/result",execute(body),false);
+#endif
+    }
+  }
+}
+
 void loop(){
   uint32_t now=millis();
   const bool connectionsPaused=pollConnections();
@@ -607,41 +643,7 @@ void loop(){
     webDone=true;
 #endif
     portEXIT_CRITICAL(&webMux);}
-#ifdef IOTCLOUD_BRY88_SCREEN
-  // Leave the command in its existing slot while a large QoS 1 packet drains.
-  // Keep polling UDP, UART and Wi-Fi so their buffers can be released.
-  static uint32_t commandWaitSince=0;
-  if(!mqttQueued)commandWaitSince=0;
-  else if(!commandWaitSince)commandWaitSince=millis();
-  if(mqttQueued && (ESP.getFreeHeap()>=18432 || millis()-commandWaitSince>=150)){
-    commandWaitSince=0;
-#else
-  if(mqttQueued){
-#endif
-    String body(mqttPending,mqttReceived);
-    const bool sensor=mqttSensorCommand;
-#ifndef IOTCLOUD_HUB
-    releaseMqttBuffer();
-#endif
-    portENTER_CRITICAL(&mqttMux);mqttQueued=false;portEXIT_CRITICAL(&mqttMux);
-    if(!otaActive){
-      if(sensor)sessionGrant(body);
-      else if(!sessionGrant(body)){
-#ifdef IOTCLOUD_BRY88_SCREEN
-        const String result=execute(body);
-        const String topic=mqttRoot+"/result";
-        // QoS 1 needs a second full packet in the outbox. Give earlier PUBACKs
-        // time to free it, retaining only this reply and never replaying a write.
-        for(unsigned attempt=0;attempt<4 && mqttConnected && !otaActive;++attempt){
-          if(attempt)delay(20);
-          if(publish(topic,result,false))break;
-        }
-#else
-        publish(mqttRoot+"/result",execute(body),false);
-#endif
-      }
-    }
-  }
+  if(mqttQueued)pollMqttCommand();
   if(mqttOnline){mqttOnline=false;
     publishedDescriptor=0;
     DynamicJsonDocument doc(1024);capabilities(doc.to<JsonObject>());String text;serializeWireMP(doc,text);publish(mqttRoot+"/capabilities",text);publish(mqttRoot+"/availability","online");
