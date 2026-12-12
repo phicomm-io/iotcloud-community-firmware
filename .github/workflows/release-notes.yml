@@ -6,6 +6,10 @@ on:
     branches: [main, dev]
   workflow_dispatch:
     inputs:
+      republish_beta_pages:
+        description: Refresh Pages from the published Beta catalog (dev only)
+        type: boolean
+        default: false
       runner:
         type: choice
         default: auto
@@ -80,3 +84,23 @@ jobs:
             build/rc-ui-evidence
             build/ci-frontend/frontend.lock.json
             build/ci-frontend/provenance.json
+  republish-beta-pages:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev' && inputs.republish_beta_pages
+    needs: static-notes
+    runs-on: ubuntu-22.04
+    environment: signed-ota-production
+    concurrency: production-ota-release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Rebuild public pages from the verified release archive
+        env:
+          GH_TOKEN: ${{ secrets.PAGES_DEPLOY_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PHICOMM_PAGES_INCLUDE_CANDIDATES: '1'
+        run: env -u PHICOMM_FRONTEND_ARCHIVE tools/release/pages.sh

@@ -37,7 +37,7 @@ def archive_links(manifest, candidates, locale):
 
     controller = []
     for entry in read(root / 'docs/public/assets/firmware/m1-mcu/releases.json'):
-        date = datetime.fromisoformat(entry['published_at']).astimezone(ZoneInfo('Asia/Shanghai')).date().isoformat()
+        date = datetime.fromisoformat(entry['published_at'].replace('Z', '+00:00')).astimezone(ZoneInfo('Asia/Shanghai')).date().isoformat()
         tag = escape(entry['tag_name'])
         label = ('Preview' if english else '开发预览') if entry['prerelease'] else ('Published' if english else '已发布')
         controller.append((date, version_key(entry['tag_name']),
