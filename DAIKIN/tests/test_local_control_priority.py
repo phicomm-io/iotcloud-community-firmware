@@ -49,9 +49,11 @@ int main(){
  down=true;clockMs=8000;pollLocalControls(clockMs);
  clockMs=11000;assert(!homeControl(0,iotcloud::HubHome::Outlet,0,1));
  assert(resets==2&&apStarts==2&&resetAt==13000&&clockMs==13500);
- unsigned oldSensors=sensors;otaActive=true;clockMs=14000;pollLocalControls(clockMs);
- assert(sensors==oldSensors); // OTA still pumps indicators/cache, never sensor I/O.
- assert(caches==indicators);
+ const unsigned oldSensors=sensors,oldCaches=caches,oldIndicators=indicators;
+ otaActive=true;clockMs=14000;pollLocalControls(clockMs);
+ assert(sensors==oldSensors&&caches==oldCaches&&indicators==oldIndicators+1);
+ otaActive=false;pollLocalControls(++clockMs);
+ assert(sensors==oldSensors+1&&caches==oldCaches+1&&indicators==oldIndicators+2);
 }
 '''
   with tempfile.TemporaryDirectory() as directory:
