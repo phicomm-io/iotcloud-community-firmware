@@ -1,8 +1,8 @@
-# IoTCloud 设备社区固件
+# OpenIoT 固件
 
 [English](README.en.md)
 
-为 TC1 智能排插、M1 空气检测仪、A1 空气净化器、DAIKIN 大金空气检测仪和 ORVIBO S30M-V1B 计量插座提供社区固件。配网后直接访问设备网页，也可接入 MQTT、Home Assistant 或 IoTCloud；局域网使用无需平台账号。
+OpenIoT 是由社区维护的开放 IoT 固件，支持 TC1 智能排插、M1 空气检测仪、A1 空气净化器、DAIKIN 大金空气检测仪和 ORVIBO S30M-V1B 计量插座。配网后直接访问设备网页，也可接入 MQTT、Home Assistant 或 IoTCloud；局域网使用无需平台账号。
 
 **[设备与功能](https://phicomm-io.github.io/#devices) · [安装升级与现有下载](https://phicomm-io.github.io/#install) · [常见问题](https://phicomm-io.github.io/#faq) · [参与开发](https://phicomm-io.github.io/#develop)**
 
@@ -29,7 +29,7 @@ TC1 的 A1 硬件版本与 A1 空气净化器是不同产品，固件不能混�
 2. 从[现有下载](https://phicomm-io.github.io/#releases)选择机型与变体，核对 `SHA256SUMS`，按对应教程安装。
 3. 按[快速开始](https://phicomm-io.github.io/guides/quick-start.html)配网，访问设备 IP；按需接入 [MQTT / Home Assistant](https://phicomm-io.github.io/guides/mqtt-link.html) 或 [IoTCloud](https://phicomm-io.github.io/guides/iotcloud-connect.html)。
 
-已有社区固件的日常网页更新使用匹配产品的 `.ota.bin.signed`；原生应用 `.ota.bin.raw` 仅用于教程明确支持的迁移或救援入口。`.all.bin` 是有线安装的完整镜像，不能用于网页 OTA。更新和恢复见[固件更新](https://phicomm-io.github.io/guides/firmware-update.html)。S30M-V1B 使用本设备的 `.rbl` URL 升级，当前不支持本地文件上传或签名验证；首次安装见[免拆与串口教程](docs/public/s30-flash.md)。
+已安装 OpenIoT 固件的日常网页更新使用匹配产品的 `.ota.bin.signed`；原生应用 `.ota.bin.raw` 仅用于教程明确支持的迁移或救援入口。`.all.bin` 是有线安装的完整镜像，不能用于网页 OTA。更新和恢复见[固件更新](https://phicomm-io.github.io/guides/firmware-update.html)。S30M-V1B 使用本设备的 `.rbl` URL 升级，当前不支持本地文件上传或签名验证；首次安装见[免拆与串口教程](docs/public/s30-flash.md)。
 
 大金原厂 OTA 布局的应用槽为 **`0x180000`（1.5 MiB）**，普通版首次迁移按[原厂 OTA 教程](https://phicomm-io.github.io/guides/daikin-stock-ota.html)执行。v1.0.0 的 `full → hub` 签名切换见[中枢指南](https://phicomm-io.github.io/guides/daikin-guide.html#普通版切换为中枢)，需支持该入口的新固件和符合设备容量的镜像。
 

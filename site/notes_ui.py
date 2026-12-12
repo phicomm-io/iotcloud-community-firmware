@@ -7,13 +7,13 @@ from zoneinfo import ZoneInfo
 import markdown
 from public_links import PUBLIC_LINKS
 from release_version import version_key
-from user_notes import DATA, history_html, history_months, read
+from user_notes import DATA, display_dates, history_html, history_months, read
 
 
 def archive_links(manifest, candidates, locale):
     english = locale == 'en'
     root = DATA.parents[1]
-    dates = read(DATA / 'display-dates.json')
+    dates = display_dates()
     known = read(DATA / 'archived-candidates.json')
     stable = {release['tag'] for release in manifest['releases']}
     project = PUBLIC_LINKS['FIRMWARE_URL']
@@ -23,7 +23,7 @@ def archive_links(manifest, candidates, locale):
         date = dates.get(tag, '')
         record = known.get(tag, {})
         source = {'tag': ('标签日期', 'Tag date'), 'release': ('发布日期', 'Release date')}
-        date_source = source.get(record.get('source'), ('日期待补', 'Date pending'))[english]
+        date_source = source[record.get('source', 'release')][english]
         original = project + ('/tree/' if record.get('source') == 'tag' else '/releases/tag/') + tag
         if tag in confirmed:
             original = f'/releases/{tag}/notes.md'
@@ -61,11 +61,11 @@ def recent_tags(manifest, candidates):
 
 def recent_updates(manifest, candidates, locale):
     english = locale == 'en'
-    dates = read(DATA / 'display-dates.json')
+    dates = display_dates()
     rows = []
     for channel, tag in reversed(recent_tags(manifest, candidates).items()):
-        label = ('Community firmware · Stable' if english else '社区固件正式版') if channel == 'stable' else (
-            'Community firmware · Prerelease' if english else '社区固件测试版')
+        label = ('OpenIoT Firmware · Stable' if english else 'OpenIoT 固件正式版') if channel == 'stable' else (
+            'OpenIoT Firmware · Prerelease' if english else 'OpenIoT 固件测试版')
         notes = (manifest if channel == 'stable' else candidates) or {}
         highlights = [change['title'].get(locale) for change in notes.get('changes', ())
                       if change['version'] == tag[1:] and change['title'].get(locale)]
@@ -94,7 +94,7 @@ def body(manifest, locale, candidates=None):
 
     return f'''<div class="notes-app" data-release-notes data-locale="{locale}">
 <div class="updates-head"><div><h1>{t('更新动态', 'Release updates')}</h1>
-<p>{t('查看社区固件和配套组件的变化。', 'See what changed in community firmware and its components.')}</p></div>
+<p>{t('查看 OpenIoT 固件和配套组件的变化。', 'See what changed in OpenIoT Firmware and its components.')}</p></div>
 <a class="btn" href="#history">{t('查看历史版本 ↓', 'Browse release history ↓')}</a></div>
 <div class="updates-layout"><aside class="updates-sidebar">
 <section class="card"><h2>{t('查找更多版本', 'Find more releases')}</h2>

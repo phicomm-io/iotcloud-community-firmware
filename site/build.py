@@ -24,7 +24,7 @@ from release_version import TAG_PATTERN, version_key
 from seo import EN_INDEX_TITLE, EN_INDEX_DESCRIPTION, guide_metadata, metadata, write_discovery  # noqa: E402
 
 EXTENSIONS = ['tables', 'fenced_code', 'attr_list', 'toc']
-SITE_NAME = 'PHICOMM COMMUNITY'
+SITE_NAME = 'OpenIoT'
 DOWNLOAD_MODELS = {'tc1': 'tc1', 'm1': 'm1', 'a1': 'a1', 's30': 's30',
                    'daikin': 'daikin', 'daikin-g3': 'bry88bba15g'}
 DEVICE_GUIDES = {
@@ -48,7 +48,7 @@ def directory_footer(base, language, alternate):
         (base + 'local/', 'Local control' if english else '本地管理'),
     )
     items = ''.join(f'<a href="{url}">{label}</a>' for url, label in links)
-    caption = 'IoTCloud Community Firmware' if english else 'IoTCloud 社区固件'
+    caption = 'OpenIoT Firmware' if english else 'OpenIoT 固件'
     return (f'<footer class="directory-footer"><div class="directory-wrap"><span>{caption}</span>'
             f'<div class="directory-links">{items}<a href="{alternate}" lang="{"zh-CN" if english else "en"}"'
             f'{" data-home-language" if alternate == (base if english else "en/") else ""}>'
@@ -171,7 +171,7 @@ def header(base, language="zh", current=None, directory=False):
     nav = ''.join(f'<a href="{href}"{" aria-current=page" if section == current else ""}>'
                   f'{en if english else zh}</a>' for section, href, zh, en in links)
     if directory:
-        brand = 'IoTCloud Community Firmware' if english else 'IoTCloud 社区固件'
+        brand = 'OpenIoT Firmware' if english else 'OpenIoT 固件'
         label = 'Toggle dark mode' if english else '切换深色模式'
         return (f'<header class="directory-header"><div class="directory-wrap">'
                 f'<a class="brand" href="{home}">{BRAND_ICON}{brand}</a>'
@@ -181,8 +181,8 @@ def header(base, language="zh", current=None, directory=False):
     theme, system, light, dark = (('Theme', 'System', 'Light', 'Dark') if english else
                                   ('主题', '跟随系统', '浅色', '深色'))
     return (f'<header class="site-header"><div class="wrap">'
-            f'<a class="brand" href="{home or "./"}"><span class="mark" aria-hidden="true">{"P" if english else "斐"}</span>'
-            f'<span>{"IoTCloud Community Firmware" if english else "IoTCloud 社区固件"}</span></a>'
+            f'<a class="brand" href="{home or "./"}"><span class="mark">{BRAND_ICON}</span>'
+            f'<span>{"OpenIoT Firmware" if english else "OpenIoT 固件"}</span></a>'
             f'<nav class="site-nav" aria-label="{"Main navigation" if english else "主导航"}">{nav}</nav>'
             f'<div class="prefs"><label class="sr" for="themePick">{theme}</label>'
             f'<select id="themePick"><option value="system">{system}</option>'
@@ -203,7 +203,7 @@ def footer(language="zh", guide_base=""):
         urls[0] += 'en/'
     links = ''.join(f'<li><a href="{url}">{name}</a></li>' for url, name in zip(urls, source))
     return ('<footer class="site-footer"><div class="wrap">'
-            f'<div><b>IoTCloud COMMUNITY</b><p>{description}</p></div>'
+            f'<div><b>OpenIoT</b><p>{description}</p></div>'
             f'<div><b>{"Guides" if english else "使用指南"}</b><ul>{guides}</ul></div>'
             f'<div><b>{"Source and protocols" if english else "源码与协议"}</b><ul>{links}</ul></div>'
             '</div></footer>')
@@ -488,14 +488,14 @@ def render_download(group, title, language, native):
 <p id="release-status" class="muted small" role="status" aria-live="polite"></p><div id="latest"></div>
 <noscript><p><a href="{PUBLIC_LINKS['FIRMWARE_URL']}/releases">{t('在 GitHub 查找固件文件', 'Find firmware files on GitHub')}</a></p></noscript>
 </section>
-<details class="panel collection download-section download-beta">
+<details class="panel collection download-section download-beta" open>
 <summary id="candidate-downloads-title">{t('测试版', 'Prerelease')}</summary><div class="collection-body">
 <p id="candidate-release-status" class="muted small" role="status" aria-live="polite"></p><div id="candidate-releases"></div>
 <noscript><p><a href="{notes}?channel=candidate">{t('Beta 版本说明', 'Beta release notes')}</a></p></noscript></div></details>
 {extras}
 <details class="panel collection download-section download-options"><summary>{t('历史版本与版本比较', 'Release history and comparison')}</summary><div class="collection-body">
 <p><a href="{notes}?view=compare&amp;model={model}">{t('比较固件版本 ↗', 'Compare firmware versions ↗')}</a></p>
-<div id="stable-release-details"></div><div class="release-toolbar"><label for="source">{t('下载来源', 'Download source')}
+<div class="release-toolbar"><label for="source">{t('下载来源', 'Download source')}
 <select id="source"><option value="">{t('本站归档（GitHub）', 'This archive (GitHub)')}</option>
 <option value="https://phicomm.fjrcn.com">{t('境外服务器', 'Global server')}</option>
 <option value="https://phicomm.fjrcn.cn">{t('境内镜像', 'China mirror')}</option></select></label></div><div id="archive"></div></div></details>
@@ -646,7 +646,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     # Prepare the archive before compiling notes or generating any page. Local
     # builds may use the fixed catalog snapshot; publication requires real files.
-    from user_notes import DATA, read, write_public
+    from user_notes import DATA, display_dates, write_public
     if args.archive:
         if out.resolve() == args.archive.resolve():
             parser.error('output must be separate from the retained archive')
@@ -685,7 +685,11 @@ def main():
     directory_paths = []
     from notes_ui import recent_tags
     published_tags = recent_tags(notes_manifest, candidates)
-    dates = read(DATA / 'display-dates.json')
+    dates = display_dates()
+    if args.formal:
+        missing_dates = {r['tag'] for r in (candidates or notes_manifest)['releases']} - dates.keys()
+        if missing_dates:
+            raise ValueError('Missing release dates: ' + ', '.join(sorted(missing_dates)))
     recent = max(published_tags.values(), key=lambda tag: (dates.get(tag) or '', version_key(tag)))
     recent_date = dates.get(recent)
     for language, source_name, destination, guide_base in (

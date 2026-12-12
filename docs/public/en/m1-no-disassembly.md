@@ -158,7 +158,7 @@ In [Firmware & resources]({{SITE_URL}}en/#releases), select **M1 → latest comp
 
 Use the version currently listed in Downloads; installing the old v0.9.27 example first is unnecessary. RC builds are for beta testing.
 
-**Check that the model is M1 and the version is at least 0.9.21.** Use the full image specified here for first migration, rather than `no-frontend-resources`. A full Flash backup or `.all.bin` is for other recovery procedures; `.ota.bin.signed` is for devices already running community firmware. None is the factory upload body. Renaming a file to `.raw` does not convert it.
+**Check that the model is M1 and the version is at least 0.9.21.** Use the full image specified here for first migration, rather than `no-frontend-resources`. A full Flash backup or `.all.bin` is for other recovery procedures; `.ota.bin.signed` is for devices already running OpenIoT Firmware. None is the factory upload body. Renaming a file to `.raw` does not convert it.
 
 Compute SHA-256 and compare it character for character with the **`phicomm_m1.ota.bin.raw` line** in the checksum file. Stop on a mismatch.
 
@@ -298,11 +298,11 @@ Expected computer events are:
 1. `tls` and `/device/active?mac=…&productId=1`: the stock device reaches the compatible service.
 2. `/firmware/checkUpdate?...wifiSoftwareVer=...&mainSoftwareVer=...`: the device checks for updates. Its original controller must return its version.
 3. `/m1-native.bin?deviceMAC` and `download_complete`: the complete image was sent. Query strings and Range requests are supported.
-4. `wifiSoftware.ifSuccess: true` inside `cloud_tcp`: the stock application reports update success. Then check the community version as described in the next section.
+4. `wifiSoftware.ifSuccess: true` inside `cloud_tcp`: the stock application reports update success. Then check the OpenIoT version as described in the next section.
 
-Manifest version `14.2.4.2` satisfies the stock `14.2.4.1` version comparison without changing the downloaded image's community version. If requests are absent, check connectivity, DNS-rule counters, server ports and the controller, rather than repeatedly rebooting or forcing different files.
+Manifest version `14.2.4.2` satisfies the stock `14.2.4.1` version comparison without changing the downloaded image's OpenIoT version. If requests are absent, check connectivity, DNS-rule counters, server ports and the controller, rather than repeatedly rebooting or forcing different files.
 
-### Step 4: verify community firmware and set up Wi-Fi
+### Step 4: verify OpenIoT Firmware and set up Wi-Fi
 
 Wait a few minutes, scan for `M1-AP-XXXXXX` and follow section 5 to open `192.168.0.1` and configure 2.4 GHz Wi-Fi. Find the new DHCP address. Check `/api/v1/status` for the full `device_id`, actual `version`, `wifi_connected`, `sensor_valid` and increasing `rx_frames`. Verify the web page and automatic reconnection with retained settings after a software reboot.
 

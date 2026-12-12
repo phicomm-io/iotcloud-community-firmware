@@ -4,10 +4,16 @@
 if (location.pathname.includes('/demos/platform/')) {
  for (const name of ['localStorage', 'sessionStorage']) {
   const items = new Map();
+  // Embedded device pages read appearance and language from native storage.
+  let preferences;
+  if (name === 'localStorage') {
+   try { preferences = window.localStorage; } catch { /* Storage disabled */ }
+  }
+  const shared = key => preferences && (key === 'phicomm.appearance' || key === 'phicomm.language');
   Object.defineProperty(window, name, {value: {
-   getItem: key => items.get(key) ?? null,
-   setItem: (key, value) => items.set(key, String(value)),
-   removeItem: key => items.delete(key),
+   getItem: key => shared(key) ? preferences.getItem(key) : items.get(key) ?? null,
+   setItem: (key, value) => shared(key) ? preferences.setItem(key, value) : items.set(key, String(value)),
+   removeItem: key => shared(key) ? preferences.removeItem(key) : items.delete(key),
    clear: () => items.clear()
   }});
  }

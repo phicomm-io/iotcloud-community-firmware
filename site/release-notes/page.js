@@ -146,7 +146,7 @@
         DEVICE_IDENTITY_INCOMPLETE: '接口没有完整的固件版本、型号和类型；协议 v1/v2 不能作为固件版本。请手动选择。',
         INVALID_DEVICE_ADDRESS: '请输入内网 IP 或 .local 地址，不要包含密码、路径或参数。',
         INTEGRITY_UNAVAILABLE: '浏览器无法校验发布数据，请通过 HTTPS 官网访问。',
-        MIGRATION_REQUIRED: '首次安装或原厂固件请先阅读迁移指南，不生成社区固件差异。'
+        MIGRATION_REQUIRED: '首次安装或原厂固件请先阅读迁移指南，不生成 OpenIoT 固件差异。'
       };
       return (english ? error.reason || error.message : zh[error.code]) || t('发布数据不完整，暂不能提供完整差异。', 'The release data is incomplete. A full comparison is unavailable.');
     }

@@ -730,6 +730,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Use the main site with the tagged firmware and release notes
+        run: |
+          git fetch origin refs/heads/main:refs/remotes/origin/main
+          git restore --source=origin/main --worktree -- site docs/public docs/release/Release-Log.md docs/release/wiki-snapshot.json \
+            tests/test_site_docs.py tools/screen_wallpaper tools/screen_preview.py screen-preview.lock.json \
+            tools/release/pages.sh tools/release/user_notes.py
+          echo "Pages source: $(git rev-parse origin/main)"
       - name: Build and publish public Pages allowlist
         env:
           GH_TOKEN: ${{ secrets.PAGES_DEPLOY_TOKEN }}

@@ -30,7 +30,7 @@ This project provides open-source firmware for discontinued IoT devices or devic
 
 ## First Wi-Fi setup
 
-This section describes community firmware. Devices still running factory firmware should use [M1 factory setup](m1-no-disassembly) / [A1 factory setup](a1-no-disassembly) first.
+This section describes OpenIoT Firmware. Devices still running factory firmware should use [M1 factory setup](m1-no-disassembly) / [A1 factory setup](a1-no-disassembly) first.
 
 If Wi-Fi has not been configured, the device opens a setup access point. Connect a phone or computer and open `http://192.168.0.1/`.
 
