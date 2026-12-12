@@ -40,7 +40,7 @@ static bool service_mqtt_status_due(bool changed){(void)changed;return false;}
 typedef struct {unsigned revision;} feature_config_t;
 typedef struct {unsigned revision;} a1_config_t;
 typedef a1_config_t m1_config_t;
-static a1_config_t cfg,current;
+static a1_config_t cfg,current,session_config;
 static struct {bool wifi_connected;struct {bool received;}scd40,barometer;} state;
 static bool rediscover,sent,old_on,old_visible,filter_turn,co2_discovered,pressure_discovered;
 static uint8_t discovery_language,fixture_language;

@@ -25,7 +25,7 @@ typedef struct {unsigned unused;}ha_json;
 typedef unsigned mico_thread_t;
 typedef struct {unsigned n;}a1_filter_storage_t;
 static mico_thread_t mqtt_owner_thread;
-static a1_config_t cfg,current;
+static a1_config_t cfg,current,session_config;
 static mqtt_state_t state;
 static bool discovery_deferred,rediscover,sent,old_on,old_visible,deny=true;
 static uint8_t discovery_language;
@@ -107,7 +107,7 @@ typedef int (*service_mqtt_sender)(const char*,const void*,size_t,bool);
 typedef struct {int temperature_deci_c,humidity_deci_pct;unsigned hcho_ug_m3,pm25_ug_m3,sequence;}m1_sample_t;
 typedef struct {bool wifi_connected;unsigned brightness_requested;m1_sample_t sample;barometer_state_t barometer;struct {bool ready,received;unsigned updated_ms,samples,co2_ppm;}scd40;}mqtt_state_t;
 typedef struct {unsigned revision;}m1_config_t;
-static mqtt_state_t state;static m1_config_t cfg,current;
+static mqtt_state_t state;static m1_config_t cfg,current,session_config;
 static bool rediscover,co2_discovered,pressure_discovered;
 static uint8_t discovery_language;
 static uint8_t device_language_get(void){return 0;}
