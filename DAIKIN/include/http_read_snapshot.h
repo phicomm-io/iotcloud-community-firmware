@@ -65,6 +65,10 @@ public:
   }
   bool copyReply(String &out,const char *prefix,size_t prefixLength){
 #ifndef IOTCLOUD_HUB
+#ifdef IOTCLOUD_BRY88_SCREEN
+    // Wait outside both locks for a previous 4.5 KiB reply to drain.
+    for(unsigned i=0;i<4 && ESP.getMaxAllocHeap()<4608;++i)delay(20);
+#endif
     ScratchSlot slot(*this,pdMS_TO_TICKS(120));
     if(!slot){++contended_;return false;}
 #endif

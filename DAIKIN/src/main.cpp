@@ -653,7 +653,14 @@ void loop(){
   const bool outputReady=mqttConnected;
 #endif
   if(haBirth&&outputReady){haBirth=false;discovery();}
-  if(outputReady&&due(now,nextPublish)){nextPublish=now+5000;publishState();}
+  if(outputReady&&due(now,nextPublish)){
+#ifdef IOTCLOUD_BRY88_SCREEN
+    // Allow a command reply to drain before enqueueing the periodic 4 KiB state.
+    const bool replyPending=mqttQueued||esp_mqtt_client_get_outbox_size(mqtt)>=4096;
+    if(!replyPending||now-nextPublish>=200)
+#endif
+    {nextPublish=now+5000;publishState();}
+  }
 #ifdef PHICOMM_MIOT_BLE
   if (miHomeBleStarted()) {
     static uint32_t nextMiHomeSample = 0;
