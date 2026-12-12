@@ -300,11 +300,11 @@ TC1 joins `PHICOMM_OTA_AP` and downloads `mico_ota.bin` over Ethernet through th
 
 Keep TC1, AP and computer powered while download, verification and reboot finish. Do not stop TFTP or disconnect Ethernet during transfer.
 
-## 7. Confirm the community firmware starts
+## 7. Confirm the OpenIoT Firmware starts
 
 The new open hotspot should be **`TC1_A1-AP-<last six MAC characters in uppercase>`**. The screenshot's `TC1_A1-AP-636D3D` is an example.
 
-![Community firmware hotspot TC1_A1-AP-636D3D](assets/images/tc1-community-ap.png)
+![OpenIoT Firmware hotspot TC1_A1-AP-636D3D](assets/images/tc1-community-ap.png)
 
 Join it from a computer or phone, open **`http://192.168.0.1/`**, and confirm the community WebUI loads. Configure your normal Wi-Fi there. See [TC1 operation](tc1-guide) for controls and pairing.
 

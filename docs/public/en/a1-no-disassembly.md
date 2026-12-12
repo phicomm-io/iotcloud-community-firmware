@@ -73,7 +73,7 @@ In [Firmware & resources]({{SITE_URL}}en/#releases), select **A1 → latest comp
 
 Use the version currently listed in Downloads; installing the old v0.9.27 example first is unnecessary. RC builds are for beta testing.
 
-**Check that the model is A1.** Use the full image specified here for first migration, rather than `no-frontend-resources`. A full Flash backup or `.all.bin` is for other recovery procedures; `.ota.bin.signed` is for devices already running community firmware. None is the factory upload body. Renaming a file to `.raw` does not convert it.
+**Check that the model is A1.** Use the full image specified here for first migration, rather than `no-frontend-resources`. A full Flash backup or `.all.bin` is for other recovery procedures; `.ota.bin.signed` is for devices already running OpenIoT Firmware. None is the factory upload body. Renaming a file to `.raw` does not convert it.
 
 Compute SHA-256 and compare it character for character with the **`phicomm_a1.ota.bin.raw` line** in the checksum file. Stop on a mismatch.
 
@@ -134,7 +134,7 @@ This path is derived from stock **v1.47** and has not been validated on an A1 de
 | Update check | `aircleaner.phicomm.com:443/aircleanerfirmware/checkUpdate` |
 | Cloud connection | `aircleanerconnecter.phicomm.com:9000` |
 
-The update response uses top-level `url`, `md5`, `ver` and `enforce` fields. Stock v1.47 accepts a higher numeric version such as `v1.48` with `enforce: true`. This label satisfies the stock version comparison without changing the downloaded image's community version. The TLS path disables certificate verification but requires a server compatible with the old client.
+The update response uses top-level `url`, `md5`, `ver` and `enforce` fields. Stock v1.47 accepts a higher numeric version such as `v1.48` with `enforce: true`. This label satisfies the stock version comparison without changing the downloaded image's OpenIoT version. The TLS path disables certificate verification but requires a server compatible with the old client.
 
 ### Start the temporary Linux service
 

@@ -128,7 +128,7 @@ python3 ./daikin_stock_ota.py ./daikin_BRY88AX151K.ota.bin.raw --sha256 SHA256_F
 
 <!-- /os -->
 
-`--version` is the stock protocol admission label, not the community firmware version; it does not modify the image. The uploader requires this explicit choice and never reuses a probe result automatically. Confirm the image's model, layout and SHA-256 independently.
+`--version` is the stock protocol admission label, not the OpenIoT Firmware version; it does not modify the image. The uploader requires this explicit choice and never reuses a probe result automatically. Confirm the image's model, layout and SHA-256 independently.
 
 Expected output includes:
 
@@ -162,6 +162,6 @@ From [Downloads]({{SITE_URL}}en/#releases), obtain the latest compatible stable 
 | No hotspot | Check model/version, normal stock boot and gesture timing. The OTA task does not necessarily create an AP in every configuration state. |
 | Hotspot connects but TCP 8555 times out/refuses | Check network switching and the actual gateway. Inspect the two OTA startup log markers if available. |
 | Handshake or version rejected | Use the handshake-only scan in section 5. Select an accepted label explicitly for upload, and check image compatibility separately. |
-| Transfer interrupted, invalid ACK or final NG | Save the output and observe the powered device. Wait for reboot and confirm the community version before another update. |
+| Transfer interrupted, invalid ACK or final NG | Save the output and observe the powered device. Wait for reboot and confirm the OpenIoT version before another update. |
 | OK but no new hotspot | Wait for reboot, rescan and inspect the device startup logs. |
 | Device will not boot | Stop repeated wireless update attempts and seek serial recovery using your own complete Flash backup. |

@@ -6,9 +6,13 @@ import copy
 import hashlib
 import html
 import json
+import os
 import re
 import subprocess
+from datetime import datetime
+from itertools import groupby
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from release_version import parse_tag, parse_version, version_key
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -421,16 +425,42 @@ def pending_report(data=DATA):
         if r['review']['status'] == 'pending'])
 
 
+def display_dates():
+    dates = read(DATA / 'display-dates.json')
+    published = os.environ.get('PHICOMM_PAGES_RELEASE_DATES')
+    if published:
+        for line in Path(published).read_text().splitlines():
+            tag, timestamp = line.split('\t')
+            date = datetime.fromisoformat(timestamp.replace('Z', '+00:00')).astimezone(ZoneInfo('Asia/Shanghai')).date()
+            dates.setdefault(tag, date.isoformat())
+    return dates
+
+
+def history_months(entries, locale):
+    """Sort newest first and render a month heading for each group."""
+    rows = sorted(entries, key=lambda entry: (entry[0], entry[1]), reverse=True)
+    out = []
+    for month, items in groupby(rows, key=lambda entry: entry[0][:7]):
+        title = month or ('日期待补' if locale == 'zh-CN' else 'Date pending')
+        out.append(f'<section class="history-month"><h3>{title}</h3>')
+        out.extend(markup for _, _, markup in items)
+        out.append('</section>')
+    return ''.join(out)
+
+
 def history_html(manifest, locale):
     esc = lambda s: html.escape(str(s), quote=True)
-    dates = read(DATA / 'display-dates.json')
-    out = []
-    for release in reversed(manifest['releases']):
-        date = dates.get(release['tag'])
-        heading = f'<time datetime="{esc(date)}">{esc(date)}</time>' if date else esc(release['tag'])
-        out.append(f'<section class="notes-history-version" id="{release["tag"]}"><h2>{heading}</h2>')
-        if date:
-            out.append(f'<h3>{esc(release["tag"])}</h3>')
+    dates = display_dates()
+    rows = []
+    for release in manifest['releases']:
+        tag = release['tag']
+        date = dates.get(tag, '')
+        timestamp = f'<time datetime="{esc(date)}">{esc(date)}</time>' if date else ''
+        out = [f'<details class="notes-history-version" id="{esc(tag)}">'
+               f'<summary>{timestamp}<strong>{esc(tag)}</strong></summary>']
+        if tag.startswith('v'):
+            out.append(f'<p><a href="https://phicomm-io.github.io/releases/{esc(tag)}/notes.md">'
+                       + ('原始版本说明' if locale == 'zh-CN' else 'Original release notes') + '</a></p>')
         status = release['history_status']
         messages = {
             'zh-CN': {'insufficient': '仅有提交链接，资料不足，暂不能生成升级差异。', 'pending': '部分记录仍在整理；以下仅列已审核内容，涉及本版的完整升级差异暂停提供。', 'no_user_changes': '本版没有新增用户可见变化，与上一版使用相同实现。'},
@@ -441,12 +471,12 @@ def history_html(manifest, locale):
         for component, component_title in [('firmware', '固件' if locale == 'zh-CN' else 'Firmware'),
                                             ('bundled_web', '随固件网页' if locale == 'zh-CN' else 'Bundled device pages'),
                                             ('service', '独立平台服务（不计入固件 OTA）' if locale == 'zh-CN' else 'Independent services (excluded from firmware OTA)')]:
-            rows = [r for r in manifest['changes'] if r['version'] == release['version'] and r['component'] == component]
-            if not rows:
+            changes = [r for r in manifest['changes'] if r['version'] == release['version'] and r['component'] == component]
+            if not changes:
                 continue
             out.append('<h4>' + component_title + '</h4>')
             for kind in TYPES:
-                items = [r for r in rows if r['type'] == kind]
+                items = [r for r in changes if r['type'] == kind]
                 if not items:
                     continue
                 out.append('<h5>' + LABELS[locale][kind] + '</h5><ol class="notes-reviewed">')
@@ -457,8 +487,9 @@ def history_html(manifest, locale):
                     scope = ', '.join(m.upper() for m in row['scope']['models']) + ' · ' + ', '.join(row['scope']['variants'])
                     out.append(f'<li><b>{esc(row["title"][locale])}</b><p>{esc(row["description"][locale])}</p><small>{esc(scope)}</small></li>')
                 out.append('</ol>')
-        out.append('</section>')
-    return ''.join(out)
+        out.append('</details>')
+        rows.append((date, version_key(release["version"]), ''.join(out)))
+    return history_months(rows, locale)
 
 
 def main():

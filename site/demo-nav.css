@@ -3,3 +3,4 @@
 .demo-site-home:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .topbar .prefs:has(.demo-site-home){flex-wrap:wrap}
 @media(max-width:600px){.topbar .brand{flex-basis:100%}.topbar .prefs{width:100%}}
+.demo-links{display:flex;align-items:center;flex-wrap:wrap;gap:6px}

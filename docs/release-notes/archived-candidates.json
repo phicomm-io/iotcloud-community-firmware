@@ -1,0 +1,54 @@
+{
+  "v1.1.1-beta.1": {
+    "source": "release",
+    "notes": true
+  },
+  "v1.1.0-beta.2": {
+    "source": "release",
+    "notes": true
+  },
+  "v1.1.0-beta.1": {
+    "source": "release",
+    "notes": true
+  },
+  "v1.0.0-rc.9": {
+    "source": "tag",
+    "notes": true
+  },
+  "v1.0.0-rc.7": {
+    "source": "release",
+    "notes": true
+  },
+  "v1.0.0-rc.6": {
+    "source": "release",
+    "notes": true
+  },
+  "v1.0.0-rc.5": {
+    "source": "release",
+    "notes": true
+  },
+  "v1.0.0-rc.4": {
+    "source": "tag",
+    "notes": true
+  },
+  "v1.0.0-rc.3": {
+    "source": "release",
+    "notes": true
+  },
+  "v1.0.0-rc.2": {
+    "source": "tag",
+    "notes": true
+  },
+  "v1.0.0-rc.1": {
+    "source": "tag",
+    "notes": true
+  },
+  "v1.0.0-rc": {
+    "source": "tag",
+    "notes": true
+  },
+  "v1.1.0-beta.3": {
+    "source": "release",
+    "notes": true
+  }
+}

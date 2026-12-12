@@ -1,6 +1,6 @@
 # 故障排查
 
-本页适用于社区固件。尚在原厂固件的 A1 / M1，请看[M1 原厂配网](m1-no-disassembly) / [A1 原厂配网](a1-no-disassembly)。
+本页适用于 OpenIoT 固件。尚在原厂固件的 A1 / M1，请看[M1 原厂配网](m1-no-disassembly) / [A1 原厂配网](a1-no-disassembly)。
 
 ## 先看连接状态指示灯
 

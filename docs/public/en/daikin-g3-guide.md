@@ -34,7 +34,7 @@ Extract the current `daikin_G3_migration.tar.gz`. You need a Bluetooth-equipped 
 
 This stage preserves the stock screen MCU. The stock screen supports [current weather](daikin-g3-services); install the community screen MCU for layouts, themes and reminders.
 
-## Online updates on community firmware
+## Online updates on OpenIoT Firmware
 
 ### ESP32
 

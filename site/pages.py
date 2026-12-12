@@ -64,6 +64,7 @@ GROUPS = [
         ('iotcloud-deploy', '自行部署 IoTCloud', '静态前端托管、独立后端与 MQTT 连接', 'IotCloud-部署'),
         ('build-deps', '构建依赖', '工具链、SDK 归档与本地构建', '构建依赖'),
         ('sources', '资源来源', '刷机图片与工具的来源与校验', '资源来源'),
+        ('open-source-components', '开源组件使用说明', '固件组件、米家协议与参考项目的源码和许可证', '开源组件使用说明'),
         ('release-log', '更新日志', '按日期查阅版本变化，也可比较升级差异', 'Release-Log'),
     ]),
 ]
@@ -123,7 +124,7 @@ DEVICE_SECTIONS['daikin-g3'] = [
         ('daikin-g3-flash', '串口安装-esp32', 'serial-esp32-installation', '串口安装 ESP32', 'Serial ESP32 installation'),
         ('daikin-g3-flash', 'webui-安装屏幕-mcu', 'screen-mcu-installation-through-webui', 'WebUI 安装屏幕 MCU', 'Screen MCU via WebUI'),
         ('daikin-g3-flash', 'j-link-安装屏幕-mcu', 'screen-mcu-installation-with-j-link', 'J-Link 安装屏幕 MCU', 'Screen MCU via J-Link'),
-        ('daikin-g3-guide', '社区版在线更新', 'online-updates-on-community-firmware', '后续更新与字库', 'Updates and fonts'),
+        ('daikin-g3-guide', '在线更新', 'online-updates-on-openiot-firmware', '后续更新与字库', 'Updates and fonts'),
         ('stock-backups', '大金-esp32-与屏幕', 'daikin-esp32-and-screen', '原厂组件与恢复边界', 'Stock components and recovery')]),
     ('features', '屏幕与服务', 'Screen and services', [
         ('daikin-g3-layout', '', '', '', ''), ('daikin-g3-services', '', '', '', '')]),
@@ -189,6 +190,7 @@ EN_TITLES = {
  'iotcloud-deploy': ('Deploy IoTCloud', 'China / US nodes, hosting and local devices'),
  'build-deps': ('Build dependencies', 'Toolchains, SDK archives and local builds'),
  'sources': ('Asset sources', 'Image / tool provenance and checksums'),
+ 'open-source-components': ('Open-source component notices', 'Firmware components, the Mi Home protocol and reference projects'),
  'release-log': ('Release Log', 'Release history and upgrade comparisons'),
 }
 EN_GROUP_NAMES = {'m1': 'M1 air quality monitor', 'a1': 'A1 air purifier',

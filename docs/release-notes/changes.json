@@ -16202,6 +16202,908 @@
         "reviewed_utc": "2026-12-08",
         "reviewed_content_sha256": "052c17185fcddf8539f1f43b3c1a06d6d8e5dbcdcbcf63efd68bb8fba5b53899"
       }
+    },
+    {
+      "change_id": "connection-services",
+      "version": "1.1.0-beta.1",
+      "type": "feature",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "tc1",
+          "m1",
+          "a1",
+          "daikin",
+          "bry88bba15g",
+          "s30"
+        ],
+        "variants": [
+          "full",
+          "no-frontend-resources",
+          "fresh-air",
+          "fresh-air-no-frontend-resources",
+          "hub"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "连接服务",
+        "en": "Connection services"
+      },
+      "description": {
+        "zh-CN": "在 WebUI 中单独管理 HTTP、MQTT、局域网 UDP 和巴法。全新配置仅开启 HTTP，升级保留已配置服务。OTA 和配网期间会暂停相关服务，结束后按设置恢复。",
+        "en": "Manage HTTP, MQTT, LAN UDP and Bemfa independently. New configurations enable HTTP only. Upgrades retain configured services. Applicable services pause during OTA and Wi-Fi provisioning and resume from their configured state."
+      },
+      "ota_summary": {
+        "zh-CN": "在 WebUI 中单独管理 HTTP、MQTT、局域网 UDP 和巴法。全新配置仅开启 HTTP，升级保留已配置服务。OTA 和配网期间会暂停相关服务，结束后按设置恢复。",
+        "en": "Manage HTTP, MQTT, LAN UDP and Bemfa independently. New configurations enable HTTP only. Upgrades retain configured services. Applicable services pause during OTA and Wi-Fi provisioning and resume from their configured state."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.0-beta.1:b001"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "9ca5171400f31372f8ad3fa85f410f0c2a66af47"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the source.",
+        "reviewed_utc": "2026-12-11",
+        "reviewed_content_sha256": "01791785ac6aae5624aeaf0ef356d7c1de364e8d31873eed9fb8fd5c1c0c4cd0"
+      }
+    },
+    {
+      "change_id": "daikin-mi-home-build",
+      "version": "1.1.0-beta.1",
+      "type": "feature",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "full"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金 G2 / G3 独立米家构建",
+        "en": "Separate Daikin G2 / G3 Mi Home builds"
+      },
+      "description": {
+        "zh-CN": "BRY88AB 和 BRY88BBA15G 可本地构建米家 BLE 版，支持配对、传感器上报和清除配对。公开下载使用标准配置。构建步骤和引用见 Pages 的《开源组件使用说明》。",
+        "en": "Local Mi Home BLE builds for BRY88AB and BRY88BBA15G support pairing, sensor reporting and pairing reset. Public downloads use the standard build. See the Pages component notices for build instructions and upstream links."
+      },
+      "ota_summary": {
+        "zh-CN": "BRY88AB 和 BRY88BBA15G 可本地构建米家 BLE 版，支持配对、传感器上报和清除配对。公开下载使用标准配置。构建步骤和引用见 Pages 的《开源组件使用说明》。",
+        "en": "Local Mi Home BLE builds for BRY88AB and BRY88BBA15G support pairing, sensor reporting and pairing reset. Public downloads use the standard build. See the Pages component notices for build instructions and upstream links."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.0-beta.1:b002"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "94b2a757a436dd47c0950f4b9d73c33aff4cb6b2"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the source.",
+        "reviewed_utc": "2026-12-11",
+        "reviewed_content_sha256": "28b5b6464ef50e8416abe917ce82b913ffbb421aa48820565a7d0af782fd5cff"
+      }
+    },
+    {
+      "change_id": "daikin-first-service-save",
+      "version": "1.1.0-beta.2",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "full",
+          "hub"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金连接服务设置",
+        "en": "Daikin connection services"
+      },
+      "description": {
+        "zh-CN": "修复从已发布的大金 RC 或 0.9 版本升级后，首次保存连接服务开关失败的问题。既有 Wi-Fi 与 MQTT 设置会在升级和保存开关后保留。",
+        "en": "Fix a failure when saving connection service settings for the first time after upgrading from a released Daikin RC or 0.9 build. Existing Wi-Fi and MQTT settings survive the upgrade and the first save."
+      },
+      "ota_summary": {
+        "zh-CN": "修复从已发布的大金 RC 或 0.9 版本升级后，首次保存连接服务开关失败的问题。既有 Wi-Fi 与 MQTT 设置会在升级和保存开关后保留。",
+        "en": "Fix a failure when saving connection service settings for the first time after upgrading from a released Daikin RC or 0.9 build. Existing Wi-Fi and MQTT settings survive the upgrade and the first save."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.0-beta.2:b001"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "a5b36dd7194fb6822b03773afa630ea327aa2e19"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the source.",
+        "reviewed_utc": "2026-12-11",
+        "reviewed_content_sha256": "6dfbdc7de7bf327fc289518490318e514168dc013273c8b71ec48510d475ae91"
+      }
+    },
+    {
+      "change_id": "daikin-g2-mi-home-advertising-address",
+      "version": "1.1.0-beta.3",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "daikin"
+        ],
+        "variants": [
+          "full"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金 G2 米家配对后无读数",
+        "en": "Daikin G2 readings missing after Mi Home pairing"
+      },
+      "description": {
+        "zh-CN": "修复蓝牙广播中的设备地址，恢复已绑定 G2 向米家网关上报读数。问题由 v1.1.0-beta.1（2026-12-11）引入。升级后，曾遇到此问题的 G2 需在米家删除旧设备条目，在设备 WebUI 清除米家配对，再重新添加。",
+        "en": "Correct the Bluetooth advertising address so a paired G2 can report sensor readings through a Mi Home gateway. The issue was introduced in v1.1.0-beta.1 on 2026-12-11. After upgrading an affected G2, remove its old entry from Mi Home, clear pairing on the device WebUI and add it again."
+      },
+      "ota_summary": {
+        "zh-CN": "修复蓝牙广播中的设备地址，恢复已绑定 G2 向米家网关上报读数。问题由 v1.1.0-beta.1（2026-12-11）引入。升级后，曾遇到此问题的 G2 需在米家删除旧设备条目，在设备 WebUI 清除米家配对，再重新添加。",
+        "en": "Correct the Bluetooth advertising address so a paired G2 can report sensor readings through a Mi Home gateway. The issue was introduced in v1.1.0-beta.1 on 2026-12-11. After upgrading an affected G2, remove its old entry from Mi Home, clear pairing on the device WebUI and add it again."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.0-beta.3:b002"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "5f1274f0679f6c16075199bfac62e5619fb0cb4e",
+          "a55f784b29774109508478250b8e08120c49e4ad"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the firmware changes and the release history.",
+        "reviewed_utc": "2026-12-11",
+        "reviewed_content_sha256": "be81ef8ebc48d40dbca7e6e3b959e3d50168e83a80a71123709a102a134df324"
+      }
+    },
+    {
+      "change_id": "daikin-first-service-save",
+      "version": "1.1.0-beta.3",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "full",
+          "hub"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金连接服务设置迁移",
+        "en": "Daikin connection service settings migration"
+      },
+      "description": {
+        "zh-CN": "v1.1.0-beta.2 已修复从已发布的 RC 或 0.9 升级后首次保存服务开关失败的问题，并保留原有 Wi-Fi 和 MQTT 设置。问题由 v1.1.0-beta.1（2026-12-11）引入。",
+        "en": "v1.1.0-beta.2 fixed the first save of connection service settings after upgrading from a public RC or 0.9 build, preserving existing Wi-Fi and MQTT settings. The issue was introduced in v1.1.0-beta.1 on 2026-12-11."
+      },
+      "ota_summary": {
+        "zh-CN": "v1.1.0-beta.2 已修复从已发布的 RC 或 0.9 升级后首次保存服务开关失败的问题，并保留原有 Wi-Fi 和 MQTT 设置。问题由 v1.1.0-beta.1（2026-12-11）引入。",
+        "en": "v1.1.0-beta.2 fixed the first save of connection service settings after upgrading from a public RC or 0.9 build, preserving existing Wi-Fi and MQTT settings. The issue was introduced in v1.1.0-beta.1 on 2026-12-11."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.0-beta.3:b005"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "a5b36dd7194fb6822b03773afa630ea327aa2e19",
+          "9ca5171400f31372f8ad3fa85f410f0c2a66af47"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the firmware changes and the release history.",
+        "reviewed_utc": "2026-12-11",
+        "reviewed_content_sha256": "312986c2bbe258fb2ebd9b950d5e0c4170ecef49670df279c9d5baf70332bcee"
+      }
+    },
+    {
+      "change_id": "daikin-wifi-setup-recovery",
+      "version": "1.1.0-beta.3",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "full",
+          "hub"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金 Wi-Fi 恢复与 G3 配网",
+        "en": "Daikin Wi-Fi recovery and G3 setup"
+      },
+      "description": {
+        "zh-CN": "大金连接失败时会退避重试。G3 可在配网页提交 Wi-Fi 设置，验证局域网连接后保存，并显示 DHCP 分配的地址。G3 原厂 MCU 握手也可在尚无保存配置时启动。",
+        "en": "Daikin devices back off after Wi-Fi connection failures. G3 setup verifies the LAN connection before saving Wi-Fi settings and displays the address assigned by DHCP. The G3 stock MCU handshake also starts without saved configuration."
+      },
+      "ota_summary": {
+        "zh-CN": "大金连接失败时会退避重试。G3 可在配网页提交 Wi-Fi 设置，验证局域网连接后保存，并显示 DHCP 分配的地址。G3 原厂 MCU 握手也可在尚无保存配置时启动。",
+        "en": "Daikin devices back off after Wi-Fi connection failures. G3 setup verifies the LAN connection before saving Wi-Fi settings and displays the address assigned by DHCP. The G3 stock MCU handshake also starts without saved configuration."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.0-beta.3:b006"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "2c42364db858f6bf45dc5ac9ffb3497cf1fbb4ea",
+          "61a0c67abf938b7ccd1bdad81379082c3b5d4da2",
+          "7bd2032ae5710e0deaf425aa7720ec72d72e4716",
+          "e6931db7056cc421d88b51fb8c0eb71d4aae03ac"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the firmware changes and the release history.",
+        "reviewed_utc": "2026-12-11",
+        "reviewed_content_sha256": "ed66b67f2bc401d335adeed66836ad5e15399a75633e3c5c3b15c5ba37f3a261"
+      }
+    },
+    {
+      "change_id": "daikin-sensor-screen-updates",
+      "version": "1.1.0-beta.3",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "full",
+          "hub"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金传感器与 G3 屏幕",
+        "en": "Daikin sensors and G3 screen"
+      },
+      "description": {
+        "zh-CN": "改善原厂传感器补偿和颗粒物采样时效。G3 增加可配置的 TVOC 测量预热、首页与页面闲置策略，改善屏幕 UART 丢帧恢复和 MJPEG 转发，并增加校时备用服务器。部分显示能力需要配套的屏幕固件。",
+        "en": "Improve stock sensor compensation and particulate sample freshness. G3 adds configurable TVOC warm-up, a home page and per-page idle policies, improves screen UART recovery and MJPEG forwarding, and adds a time sync fallback server. Some display features require the matching screen firmware."
+      },
+      "ota_summary": {
+        "zh-CN": "改善原厂传感器补偿和颗粒物采样时效。G3 增加可配置的 TVOC 测量预热、首页与页面闲置策略，改善屏幕 UART 丢帧恢复和 MJPEG 转发，并增加校时备用服务器。部分显示能力需要配套的屏幕固件。",
+        "en": "Improve stock sensor compensation and particulate sample freshness. G3 adds configurable TVOC warm-up, a home page and per-page idle policies, improves screen UART recovery and MJPEG forwarding, and adds a time sync fallback server. Some display features require the matching screen firmware."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.0-beta.3:b007"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "1c743a301809ae1b02d5bb51e290da571afb1f39",
+          "8c868c347689309423a10d65b0beaec20d18e6dc",
+          "064240663c54c6c4cb34522924b5c595d01e0252",
+          "872d27988d7204d605fd2766b0b9c14a48dfeedb",
+          "f46bb5fc0012de15f70bdf9e7796c8de93aa8473",
+          "958fbf1d61670a8d62e477f353af565df838bc78"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the firmware changes and the release history.",
+        "reviewed_utc": "2026-12-11",
+        "reviewed_content_sha256": "96b3c865ddbdebf63aef169fcab82e5a2b173eac8644c481ca5b8669045d8ba2"
+      }
+    },
+    {
+      "change_id": "a1-home-assistant-linkage-command",
+      "version": "1.1.0-beta.3",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "a1"
+        ],
+        "variants": [
+          "full",
+          "no-frontend-resources",
+          "fresh-air",
+          "fresh-air-no-frontend-resources"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "A1 与 Home Assistant",
+        "en": "A1 and Home Assistant"
+      },
+      "description": {
+        "zh-CN": "A1 接收 Home Assistant 从联动主题发送的控制命令。",
+        "en": "A1 accepts Home Assistant commands on linkage topics."
+      },
+      "ota_summary": {
+        "zh-CN": "A1 接收 Home Assistant 从联动主题发送的控制命令。",
+        "en": "A1 accepts Home Assistant commands on linkage topics."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.0-beta.3:b008"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "1979286f7055f3c147b384844827501e39038878"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the firmware changes and the release history.",
+        "reviewed_utc": "2026-12-11",
+        "reviewed_content_sha256": "f55043447c3c2a0b07718de59a7061a20b357e248d94178ec6f40675fb6c7f8c"
+      }
+    },
+    {
+      "change_id": "tc1-s30-power-freshness",
+      "version": "1.1.0-beta.3",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "tc1",
+          "s30"
+        ],
+        "variants": [
+          "full",
+          "no-frontend-resources"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "TC1 与 S30 功率",
+        "en": "TC1 and S30 power"
+      },
+      "description": {
+        "zh-CN": "展示功率读数的采样时间和更新间隔信息。S30 在计量数据有效时保持最近一次功率读数，过期后清除。",
+        "en": "Expose power sample age and reporting interval. S30 retains the last power sample while the meter data is fresh and clears it on expiry."
+      },
+      "ota_summary": {
+        "zh-CN": "展示功率读数的采样时间和更新间隔信息。S30 在计量数据有效时保持最近一次功率读数，过期后清除。",
+        "en": "Expose power sample age and reporting interval. S30 retains the last power sample while the meter data is fresh and clears it on expiry."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.0-beta.3:b009"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "473048c7b9c82a0520b34667531838375efd4a41",
+          "02bb32cd02e9ad4e9ceb613b3172eccc8393a166"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the firmware changes and the release history.",
+        "reviewed_utc": "2026-12-11",
+        "reviewed_content_sha256": "964871e37f72c6645aee3195e7583ab65639e8889e6073d98ba37b7bfee24138"
+      }
+    },
+    {
+      "change_id": "mi-home-auth-notify-retry",
+      "version": "1.1.1-beta.1",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "full"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金米家版蓝牙认证",
+        "en": "Daikin Mi Home Bluetooth authentication"
+      },
+      "description": {
+        "zh-CN": "修复 G2、G3 米家版在蓝牙发送失败时丢失认证通知的问题。设备按原顺序重试，连续失败后断开并清理队列。Android 米家在 v1.1.0-beta.3 上报告的「标准认证失败（-55）」仍待手机实测确认。",
+        "en": "G2 and G3 Mi Home builds now retry failed authentication notifications in order and clear the queue on disconnect after repeated failures. The Android Mi Home authentication error (−55) reported on v1.1.0-beta.3 still needs confirmation on a phone."
+      },
+      "ota_summary": {
+        "zh-CN": "修复 G2、G3 米家版在蓝牙发送失败时丢失认证通知的问题。设备按原顺序重试，连续失败后断开并清理队列。Android 米家在 v1.1.0-beta.3 上报告的「标准认证失败（-55）」仍待手机实测确认。",
+        "en": "G2 and G3 Mi Home builds now retry failed authentication notifications in order and clear the queue on disconnect after repeated failures. The Android Mi Home authentication error (−55) reported on v1.1.0-beta.3 still needs confirmation on a phone."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.1:b002"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "70457effef94c3f5389f1f815d40b1f14b69e905"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-12",
+        "reviewed_content_sha256": "a669a395411ab2ca2c5e489ecc934db1238972fa6fd1b812ef01be1a9ea900bc"
+      }
+    },
+    {
+      "change_id": "lan-status-admission",
+      "version": "1.1.1-beta.1",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "tc1",
+          "m1",
+          "a1",
+          "daikin",
+          "bry88bba15g",
+          "s30"
+        ],
+        "variants": [
+          "full",
+          "no-frontend-resources",
+          "fresh-air",
+          "fresh-air-no-frontend-resources",
+          "hub"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "局域网完整状态查询",
+        "en": "Full LAN status queries"
+      },
+      "description": {
+        "zh-CN": "各机型在内存紧张时可暂存一条 UDP 完整状态查询，最多等待约 200 毫秒。轻量采样和控制命令继续直接处理。",
+        "en": "When memory is tight, all models can hold one full UDP status request for about 200 ms. Sampling and control commands still run directly."
+      },
+      "ota_summary": {
+        "zh-CN": "各机型在内存紧张时可暂存一条 UDP 完整状态查询，最多等待约 200 毫秒。轻量采样和控制命令继续直接处理。",
+        "en": "When memory is tight, all models can hold one full UDP status request for about 200 ms. Sampling and control commands still run directly."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.1:b003"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "9af09bc285264ac35c189ce89a5e341bebf5a7db",
+          "6404fa3783274774987f06ae820481e37191e4ee",
+          "0082bde5521114d1f0e3ec449d91a5bab8e61f9f",
+          "2e76e547016e16d9dfe7fdbc64be4b76fa7a1eb2"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-12",
+        "reviewed_content_sha256": "25b8883ef5e147066c8847cde1c94578f8da52450c6cbdcb549ffcf91de605ed"
+      }
+    },
+    {
+      "change_id": "daikin-status-memory",
+      "version": "1.1.1-beta.1",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "full",
+          "hub"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金并发查询",
+        "en": "Concurrent Daikin requests"
+      },
+      "description": {
+        "zh-CN": "G2、G3 复用状态快照，减少重复发布传感器说明。普通版和米家版按消息大小分配 MQTT 接收缓冲。G3 在内存紧张时推迟状态刷新，升级结束后恢复采样。",
+        "en": "G2 and G3 reuse status snapshots and publish sensor metadata less often. Standard and Mi Home builds allocate MQTT receive buffers by message size. G3 defers refreshes under memory pressure and resumes sampling after OTA."
+      },
+      "ota_summary": {
+        "zh-CN": "G2、G3 复用状态快照，减少重复发布传感器说明。普通版和米家版按消息大小分配 MQTT 接收缓冲。G3 在内存紧张时推迟状态刷新，升级结束后恢复采样。",
+        "en": "G2 and G3 reuse status snapshots and publish sensor metadata less often. Standard and Mi Home builds allocate MQTT receive buffers by message size. G3 defers refreshes under memory pressure and resumes sampling after OTA."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.1:b004"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "a5e8865246283dcca52d4c5c7e20b171a9838f31",
+          "21b63c9489e147e9fad1a7f5507fed1b48baeac6",
+          "0082bde5521114d1f0e3ec449d91a5bab8e61f9f",
+          "5a1b59383e5c83dc3a6a66ba3a8bbdbd12227c5a"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-12",
+        "reviewed_content_sha256": "b79c515274235d259c98325a1aa88eafc0dbe7eaade21f8d45753a1d434a0cf4"
+      }
+    },
+    {
+      "change_id": "m1-direct-ota",
+      "version": "1.1.1-beta.1",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "m1"
+        ],
+        "variants": [
+          "full",
+          "no-frontend-resources"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "M1 网页直传升级",
+        "en": "M1 direct uploads"
+      },
+      "description": {
+        "zh-CN": "M1 随上传进度擦除闪存，减少其他连接对上传的干扰，并加快签名验证。",
+        "en": "M1 erases flash as the upload progresses, limits competing connections and verifies signatures faster."
+      },
+      "ota_summary": {
+        "zh-CN": "M1 随上传进度擦除闪存，减少其他连接对上传的干扰，并加快签名验证。",
+        "en": "M1 erases flash as the upload progresses, limits competing connections and verifies signatures faster."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.1:b005"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "e61b625ca0c38ed3e1d2cdfec975404daae3348f",
+          "f343fb227c796f0154430fa0bb21acabbdf4a474",
+          "cc9c5e1ddd215544f485e3a7d80c3ea238825e82"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-12",
+        "reviewed_content_sha256": "11b9155510b7282ddab66843608e494808e6079e749081bcaf20570f51d83fc1"
+      }
+    },
+    {
+      "change_id": "mico-memory",
+      "version": "1.1.1-beta.1",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "tc1",
+          "a1",
+          "m1"
+        ],
+        "variants": [
+          "full",
+          "no-frontend-resources",
+          "fresh-air",
+          "fresh-air-no-frontend-resources"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "TC1、A1 和 M1 空间优化",
+        "en": "TC1, A1 and M1 memory use"
+      },
+      "description": {
+        "zh-CN": "减少 MQTT 配置副本，精简 TC1 控制回包和日志，缩小 A1 和 M1 固件。",
+        "en": "Reduce MQTT configuration copies, streamline TC1 control replies and logging, and shrink A1 and M1 firmware."
+      },
+      "ota_summary": {
+        "zh-CN": "减少 MQTT 配置副本，精简 TC1 控制回包和日志，缩小 A1 和 M1 固件。",
+        "en": "Reduce MQTT configuration copies, streamline TC1 control replies and logging, and shrink A1 and M1 firmware."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.1:b006"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "4771f6cab387c6e778a9e982fab94dac0cecc013",
+          "fe4e2d5e3a4fa44e146763094d49959361c23c4b",
+          "64784c6e6d941bbb2c5cbdc25c6d8dd136ec4f11"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-12",
+        "reviewed_content_sha256": "62725bcc20ce8128eaa2a6dd2afdf4f3dcd29df7b24f95199913127097c1722f"
+      }
+    },
+    {
+      "change_id": "s30-mqtt-lan",
+      "version": "1.1.1-beta.1",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "s30"
+        ],
+        "variants": [
+          "full"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "S30 并发回包",
+        "en": "Concurrent S30 replies"
+      },
+      "description": {
+        "zh-CN": "MQTT 与局域网查询同时到达时，S30 可短暂等待缓冲释放，减少回包失败。",
+        "en": "S30 can briefly wait for buffer space when MQTT and LAN requests overlap, reducing failed replies."
+      },
+      "ota_summary": {
+        "zh-CN": "MQTT 与局域网查询同时到达时，S30 可短暂等待缓冲释放，减少回包失败。",
+        "en": "S30 can briefly wait for buffer space when MQTT and LAN requests overlap, reducing failed replies."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.1:b007"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "73f85dadc5cd627ee856a58108e034eb8b66b428"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-12",
+        "reviewed_content_sha256": "eaff5b7ea94539b6ce36674ac562c0aed01eaeb132122d7c56e9354c372b28d3"
+      }
     }
   ],
   "merges": []

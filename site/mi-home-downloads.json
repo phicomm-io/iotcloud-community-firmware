@@ -1,0 +1,29 @@
+{
+  "tag": "v1.1.1-beta.1",
+  "assets": {
+    "daikin_BRY88AX151K-mi-home.all.bin": {
+      "size": 1462384,
+      "sha256": "946584cfcc0f7328a6c35e6989cd4dbeef12453016f19eb3f045c75c12f7249a"
+    },
+    "daikin_BRY88AX151K-mi-home.raw.bin": {
+      "size": 1396848,
+      "sha256": "b7842dbe101832bd2e62b8e060565c9bea3e05ca649f3ed661e0b973533f8b10"
+    },
+    "daikin_BRY88AX151K-mi-home.signed.bin": {
+      "size": 1397040,
+      "sha256": "3eaa68364180a89c3c7408b4e7e3bdb9b9a56b7c88db0fd283adc314ceb95838"
+    },
+    "daikin_BRY88BBA15G-mi-home.all.bin": {
+      "size": 1582496,
+      "sha256": "f24b58b837d15b9041edb95deea3a0f9e58b1b507723d082e938383bde9282c6"
+    },
+    "daikin_BRY88BBA15G-mi-home.raw.bin": {
+      "size": 1516960,
+      "sha256": "702563df4778826f8901c9835edea7533525c1c16bf1bac9f5e2dc27a232ad5e"
+    },
+    "daikin_BRY88BBA15G-mi-home.signed.bin": {
+      "size": 1517152,
+      "sha256": "8b6d8175beb13ac4bd317063f29991cd1e0fd79ab1443d4188247ee23c6511e1"
+    }
+  }
+}
