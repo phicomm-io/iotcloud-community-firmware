@@ -34,8 +34,10 @@ static ph_buf *lanBusinessDispatch(void *,const void *data,size_t length,const p
     if(copy)*admitted=true;
     return copy;
   }
-  String request(static_cast<const char *>(data),length);
-  if(request.length()!=length)return nullptr;
+  // Arduino String copies length + 1 bytes. MessagePack has no trailing NUL.
+  const char *bytes=static_cast<const char *>(data);
+  String request;
+  if(!request.reserve(length)||!request.concat(bytes,length-1)||!request.concat(bytes[length-1]))return nullptr;
   *admitted=true; // execute may mutate even if its eventual response cannot allocate.
   const String response=execute(request,true);
   return lanBusinessCopy(response);
