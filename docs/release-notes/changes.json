@@ -16740,6 +16740,370 @@
         "reviewed_utc": "2026-12-11",
         "reviewed_content_sha256": "964871e37f72c6645aee3195e7583ab65639e8889e6073d98ba37b7bfee24138"
       }
+    },
+    {
+      "change_id": "mi-home-auth-notify-retry",
+      "version": "1.1.1-beta.1",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "full"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金米家版蓝牙认证",
+        "en": "Daikin Mi Home Bluetooth authentication"
+      },
+      "description": {
+        "zh-CN": "修复 G2、G3 米家版在蓝牙发送失败时丢失认证通知的问题。设备按原顺序重试，连续失败后断开并清理队列。Android 米家在 v1.1.0-beta.3 上报告的「标准认证失败（-55）」仍待手机实测确认。",
+        "en": "G2 and G3 Mi Home builds now retry failed authentication notifications in order and clear the queue on disconnect after repeated failures. The Android Mi Home authentication error (−55) reported on v1.1.0-beta.3 still needs confirmation on a phone."
+      },
+      "ota_summary": {
+        "zh-CN": "修复 G2、G3 米家版在蓝牙发送失败时丢失认证通知的问题。设备按原顺序重试，连续失败后断开并清理队列。Android 米家在 v1.1.0-beta.3 上报告的「标准认证失败（-55）」仍待手机实测确认。",
+        "en": "G2 and G3 Mi Home builds now retry failed authentication notifications in order and clear the queue on disconnect after repeated failures. The Android Mi Home authentication error (−55) reported on v1.1.0-beta.3 still needs confirmation on a phone."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.1:b002"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "70457effef94c3f5389f1f815d40b1f14b69e905"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-12",
+        "reviewed_content_sha256": "a669a395411ab2ca2c5e489ecc934db1238972fa6fd1b812ef01be1a9ea900bc"
+      }
+    },
+    {
+      "change_id": "lan-status-admission",
+      "version": "1.1.1-beta.1",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "tc1",
+          "m1",
+          "a1",
+          "daikin",
+          "bry88bba15g",
+          "s30"
+        ],
+        "variants": [
+          "full",
+          "no-frontend-resources",
+          "fresh-air",
+          "fresh-air-no-frontend-resources",
+          "hub"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "局域网完整状态查询",
+        "en": "Full LAN status queries"
+      },
+      "description": {
+        "zh-CN": "各机型在内存紧张时可暂存一条 UDP 完整状态查询，最多等待约 200 毫秒。轻量采样和控制命令继续直接处理。",
+        "en": "When memory is tight, all models can hold one full UDP status request for about 200 ms. Sampling and control commands still run directly."
+      },
+      "ota_summary": {
+        "zh-CN": "各机型在内存紧张时可暂存一条 UDP 完整状态查询，最多等待约 200 毫秒。轻量采样和控制命令继续直接处理。",
+        "en": "When memory is tight, all models can hold one full UDP status request for about 200 ms. Sampling and control commands still run directly."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.1:b003"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "9af09bc285264ac35c189ce89a5e341bebf5a7db",
+          "6404fa3783274774987f06ae820481e37191e4ee",
+          "0082bde5521114d1f0e3ec449d91a5bab8e61f9f",
+          "2e76e547016e16d9dfe7fdbc64be4b76fa7a1eb2"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-12",
+        "reviewed_content_sha256": "25b8883ef5e147066c8847cde1c94578f8da52450c6cbdcb549ffcf91de605ed"
+      }
+    },
+    {
+      "change_id": "daikin-status-memory",
+      "version": "1.1.1-beta.1",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "full",
+          "hub"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金并发查询",
+        "en": "Concurrent Daikin requests"
+      },
+      "description": {
+        "zh-CN": "G2、G3 复用状态快照，减少重复发布传感器说明。普通版和米家版按消息大小分配 MQTT 接收缓冲。G3 在内存紧张时推迟状态刷新，升级结束后恢复采样。",
+        "en": "G2 and G3 reuse status snapshots and publish sensor metadata less often. Standard and Mi Home builds allocate MQTT receive buffers by message size. G3 defers refreshes under memory pressure and resumes sampling after OTA."
+      },
+      "ota_summary": {
+        "zh-CN": "G2、G3 复用状态快照，减少重复发布传感器说明。普通版和米家版按消息大小分配 MQTT 接收缓冲。G3 在内存紧张时推迟状态刷新，升级结束后恢复采样。",
+        "en": "G2 and G3 reuse status snapshots and publish sensor metadata less often. Standard and Mi Home builds allocate MQTT receive buffers by message size. G3 defers refreshes under memory pressure and resumes sampling after OTA."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.1:b004"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "a5e8865246283dcca52d4c5c7e20b171a9838f31",
+          "21b63c9489e147e9fad1a7f5507fed1b48baeac6",
+          "0082bde5521114d1f0e3ec449d91a5bab8e61f9f",
+          "5a1b59383e5c83dc3a6a66ba3a8bbdbd12227c5a"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-12",
+        "reviewed_content_sha256": "b79c515274235d259c98325a1aa88eafc0dbe7eaade21f8d45753a1d434a0cf4"
+      }
+    },
+    {
+      "change_id": "m1-direct-ota",
+      "version": "1.1.1-beta.1",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "m1"
+        ],
+        "variants": [
+          "full",
+          "no-frontend-resources"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "M1 网页直传升级",
+        "en": "M1 direct uploads"
+      },
+      "description": {
+        "zh-CN": "M1 随上传进度擦除闪存，减少其他连接对上传的干扰，并加快签名验证。",
+        "en": "M1 erases flash as the upload progresses, limits competing connections and verifies signatures faster."
+      },
+      "ota_summary": {
+        "zh-CN": "M1 随上传进度擦除闪存，减少其他连接对上传的干扰，并加快签名验证。",
+        "en": "M1 erases flash as the upload progresses, limits competing connections and verifies signatures faster."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.1:b005"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "e61b625ca0c38ed3e1d2cdfec975404daae3348f",
+          "f343fb227c796f0154430fa0bb21acabbdf4a474",
+          "cc9c5e1ddd215544f485e3a7d80c3ea238825e82"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-12",
+        "reviewed_content_sha256": "11b9155510b7282ddab66843608e494808e6079e749081bcaf20570f51d83fc1"
+      }
+    },
+    {
+      "change_id": "mico-memory",
+      "version": "1.1.1-beta.1",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "tc1",
+          "a1",
+          "m1"
+        ],
+        "variants": [
+          "full",
+          "no-frontend-resources",
+          "fresh-air",
+          "fresh-air-no-frontend-resources"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "TC1、A1 和 M1 空间优化",
+        "en": "TC1, A1 and M1 memory use"
+      },
+      "description": {
+        "zh-CN": "减少 MQTT 配置副本，精简 TC1 控制回包和日志，缩小 A1 和 M1 固件。",
+        "en": "Reduce MQTT configuration copies, streamline TC1 control replies and logging, and shrink A1 and M1 firmware."
+      },
+      "ota_summary": {
+        "zh-CN": "减少 MQTT 配置副本，精简 TC1 控制回包和日志，缩小 A1 和 M1 固件。",
+        "en": "Reduce MQTT configuration copies, streamline TC1 control replies and logging, and shrink A1 and M1 firmware."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.1:b006"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "4771f6cab387c6e778a9e982fab94dac0cecc013",
+          "fe4e2d5e3a4fa44e146763094d49959361c23c4b",
+          "64784c6e6d941bbb2c5cbdc25c6d8dd136ec4f11"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-12",
+        "reviewed_content_sha256": "62725bcc20ce8128eaa2a6dd2afdf4f3dcd29df7b24f95199913127097c1722f"
+      }
+    },
+    {
+      "change_id": "s30-mqtt-lan",
+      "version": "1.1.1-beta.1",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "s30"
+        ],
+        "variants": [
+          "full"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "S30 并发回包",
+        "en": "Concurrent S30 replies"
+      },
+      "description": {
+        "zh-CN": "MQTT 与局域网查询同时到达时，S30 可短暂等待缓冲释放，减少回包失败。",
+        "en": "S30 can briefly wait for buffer space when MQTT and LAN requests overlap, reducing failed replies."
+      },
+      "ota_summary": {
+        "zh-CN": "MQTT 与局域网查询同时到达时，S30 可短暂等待缓冲释放，减少回包失败。",
+        "en": "S30 can briefly wait for buffer space when MQTT and LAN requests overlap, reducing failed replies."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.1:b007"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "73f85dadc5cd627ee856a58108e034eb8b66b428"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-12",
+        "reviewed_content_sha256": "eaff5b7ea94539b6ce36674ac562c0aed01eaeb132122d7c56e9354c372b28d3"
+      }
     }
   ],
   "merges": []
