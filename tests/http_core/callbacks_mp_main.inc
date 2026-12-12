@@ -5,6 +5,16 @@ static ph_http_action start_auth(const char*m,const char*p,unsigned n,const char
  if(a)strncpy(r.authorization,a,sizeof(r.authorization)-1);memset(&x,0,sizeof(x));x.request=&r;return app.begin(&x);
 }
 static ph_http_action start(const char*m,const char*p,unsigned n){return start_auth(m,p,n,"Bearer valid");}
+static void start_upload(const char *path,unsigned size){
+#ifdef M1_WEB_ETAG
+ assert(start("POST",path,size)==PH_HTTP_READ_BODY);
+ assert(job && app.admission()==PH_HTTP_CLIENT_SLOTS);
+#else
+ assert(start("POST",path,size)==PH_HTTP_WAIT);
+ assert(app.retry(&x)==PH_HTTP_READ_BODY);
+ assert(job && app.admission()==2);
+#endif
+}
 static void finish(bool sent){app.release(&x,sent);assert(app.admission()==(job?2:PH_HTTP_CLIENT_SLOTS));assert(!claims&&!waiting&&!wire_live);}
 static ph_value parsed(unsigned status){ph_value v;if(x.response.status!=status)fprintf(stderr,"actual %u expected %u\n",x.response.status,status);assert(x.response.status==status);assert(!strcmp(x.response.type,"application/msgpack"));assert(phv_parse(PH_WIRE_MSGPACK,x.response.body,x.response.length,&v));return v;}
 static void message(unsigned status,const char*s){ph_value v=parsed(status),t;assert(phv_get(&v,"message",&t)&&phv_equal_text(&t,s));}
@@ -20,7 +30,13 @@ int main(int argc,char**argv){
  assert(argc==2);unsigned rounds=(unsigned)strtoul(argv[1],NULL,10);assert(rounds&&rounds<=100000);strcpy(password,"pw");assert(MODEL_START()==0);
  execute_wire("GET / HTTP/1.1\r\n\r\n");assert(strstr(wire_output,"Content-Length: 4\r\n"));
  execute_wire("OPTIONS /api/v1/status HTTP/1.1\r\nOrigin: https://mqtt.fjrcn.cn\r\n\r\n");assert(strstr(wire_output,"200 OK")&&strstr(wire_output,"Access-Control-Allow-Origin: https://mqtt.fjrcn.cn"));
- fail_cap=true;execute_wire("POST /api/v1/ota/upload HTTP/1.1\r\nAuthorization: Bearer valid\r\nContent-Length: 3\r\n\r\n123");assert(!ota_begins&&!job);fail_cap=false;aborts=0;
+ fail_cap=true;execute_wire("POST /api/v1/ota/upload HTTP/1.1\r\nAuthorization: Bearer valid\r\nContent-Length: 3\r\n\r\n123");
+#ifdef M1_WEB_ETAG
+ assert(ota_begins==1 && finishes==1 && !job);
+#else
+ assert(!ota_begins && !job);
+#endif
+ fail_cap=false;aborts=0;
  assert(start("GET","/api/v1/memory",0)==PH_HTTP_REPLY);ph_value mem=parsed(200),data,v,failure,arr,item;int64_t num;
  assert(phv_get(&mem,"data",&data)&&phv_get(&data,"http_core_close_failures",&v));finish(true);
  maximum=true;tick=UINT32_MAX;memory.free_memory=memory.allocted_memory=memory.num_of_chunks=INT32_MAX;
@@ -60,8 +76,8 @@ int main(int argc,char**argv){
  deny=true;assert(start("POST","/api/v1/config/restore",128)==PH_HTTP_WAIT);finish(false);deny=false;assert(!backup_imports);
  const char*codes[]={"accepted","busy","storage_error","invalid_backup"};const unsigned statuses[]={202,409,400,400};
  for(unsigned i=0;i<4;i++){backup_import_code=codes[i];assert(start("POST","/api/v1/config/restore",128)==PH_HTTP_READ_BODY);assert(app.body(&x,backup_bytes,9)&&app.body(&x,backup_bytes+9,119));app.complete(&x);message(statuses[i],codes[i]);assert(backup_imports==i+1);finish(i!=0);}
- assert(start("POST","/api/v1/ota/upload",100)==PH_HTTP_WAIT);assert(app.retry(&x)==PH_HTTP_READ_BODY);assert(job&&app.admission()==2);assert(app.body(&x,"123",3));finish(false);assert(!job);aborts=0;
- assert(start("POST","/api/v1/ota/upload-unsigned",3)==PH_HTTP_WAIT);assert(app.retry(&x)==PH_HTTP_READ_BODY);assert(app.body(&x,"123",3));app.complete(&x);assert(x.response.status==202);finish(true);assert(!job);
+ start_upload("/api/v1/ota/upload",100);assert(app.body(&x,"123",3));finish(false);assert(!job);aborts=0;
+ start_upload("/api/v1/ota/upload-unsigned",3);assert(app.body(&x,"123",3));app.complete(&x);assert(x.response.status==202);finish(true);assert(!job);
  MODEL_EXTRA
  assert(start_auth("GET","/",0,"Bearer bad")==PH_HTTP_REPLY);assert(x.response.status==200&&x.response.gzip);finish(true);
  for(unsigned i=0;i<rounds;i++){

@@ -59,7 +59,7 @@ TC1_FINAL=r'''
  job=fail_activation=activation_uncertain=false;final_activations=activations;wire_fail_close=true;execute_wire("POST /api/v1/ota/upload HTTP/1.1\r\nAuthorization: Bearer valid\r\nContent-Length: 3\r\n\r\n123");assert(!wire_server_running&&!job&&activations==final_activations);wire_fail_close=false;
 '''
 WRITE_FAIL=r'''
- assert(start("POST","/api/v1/ota/upload",3)==PH_HTTP_WAIT);assert(app.retry(&x)==PH_HTTP_READ_BODY);fail_write=true;unsigned before_aborts=aborts;assert(!app.body(&x,"123",3));assert(aborts==before_aborts+1&&!job);job=true;finish(false);assert(job&&aborts==before_aborts+1);job=false;fail_write=false;aborts=0;
+ start_upload("/api/v1/ota/upload",3);fail_write=true;unsigned before_aborts=aborts;assert(!app.body(&x,"123",3));assert(aborts==before_aborts+1&&!job);job=true;finish(false);assert(job&&aborts==before_aborts+1);job=false;fail_write=false;aborts=0;
 '''
 
 class Callbacks(unittest.TestCase):

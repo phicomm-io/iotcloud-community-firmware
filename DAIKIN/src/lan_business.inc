@@ -66,7 +66,7 @@ static bool lanBusinessPacket(const ph_value *root,const char *ip,uint16_t port)
   const lan_v4_ops ops=lanBusinessOps();char scratch[LAN_V4_FRAME_MAX];
   lan_v4_server_input(&lanBusinessServer,&ops,&packet,ip,port,scratch,sizeof(scratch));return true;
 }
-static void pollLanBusiness(){
+static void __attribute__((noinline)) pollLanBusiness(){
   const lan_v4_ops ops=lanBusinessOps();
   if(otaActive||configRecovery||!localAuthReady){lan_v4_server_release(&lanBusinessServer);return;}
   char scratch[LAN_V4_FRAME_MAX];
