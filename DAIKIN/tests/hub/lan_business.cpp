@@ -46,7 +46,6 @@ int main(){
  denied=result();envelope.clear();assert(!deserializeMsgPack(envelope,denied.body,denied.body_length));assert(calls==2&&envelope["code"]=="unauthorized");
  otaActive=true;pollLanBusiness();assert(!lanBusinessServer.response);p.id=5;input(p);assert(!strcmp(result().code,"busy"));
  otaActive=false;credentialsValid=false;input(p);assert(!strcmp(result().code,"auth_required"));pollLanBusiness();assert(!lanBusinessServer.response);
-#ifdef IOTCLOUD_BRY88_SCREEN
  credentialsValid=true;ESP.freeHeap=16000;
  input(p);assert(!waitingStatus&&!strcmp(result().code,"busy"));
  request["action"]="status.get";request["params"].to<JsonObject>();body="";serializeWireMP(request,body);
@@ -59,5 +58,4 @@ int main(){
  ESP.freeHeap=16000;++p.id;input(p);assert(waitingStatus);otaActive=true;pollLanBusiness();assert(!waitingStatus);
  otaActive=false;input(p);assert(waitingStatus);credentialsValid=false;ESP.freeHeap=50000;pollLanBusiness();
  assert(!waitingStatus&&!strcmp(result().code,"auth_required")&&calls==3);
-#endif
 }

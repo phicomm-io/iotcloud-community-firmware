@@ -15,7 +15,6 @@ static ph_buf *lanBusinessCopy(const String &text){
 static bool lanMemoryReady(){
   return ESP.getFreeHeap()>=24576&&ESP.getMaxAllocHeap()>=12288;
 }
-#ifdef IOTCLOUD_BRY88_SCREEN
 // Only a fresh, authenticated command reaches dispatch. Keep its original
 // bytes for digest/replay checks when re-entering the server from the loop.
 struct LanStatusWait {
@@ -36,12 +35,9 @@ static bool lanStatusRead(const void *data,size_t length){
     phv_equal_text(&action,"status.get")&&phv_get(&root,"params",&params)&&
     params.kind==PHV_MAP&&phv_keys(&params,"");
 }
-#endif
 static void releaseLanBusiness(){
-#ifdef IOTCLOUD_BRY88_SCREEN
   delete waitingStatus;
   waitingStatus=nullptr;
-#endif
   lan_v4_server_release(&lanBusinessServer);
 }
 static ph_buf *lanBusinessDispatch(void *user,const void *data,size_t length,const ph_auth_context *context,bool *admitted){
@@ -50,11 +46,7 @@ static ph_buf *lanBusinessDispatch(void *user,const void *data,size_t length,con
   // Admission precedes request allocation/service execution. Do not burn ids
   // when no service could run; after execution the id is always committed.
   if(!lanMemoryReady()){
-#ifdef IOTCLOUD_BRY88_SCREEN
     if(user&&!waitingStatus&&lanStatusRead(data,length))static_cast<LanAdmission *>(user)->defer=true;
-#else
-    (void)user;
-#endif
     return nullptr;
   }
   ph_value root={},action,id;bool allowed=false;
@@ -80,7 +72,6 @@ static ph_buf *lanBusinessDispatch(void *user,const void *data,size_t length,con
   return lanBusinessCopy(response);
 }
 static bool lanBusinessSend(void *user,const char *ip,uint16_t port,const void *bytes,size_t length){
-#ifdef IOTCLOUD_BRY88_SCREEN
   // Suppress only this dispatch's busy reply, and only after owning the input.
   auto *admission=static_cast<LanAdmission *>(user);
   if(admission&&admission->defer){
@@ -97,9 +88,6 @@ static bool lanBusinessSend(void *user,const char *ip,uint16_t port,const void *
     }
     delete wait;
   }
-#else
-  (void)user;
-#endif
   IPAddress address;if(!address.fromString(ip)||!port||!sensorUdp.beginPacket(address,port))return false;
   return sensorUdp.write(static_cast<const uint8_t *>(bytes),length)==length&&sensorUdp.endPacket()==1;
 }
@@ -121,17 +109,14 @@ static bool lanBusinessPacket(const ph_value *root,const char *ip,uint16_t port)
   lan_v4_packet packet;if(!lan_v4_decode_value(root,&packet))return true;
   if(!localAuthReady||configRecovery)return true;
   lan_v4_ops ops=lanBusinessOps();char scratch[LAN_V4_FRAME_MAX];
-#ifdef IOTCLOUD_BRY88_SCREEN
   LanAdmission admission{packet,false};
   ops.user=&admission;
-#endif
   lan_v4_server_input(&lanBusinessServer,&ops,&packet,ip,port,scratch,sizeof(scratch));return true;
 }
 static void pollLanBusiness(){
   const lan_v4_ops ops=lanBusinessOps();
   lan_v4_server_expire(&lanBusinessServer,&ops);
   if(otaActive||configRecovery||!localAuthReady){releaseLanBusiness();return;}
-#ifdef IOTCLOUD_BRY88_SCREEN
   auto *wait=waitingStatus;
   if(!wait||(!lanMemoryReady()&&uint32_t(millis()-wait->started)<200))return;
   // No admission context on replay: persistent pressure returns busy once.
@@ -139,7 +124,6 @@ static void pollLanBusiness(){
   lan_v4_server_input(&lanBusinessServer,&ops,&wait->packet,wait->ip,wait->port,scratch,sizeof(scratch));
   waitingStatus=nullptr;
   delete wait;
-#endif
 }
 
 static void advertiseLanBusiness(){
