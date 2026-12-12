@@ -1,4 +1,8 @@
 {
+  "v1.1.1-beta.1": {
+    "source": "release",
+    "notes": true
+  },
   "v1.1.0-beta.2": {
     "source": "release",
     "notes": true

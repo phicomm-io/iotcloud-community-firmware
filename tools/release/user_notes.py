@@ -6,10 +6,13 @@ import copy
 import hashlib
 import html
 import json
+import os
 import re
 import subprocess
+from datetime import datetime
 from itertools import groupby
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from release_version import parse_tag, parse_version, version_key
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -422,6 +425,17 @@ def pending_report(data=DATA):
         if r['review']['status'] == 'pending'])
 
 
+def display_dates():
+    dates = read(DATA / 'display-dates.json')
+    published = os.environ.get('PHICOMM_PAGES_RELEASE_DATES')
+    if published:
+        for line in Path(published).read_text().splitlines():
+            tag, timestamp = line.split('\t')
+            date = datetime.fromisoformat(timestamp.replace('Z', '+00:00')).astimezone(ZoneInfo('Asia/Shanghai')).date()
+            dates.setdefault(tag, date.isoformat())
+    return dates
+
+
 def history_months(entries, locale):
     """Sort newest first and render a month heading for each group."""
     rows = sorted(entries, key=lambda entry: (entry[0], entry[1]), reverse=True)
@@ -436,7 +450,7 @@ def history_months(entries, locale):
 
 def history_html(manifest, locale):
     esc = lambda s: html.escape(str(s), quote=True)
-    dates = read(DATA / 'display-dates.json')
+    dates = display_dates()
     rows = []
     for release in manifest['releases']:
         tag = release['tag']

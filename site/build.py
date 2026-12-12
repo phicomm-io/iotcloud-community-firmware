@@ -488,14 +488,14 @@ def render_download(group, title, language, native):
 <p id="release-status" class="muted small" role="status" aria-live="polite"></p><div id="latest"></div>
 <noscript><p><a href="{PUBLIC_LINKS['FIRMWARE_URL']}/releases">{t('在 GitHub 查找固件文件', 'Find firmware files on GitHub')}</a></p></noscript>
 </section>
-<details class="panel collection download-section download-beta">
+<details class="panel collection download-section download-beta" open>
 <summary id="candidate-downloads-title">{t('测试版', 'Prerelease')}</summary><div class="collection-body">
 <p id="candidate-release-status" class="muted small" role="status" aria-live="polite"></p><div id="candidate-releases"></div>
 <noscript><p><a href="{notes}?channel=candidate">{t('Beta 版本说明', 'Beta release notes')}</a></p></noscript></div></details>
 {extras}
 <details class="panel collection download-section download-options"><summary>{t('历史版本与版本比较', 'Release history and comparison')}</summary><div class="collection-body">
 <p><a href="{notes}?view=compare&amp;model={model}">{t('比较固件版本 ↗', 'Compare firmware versions ↗')}</a></p>
-<div id="stable-release-details"></div><div class="release-toolbar"><label for="source">{t('下载来源', 'Download source')}
+<div class="release-toolbar"><label for="source">{t('下载来源', 'Download source')}
 <select id="source"><option value="">{t('本站归档（GitHub）', 'This archive (GitHub)')}</option>
 <option value="https://phicomm.fjrcn.com">{t('境外服务器', 'Global server')}</option>
 <option value="https://phicomm.fjrcn.cn">{t('境内镜像', 'China mirror')}</option></select></label></div><div id="archive"></div></div></details>
@@ -646,7 +646,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     # Prepare the archive before compiling notes or generating any page. Local
     # builds may use the fixed catalog snapshot; publication requires real files.
-    from user_notes import DATA, read, write_public
+    from user_notes import DATA, display_dates, write_public
     if args.archive:
         if out.resolve() == args.archive.resolve():
             parser.error('output must be separate from the retained archive')
@@ -685,7 +685,11 @@ def main():
     directory_paths = []
     from notes_ui import recent_tags
     published_tags = recent_tags(notes_manifest, candidates)
-    dates = read(DATA / 'display-dates.json')
+    dates = display_dates()
+    if args.formal:
+        missing_dates = {r['tag'] for r in (candidates or notes_manifest)['releases']} - dates.keys()
+        if missing_dates:
+            raise ValueError('Missing release dates: ' + ', '.join(sorted(missing_dates)))
     recent = max(published_tags.values(), key=lambda tag: (dates.get(tag) or '', version_key(tag)))
     recent_date = dates.get(recent)
     for language, source_name, destination, guide_base in (

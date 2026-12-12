@@ -140,6 +140,34 @@ function showScreenAssets(release, snapshot, candidate = false) {
   screen.replaceChildren(el('p', release.tag + (candidate ? ' · Beta' : '')), links);
 }
 
+function checksumDetails(path) {
+  const details = el('details'); details.className = 'release-checksums';
+  const raw = link(t('SHA256 校验文件 ↗', 'Original checksum file ↗'), path, '');
+  raw.target = '_blank';
+  const message = el('p'); message.setAttribute('role', 'status');
+  details.append(el('summary', t('SHA256 校验清单', 'SHA256 checksums')), raw, message);
+  let loading = false;
+  async function load() {
+    if (!details.open || loading) return;
+    loading = true;
+    message.textContent = t('正在读取校验文件…', 'Loading checksums…');
+    try {
+      const response = await fetch(raw.href, {credentials: 'omit'});
+      if (!response.ok) throw Error(response.status);
+      const text = await response.text();
+      if (!/^[a-f0-9]{64}\s+/im.test(text)) throw Error('Invalid checksum file');
+      message.replaceWith(el('pre', text));
+      details.removeEventListener('toggle', load);
+    } catch {
+      message.textContent = t('读取失败，请重新展开或打开校验文件。', 'Reopen to retry or open the original checksum file.');
+    } finally {
+      loading = false;
+    }
+  }
+  details.addEventListener('toggle', load);
+  return details;
+}
+
 function releaseCard(release, snapshot, history = false) {
   const record = filesFor(release);
   if (!record) return null;
@@ -150,23 +178,18 @@ function releaseCard(release, snapshot, history = false) {
   for (const [variant, value] of Object.entries(original.variants || {})) {
     box.append(deviceDownload(variant, value, snapshot.source, true));
   }
-  const links = el('div'); links.className = 'card-links';
-  links.append(
-    link(t('SHA256 校验文件', 'SHA256 checksums'),
-         native ? original.checksums : '/releases/' + release.tag + '/SHA256SUMS', native ? '' : snapshot.source),
-    link(t('原始版本说明 ↗', 'Original release notes ↗'), release.notes, snapshot.source));
   const notes = el('details'); notes.className = 'release-notes';
-  notes.append(el('summary', t('本版变化', 'Changes in this release')), reviewedNotes(release, snapshot.manifest));
-  const more = el('details'); more.className = 'download-options';
-  more.append(el('summary', t('版本说明与校验清单', 'Release notes and checksums')), links, notes);
-  box.append(more);
+  const raw = link(t('原始版本说明 ↗', 'Original release notes ↗'), release.notes, snapshot.source);
+  raw.target = '_blank';
+  notes.append(el('summary', t('本版变化', 'Changes in this release')), raw, reviewedNotes(release, snapshot.manifest));
+  const checksums = native ? `/releases/${release.tag}/SHA256SUMS-S30` : `${snapshot.source}/releases/${release.tag}/SHA256SUMS`;
+  box.append(notes, checksumDetails(checksums));
   return box;
 }
 
 async function loadCatalog() {
   const epoch = ++generation; active?.abort(); active = new AbortController();
   document.getElementById('stable-version').hidden = true;
-  document.getElementById('stable-release-details').replaceChildren();
   document.getElementById('latest').replaceChildren(); document.getElementById('archive').replaceChildren();
   status.textContent = t('正在校验发布说明与版本归档…', 'Verifying release notes and archive…');
   try {
@@ -176,8 +199,6 @@ async function loadCatalog() {
     const stable = releases.find(r => r.tag === snapshot.catalog.stable);
     if (!stable) throw Error(t('正式最新版不在当前归档中。', 'The latest release is missing from this archive.'));
     const current = releaseCard(stable, snapshot);
-    const extra = document.getElementById('stable-release-details');
-    extra.replaceChildren(...(current ? [current.querySelector('.download-options')] : []));
     const badge = document.getElementById('stable-version');
     badge.textContent = current ? stable.tag : '';
     badge.hidden = !current;

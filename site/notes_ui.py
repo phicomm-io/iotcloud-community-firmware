@@ -7,13 +7,13 @@ from zoneinfo import ZoneInfo
 import markdown
 from public_links import PUBLIC_LINKS
 from release_version import version_key
-from user_notes import DATA, history_html, history_months, read
+from user_notes import DATA, display_dates, history_html, history_months, read
 
 
 def archive_links(manifest, candidates, locale):
     english = locale == 'en'
     root = DATA.parents[1]
-    dates = read(DATA / 'display-dates.json')
+    dates = display_dates()
     known = read(DATA / 'archived-candidates.json')
     stable = {release['tag'] for release in manifest['releases']}
     project = PUBLIC_LINKS['FIRMWARE_URL']
@@ -23,7 +23,7 @@ def archive_links(manifest, candidates, locale):
         date = dates.get(tag, '')
         record = known.get(tag, {})
         source = {'tag': ('标签日期', 'Tag date'), 'release': ('发布日期', 'Release date')}
-        date_source = source.get(record.get('source'), ('日期待补', 'Date pending'))[english]
+        date_source = source[record.get('source', 'release')][english]
         original = project + ('/tree/' if record.get('source') == 'tag' else '/releases/tag/') + tag
         if tag in confirmed:
             original = f'/releases/{tag}/notes.md'
@@ -61,7 +61,7 @@ def recent_tags(manifest, candidates):
 
 def recent_updates(manifest, candidates, locale):
     english = locale == 'en'
-    dates = read(DATA / 'display-dates.json')
+    dates = display_dates()
     rows = []
     for channel, tag in reversed(recent_tags(manifest, candidates).items()):
         label = ('OpenIoT Firmware · Stable' if english else 'OpenIoT 固件正式版') if channel == 'stable' else (
