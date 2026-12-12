@@ -4,14 +4,6 @@ static bool publish(const String &topic,const String &text,bool retain=true){
 #ifdef IOTCLOUD_HUB
   if(hubRestartPending())return false;
 #endif
-#ifdef IOTCLOUD_BRY88_SCREEN
-  // Let the MQTT task write multi-packet states and replies. A stalled TCP
-  // send must not hold up the G3 screen, UDP polling or snapshot refresh.
-  if(text.length()>1024){
-    if(!mqtt||!mqttConnected||esp_mqtt_client_get_outbox_size(mqtt)>4096)return false;
-    return esp_mqtt_client_enqueue(mqtt,topic.c_str(),text.c_str(),text.length(),1,retain,false)>=0;
-  }
-#endif
   bool sent=mqtt&&mqttConnected&&esp_mqtt_client_publish(mqtt,topic.c_str(),text.c_str(),text.length(),1,retain)>=0;
 #ifdef IOTCLOUD_HUB
   hubLocalPublish(topic,text,retain);
