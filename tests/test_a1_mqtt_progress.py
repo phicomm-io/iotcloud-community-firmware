@@ -98,7 +98,7 @@ typedef struct {uint32_t revision;} feature_config_t;
 static void feature_config_get(feature_config_t *p){p->revision=storage.features.revision;}
 static unsigned feature_revision,feature_filters[1],count;
 static struct {bool wifi_connected;} state;
-static unsigned cfg,current;
+static unsigned session_config,current;
 static bool connection=true,filters=true,changed,rediscover;
 static uint8_t discovery_language;
 static uint8_t device_language_get(void){return 0;}
