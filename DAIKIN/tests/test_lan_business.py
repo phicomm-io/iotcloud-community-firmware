@@ -14,8 +14,15 @@ class LanBusiness(cache_fixture.NativePublish):
   objects=[]
   for name,path in [('typed',core/'typed_wire.c'),('buffer',core/'wire_buffer.c'),('v4',temp/'v4.c')]:
    obj=temp/(name+'.o');subprocess.run(['cc','-std=c99','-g','-fsanitize=address,undefined','-fno-pie','-I'+str(core),'-c',str(path),'-o',str(obj)],check=True);objects.append(str(obj))
-  codec=ROOT/'DAIKIN/.pio/libdeps/bry88ab-hub/ArduinoJson/src'
+  codec=cache_fixture.codec_source()
   cls.binary=temp/'lan-business'
-  subprocess.run(['c++','-std=c++11','-g','-Wall','-Wextra','-Werror','-Wno-unused-function','-Wno-return-type','-Wno-deprecated-copy','-Wno-sign-compare','-fsanitize=address,undefined','-fno-pie','-no-pie','-ffunction-sections','-fdata-sections','-DARDUINOJSON_ENABLE_ARDUINO_STRING=1','-DARDUINOJSON_ENABLE_ARDUINO_STREAM=0','-DARDUINOJSON_ENABLE_ARDUINO_PRINT=0','-DARDUINOJSON_ENABLE_PROGMEM=0','-DIOTCLOUD_HUB=1','-I'+str(temp),'-I'+str(core),'-I'+str(ROOT/'DAIKIN/include'),'-I'+str(codec),str(ROOT/'DAIKIN/tests/hub/lan_business.cpp'),str(temp/'WString.cpp'),*objects,'-Wl,--gc-sections','-lcrypto','-o',str(cls.binary)],check=True)
+  command=['c++','-std=c++11','-g','-Wall','-Wextra','-Werror','-Wno-unused-function','-Wno-return-type','-Wno-deprecated-copy','-Wno-sign-compare','-fsanitize=address,undefined','-fno-pie','-no-pie','-ffunction-sections','-fdata-sections','-DARDUINOJSON_ENABLE_ARDUINO_STRING=1','-DARDUINOJSON_ENABLE_ARDUINO_STREAM=0','-DARDUINOJSON_ENABLE_ARDUINO_PRINT=0','-DARDUINOJSON_ENABLE_PROGMEM=0','-DIOTCLOUD_HUB=1','-I'+str(temp),'-I'+str(core),'-I'+str(ROOT/'DAIKIN/include'),'-I'+str(codec),str(ROOT/'DAIKIN/tests/hub/lan_business.cpp'),str(temp/'WString.cpp'),*objects,'-Wl,--gc-sections','-lcrypto','-o',str(cls.binary)]
+  subprocess.run(command,check=True)
+  cls.screen=temp/'lan-screen'
+  command[command.index('-DIOTCLOUD_HUB=1')]='-DIOTCLOUD_BRY88_SCREEN=1'
+  command[-1]=str(cls.screen)
+  command.insert(1,"-Wno-unused-parameter")
+  subprocess.run(command,check=True)
  def test_production_event_cache_and_numbered_diagnostics(self):
-  subprocess.run([str(self.binary)],check=True,timeout=30,env={**os.environ,'ASAN_OPTIONS':'detect_leaks=1','UBSAN_OPTIONS':'halt_on_error=1'})
+  for binary in (self.binary,self.screen):
+   subprocess.run([str(binary)],check=True,timeout=30,env={**os.environ,'ASAN_OPTIONS':'detect_leaks=1','UBSAN_OPTIONS':'halt_on_error=1'})

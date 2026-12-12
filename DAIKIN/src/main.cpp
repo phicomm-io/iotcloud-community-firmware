@@ -556,7 +556,7 @@ static bool pollConnections(){
   const bool wantUdp=(running & PH_CONN_UDP)!=0;
   if(!wantUdp && udpRunning){
     sensorUdp.stop();
-    lan_v4_server_release(&lanBusinessServer);
+    releaseLanBusiness();
     udpRunning=false;
     if(connectedSince)mdns_service_remove("_openiot","_udp");
 #ifdef IOTCLOUD_HUB

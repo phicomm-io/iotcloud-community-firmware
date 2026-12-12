@@ -43,7 +43,8 @@ static size_t heap_caps_get_minimum_free_size(unsigned){return 150000;}
 // Hardware/SDK boundaries supply ordinary fixed state, not replacement JSON.
 struct { bool getBool(const char *, bool value) const { return value; } } prefs;
 struct {
-  unsigned getFreeHeap() const { return 200000; }
+  unsigned freeHeap=200000;
+  unsigned getFreeHeap() const { return freeHeap; }
   unsigned getMinFreeHeap() const { return 150000; }
   unsigned getMaxAllocHeap() const { return 60000; }
 } ESP;
