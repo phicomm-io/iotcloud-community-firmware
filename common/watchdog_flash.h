@@ -7,7 +7,7 @@
 
 /* MX1290 external SPI Flash erases 4 KiB sectors. Never issue a whole-chip
  * erase that could prevent the monitor from running for the entire OTA area. */
-static bool watchdog_erase_ota(uint32_t length)
+static inline bool watchdog_erase_ota(uint32_t length)
 {
     if (!length || length % 4096u) return false;
     for (uint32_t offset = 0; offset < length; offset += 4096u) {

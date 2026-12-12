@@ -23,7 +23,7 @@
 static ph_http_product product;
 static const char *query_action;
 static enum { QUERY, AUTH, COMMAND, LIGHT, UPLOAD, MCU, MCU_BULK, DIRECT , BACKUP, RESTORE } operation;
-static bool upload_open, upload_pending;
+static bool upload_open;
 static bool response(ph_http_exchange *x,unsigned status,const char *type,const void *body,size_t length,bool gzip)
 {
     x->response.status=status;x->response.type=type;x->response.body=body;
@@ -81,8 +81,7 @@ static ph_http_action prepare(ph_http_exchange *x)
         if(!product.body){ph_http_busy(x);return PH_HTTP_REPLY;}
         return PH_HTTP_READ_BODY;
     }
-    if(upload_pending) {
-        upload_pending=false;
+    if(operation==UPLOAD) {
         bool rescue=!strcmp(x->request->path,"/api/v1/ota/upload-unsigned");
         if(!(rescue?m1_ota_begin_unsigned(x->request->length):m1_ota_begin(x->request->length))) {
             ph_http_message(&product,x,400,"Invalid OTA size or busy");return PH_HTTP_REPLY;
@@ -179,8 +178,7 @@ static ph_http_action begin(ph_http_exchange *x)
         if(!r->have_length || !r->length) {
             ph_http_message(&product,x,400,"Invalid OTA size or busy");return PH_HTTP_REPLY;
         }
-        /* Verify reduced listener admission before synchronous flash setup. */
-        operation=UPLOAD;upload_pending=true;return PH_HTTP_WAIT;
+        operation=UPLOAD;return prepare(x);
     }
     ph_http_message(&product,x,404,"Not found");return PH_HTTP_REPLY;
 }
@@ -228,9 +226,16 @@ static void complete(ph_http_exchange *x)
 }
 static void release(ph_http_exchange *x,bool sent)
 {
-    (void)x;(void)sent;if(upload_open)m1_ota_abort("Upload interrupted");upload_open=false;upload_pending=false;
+    (void)x;(void)sent;if(upload_open)m1_ota_abort("Upload interrupted");upload_open=false;
     ph_http_product_release(&product);
 }
-static unsigned admission(void) { ota_job_poll();return (upload_pending || ph_mico_connections_paused() || !(ph_mico_connections() & PH_CONN_HTTP))?2:HTTP_TCP_CLIENT_LIMIT; }
+static unsigned admission(void)
+{
+    ota_job_poll();
+    /* Keep spare slots for concurrent polls so mocIP can retain the upload. */
+    if (upload_open) return HTTP_TCP_CLIENT_LIMIT;
+    return ph_mico_connections_paused() || !(ph_mico_connections() & PH_CONN_HTTP)
+        ? 2 : HTTP_TCP_CLIENT_LIMIT;
+}
 static const ph_http_app app={begin,prepare,body_chunk,complete,release,admission};
 OSStatus m1_http_start(void) { return ph_http_start(&app,HTTP_TCP_CLIENT_LIMIT); }
