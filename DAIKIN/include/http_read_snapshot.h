@@ -65,7 +65,7 @@ public:
   }
   bool copyReply(String &out,const char *prefix,size_t prefixLength){
 #ifdef IOTCLOUD_BRY88_SCREEN
-    ScratchSlot slot(*this,pdMS_TO_TICKS(40));
+    ScratchSlot slot(*this,pdMS_TO_TICKS(120));
     if(!slot){++contended_;return false;}
 #endif
     return copy(out,millis(),prefix,prefixLength);
