@@ -158,7 +158,11 @@ static bool pollBusinessStatusCache(uint32_t now){
   if(!slot)return false;
   // Only the encoded publication survives this call. Release its scratch pool
   // before weather admission; a resident 6 KiB pool can starve later TLS jobs.
-  DynamicJsonDocument businessStatusDocument(6400);
+  // Leave room for the replacement wire buffer before building the tree.
+  constexpr size_t poolSize=6400;
+  if(heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)<poolSize+businessReadSnapshot.data().length())return false;
+  DynamicJsonDocument businessStatusDocument(poolSize);
+  if(!businessStatusDocument.capacity()){businessStatusBuildFailure=1;return false;}
 #endif
   businessStatusDocument.clear();buildBusinessState(businessStatusDocument.to<JsonObject>(),now);
 #ifdef IOTCLOUD_BRY88_SCREEN

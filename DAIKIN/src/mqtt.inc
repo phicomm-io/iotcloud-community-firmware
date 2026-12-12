@@ -68,6 +68,11 @@ static void discovery(){
 }
 static bool mqttSensorCommand=false;
 static volatile bool mqttOnline=false,haBirth=false;
+#ifdef IOTCLOUD_BRY88_SCREEN
+static void releaseMqttBuffer(){
+  free(mqttPending);mqttPending=nullptr;
+}
+#endif
 static void mqttEvent(void *,esp_event_base_t,int32_t eventId,void *eventData){
 #ifdef IOTCLOUD_HUB
   if(hubRestartPending())return;
@@ -77,7 +82,12 @@ static void mqttEvent(void *,esp_event_base_t,int32_t eventId,void *eventData){
   if(eventId==MQTT_EVENT_ERROR&&event->error_handle){mqttErrorType=event->error_handle->error_type;mqttSocketError=event->error_handle->esp_transport_sock_errno;}
   if(eventId==MQTT_EVENT_CONNECTED){mqttConnected=true;mqttCommandReady=false;commandSubId=esp_mqtt_client_subscribe(mqtt,(mqttRoot+"/command").c_str(),1);esp_mqtt_client_subscribe(mqtt,"homeassistant/status",1);esp_mqtt_client_subscribe(mqtt,(sensorRoot+"/command").c_str(),1);}
   if(eventId==MQTT_EVENT_SUBSCRIBED&&event->msg_id==commandSubId){mqttCommandReady=true;mqttOnline=true;}
-  if(eventId==MQTT_EVENT_DISCONNECTED){mqttConnected=false;mqttCommandReady=false;}
+  if(eventId==MQTT_EVENT_DISCONNECTED){
+    mqttConnected=false;mqttCommandReady=false;
+#ifdef IOTCLOUD_BRY88_SCREEN
+    if(mqttReceiving){releaseMqttBuffer();mqttReceiving=false;}
+#endif
+  }
   #ifdef IOTCLOUD_HUB
   if(eventId==MQTT_EVENT_CONNECTED)hubSubscribe();
   if(eventId==MQTT_EVENT_DATA&&hubCapture(event,0))return;
@@ -85,6 +95,10 @@ static void mqttEvent(void *,esp_event_base_t,int32_t eventId,void *eventData){
   if(eventId!=MQTT_EVENT_DATA||event->retain)return; // Never execute retained commands.
   if(event->current_data_offset==0){
     if(mqttQueued)return;
+#ifdef IOTCLOUD_BRY88_SCREEN
+    // A new first fragment supersedes any interrupted receive.
+    releaseMqttBuffer();mqttReceiving=false;
+#endif
     const char *topic=event->topic;
     size_t length=event->topic_len;
     if(length==sizeof("homeassistant/status")-1 && !memcmp(topic,"homeassistant/status",length)){
@@ -98,7 +112,16 @@ static void mqttEvent(void *,esp_event_base_t,int32_t eventId,void *eventData){
     mqttSensorCommand=commandTopic(sensorRoot);
     mqttReceiving=(mqttSensorCommand||commandTopic(mqttRoot))&&event->total_data_len>0&&event->total_data_len<=4096;
     mqttReceived=0;
+#ifdef IOTCLOUD_BRY88_SCREEN
+    if(!mqttReceiving)return;
+    mqttExpected=event->total_data_len;
+    mqttPending=static_cast<char*>(malloc(mqttExpected+1));
+    mqttReceiving=mqttPending!=nullptr;
+#endif
   }
+#ifdef IOTCLOUD_BRY88_SCREEN
+  if(event->total_data_len!=int(mqttExpected)){mqttReceiving=false;return;}
+#endif
   if(!mqttReceiving||event->current_data_offset!=(int)mqttReceived||event->data_len<=0||event->data_len>event->total_data_len-event->current_data_offset||mqttReceived+size_t(event->data_len)>4096){mqttReceiving=false;return;}
   memcpy(mqttPending+mqttReceived,event->data,event->data_len);mqttReceived+=event->data_len;
   if(mqttReceived==(size_t)event->total_data_len){mqttPending[mqttReceived]=0;portENTER_CRITICAL(&mqttMux);mqttQueued=true;portEXIT_CRITICAL(&mqttMux);mqttReceiving=false;}
@@ -109,7 +132,7 @@ static void stopMqtt(){
   mqttReceiving=false;mqttReceived=0;mqttSensorCommand=false;
   portENTER_CRITICAL(&mqttMux);mqttQueued=false;portEXIT_CRITICAL(&mqttMux);
 #ifdef IOTCLOUD_BRY88_SCREEN
-  free(mqttPending);mqttPending=nullptr;
+  releaseMqttBuffer();
 #else
   mqttPending[0]=0;
 #endif
@@ -127,10 +150,6 @@ static void startMqtt(){
   mqttRoot="phicomm/v2/"+userKey+"/daikin/"+deviceId;
   sensorRoot="phicomm/v2/"+userKey+"/sensor/"+deviceId;
   if(!*host||!connectionEnabled(PH_CONN_MQTT))return;
-#ifdef IOTCLOUD_BRY88_SCREEN
-  mqttPending=static_cast<char*>(malloc(4097));
-  if(!mqttPending)return;
-#endif
   // Both adapters assemble fragmented input and the SDK streams large output.
   // A hub must leave byte heap available for its HAP graph and UDP receipts.
 #if defined(IOTCLOUD_HUB) || defined(IOTCLOUD_BRY88_SCREEN)

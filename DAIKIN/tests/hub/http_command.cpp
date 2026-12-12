@@ -81,8 +81,7 @@ static unsigned localCommands=0;
 static String execute(const String &bytes){++localCommands;ph_value root,id;assert(phv_parse(PH_WIRE_MSGPACK,bytes.data(),bytes.size(),&root)&&phv_get(&root,"request_id",&id));char text[65];assert(phv_text(&id,text,sizeof(text)));DynamicJsonDocument result(256);result["request_id"]=text;result["code"]="ok";result["data"]["local"]=true;String wire;serializeWireMP(result,wire);return wire;}
 #include "http-command.inc"
 #include "hub-api.inc"
-static bool businessStatusReady=false;
-static String cachedHttpStatus(){return "{}";}static String backupExecute(){return "{}";}
+static String backupExecute(){return "{}";}
 #include "http-api.inc"
 static void dispatchHttp(){
 #include "http-dispatch.inc"

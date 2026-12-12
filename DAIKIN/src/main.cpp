@@ -89,6 +89,7 @@ static String deviceId, apName, mqttRoot, deviceHostname;
 static portMUX_TYPE mqttMux=portMUX_INITIALIZER_UNLOCKED;
 #ifdef IOTCLOUD_BRY88_SCREEN
 static char *mqttPending=nullptr;
+static size_t mqttExpected=0;
 #else
 static char mqttPending[4097];
 #endif
@@ -606,7 +607,18 @@ void loop(){
     webDone=true;
 #endif
     portEXIT_CRITICAL(&webMux);}
-  if(mqttQueued){String body(mqttPending,mqttReceived);bool sensor=mqttSensorCommand;portENTER_CRITICAL(&mqttMux);mqttQueued=false;portEXIT_CRITICAL(&mqttMux);if(!otaActive){if(sensor)sessionGrant(body);else if(!sessionGrant(body))publish(mqttRoot+"/result",execute(body),false);}}
+  if(mqttQueued){
+    String body(mqttPending,mqttReceived);
+    const bool sensor=mqttSensorCommand;
+#ifdef IOTCLOUD_BRY88_SCREEN
+    releaseMqttBuffer();
+#endif
+    portENTER_CRITICAL(&mqttMux);mqttQueued=false;portEXIT_CRITICAL(&mqttMux);
+    if(!otaActive){
+      if(sensor)sessionGrant(body);
+      else if(!sessionGrant(body))publish(mqttRoot+"/result",execute(body),false);
+    }
+  }
   if(mqttOnline){mqttOnline=false;
     DynamicJsonDocument doc(1024);capabilities(doc.to<JsonObject>());String text;serializeWireMP(doc,text);publish(mqttRoot+"/capabilities",text);publish(mqttRoot+"/availability","online");
     String discoveryTopic=mqttRoot.substring(0,mqttRoot.indexOf("/daikin/"))+"/discovery/"+deviceId;
