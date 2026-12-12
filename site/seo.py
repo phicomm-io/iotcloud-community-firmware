@@ -4,8 +4,8 @@ from xml.etree import ElementTree as ET
 
 from pages import PAGES, SITE_URL
 
-SITE_TITLE = '斐讯社区固件 · PHICOMM COMMUNITY'
-EN_INDEX_TITLE = 'TC1 / M1 / A1 / S30M-V1B / DAIKIN G2 / G3 community firmware documentation'
+SITE_TITLE = 'OpenIoT 固件'
+EN_INDEX_TITLE = 'TC1 / M1 / A1 / S30M-V1B / DAIKIN G2 / G3 OpenIoT Firmware documentation'
 EN_INDEX_DESCRIPTION = 'Open-source firmware for discontinued IoT devices or devices whose cloud service providers have ended support. Guides for TC1, M1, A1, S30M-V1B, DAIKIN G2 and G3, and IoTCloud.'
 PRODUCT_TITLES = {
     'm1-mcu-update': '斐讯 M1 主控 MCU 网络升级教程（免拆机）',
@@ -34,7 +34,7 @@ def metadata(title, description, path, language='zh-CN', alternates=()):
             f'<meta name="description" content="{esc(description)}">',
             f'<link rel="canonical" href="{esc(url)}">',
             '<meta property="og:type" content="website">',
-            '<meta property="og:site_name" content="PHICOMM COMMUNITY">',
+            '<meta property="og:site_name" content="OpenIoT">',
             f'<meta property="og:title" content="{esc(title)}">',
             f'<meta property="og:description" content="{esc(description)}">',
             f'<meta property="og:url" content="{esc(url)}">',
@@ -49,20 +49,20 @@ def metadata(title, description, path, language='zh-CN', alternates=()):
 
 def guide_metadata(slug, title, summary, language='zh'):
     path = f'guides/{"en/" if language == "en" else ""}{slug}.html'
-    title = f'{title} · Phicomm community firmware' if language == 'en' else f'{PRODUCT_TITLES.get(slug, title)} · {SITE_TITLE}'
+    title = f'{title} · OpenIoT Firmware' if language == 'en' else f'{PRODUCT_TITLES.get(slug, title)} · {SITE_TITLE}'
     alternates = [('zh-CN', f'guides/{slug}.html'),
                   ('en', f'guides/en/{slug}.html'),
                   ('x-default', f'guides/{slug}.html')]
     return metadata(title, summary, path, language, alternates)
 
 
-def write_discovery(output):
+def write_discovery(output, extra_paths=()):
     """List real content only; aliases, binaries and control apps are omitted.
 
     No fabricated lastmod dates: rebuilding alone does not update the content.
     """
     paths = ['', 'en/', 'guides/en/'] + [f'guides/{prefix}{slug}.html'
-                                for prefix in ('', 'en/') for slug, *_ in PAGES]
+                                for prefix in ('', 'en/') for slug, *_ in PAGES] + list(extra_paths)
     namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'
     ET.register_namespace('', namespace)
     root = ET.Element(f'{{{namespace}}}urlset')

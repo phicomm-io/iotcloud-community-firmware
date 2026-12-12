@@ -5183,6 +5183,346 @@
       ],
       "status": "approved",
       "reason": "Author reviewed the bilingual release description against the source changes."
+    },
+    "v1.1.0-beta.1:b001": {
+      "block_sha256": "904a8143527f4c495d26a009d9cd711f5a28b18aa64a6276b4a7bcd41d86c8a2",
+      "release_sha256": "040b512e41f1ab0b394db5bc07c1152d2644ba7b9fb1f4e7f1052bb497d86df8",
+      "basis": [
+        "v1.1.0-beta.1:b001"
+      ],
+      "change_refs": [
+        "connection-services@1.1.0-beta.1"
+      ],
+      "status": "approved",
+      "reason": "Reviewed the bilingual release description against the implemented behavior."
+    },
+    "v1.1.0-beta.1:b002": {
+      "block_sha256": "142736f100dcdc018058263d85c252ccd1fe81ee4a9fddb80632216800b13ab5",
+      "release_sha256": "040b512e41f1ab0b394db5bc07c1152d2644ba7b9fb1f4e7f1052bb497d86df8",
+      "basis": [
+        "v1.1.0-beta.1:b002"
+      ],
+      "change_refs": [
+        "daikin-mi-home-build@1.1.0-beta.1"
+      ],
+      "status": "approved",
+      "reason": "Reviewed the bilingual release description against the implemented behavior."
+    },
+    "v1.1.0-beta.2:b001": {
+      "block_sha256": "b31c7eaef5a350074be7963a563b7b62c6127f0e616329c07ed458d8ab62c954",
+      "release_sha256": "635e479ce25d67c35087ed3a227b329e319747403a6c7bbdc9e3c3fb251b36f1",
+      "basis": [
+        "v1.1.0-beta.2:b001"
+      ],
+      "change_refs": [
+        "daikin-first-service-save@1.1.0-beta.2"
+      ],
+      "status": "approved",
+      "reason": "Reviewed the bilingual description against the storage change."
+    },
+    "v1.1.0-beta.3:b001": {
+      "block_sha256": "f8a87e3fd29689c85104ffb7619dffbb9055b93048817f42b20308f4d3b8a266",
+      "release_sha256": "432fdf91d38cce85b01eb0012e5887659e3d0a1eaf67042dd2b22c2a4c2096eb",
+      "basis": [
+        "v1.1.0-beta.3:b001"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Cumulative release scope heading."
+    },
+    "v1.1.0-beta.3:b002": {
+      "block_sha256": "dd8696456092626f0e9a52c114454962c0c536bef83fbc38c89d4c43fc2a0f67",
+      "release_sha256": "432fdf91d38cce85b01eb0012e5887659e3d0a1eaf67042dd2b22c2a4c2096eb",
+      "basis": [
+        "v1.1.0-beta.3:b002"
+      ],
+      "change_refs": [
+        "daikin-g2-mi-home-advertising-address@1.1.0-beta.3"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the firmware changes and the release history."
+    },
+    "v1.1.0-beta.3:b003": {
+      "block_sha256": "2355d373937bbaf1a82683191ad10a268ecce1f0a145f4c872f0529bebfc0b69",
+      "release_sha256": "432fdf91d38cce85b01eb0012e5887659e3d0a1eaf67042dd2b22c2a4c2096eb",
+      "basis": [
+        "v1.1.0-beta.3:b003"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Repeats the existing connection-services change from Beta 1."
+    },
+    "v1.1.0-beta.3:b004": {
+      "block_sha256": "65c71563d4119e7667cbfe13724d1e7b6fb6d9f6d92457fe590fff99c8f432cb",
+      "release_sha256": "432fdf91d38cce85b01eb0012e5887659e3d0a1eaf67042dd2b22c2a4c2096eb",
+      "basis": [
+        "v1.1.0-beta.3:b004"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Restates the feature from Beta 1 and gives Mi Home variant download instructions."
+    },
+    "v1.1.0-beta.3:b005": {
+      "block_sha256": "ae2e229b6071c93bb2c07653a63dbaa37b6948a88f1899c40f08513c09949c59",
+      "release_sha256": "432fdf91d38cce85b01eb0012e5887659e3d0a1eaf67042dd2b22c2a4c2096eb",
+      "basis": [
+        "v1.1.0-beta.3:b005"
+      ],
+      "change_refs": [
+        "daikin-first-service-save@1.1.0-beta.3"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the firmware changes and the release history."
+    },
+    "v1.1.0-beta.3:b006": {
+      "block_sha256": "ad7f4db96fc06399a07f7812a94afcb767687670d3a88143180414c0baed9890",
+      "release_sha256": "432fdf91d38cce85b01eb0012e5887659e3d0a1eaf67042dd2b22c2a4c2096eb",
+      "basis": [
+        "v1.1.0-beta.3:b006"
+      ],
+      "change_refs": [
+        "daikin-wifi-setup-recovery@1.1.0-beta.3"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the firmware changes and the release history."
+    },
+    "v1.1.0-beta.3:b007": {
+      "block_sha256": "a17d0dfc75541f7b34ab2d6eb4ff97a38bec7f135e9fb329402d4f87d9b162cf",
+      "release_sha256": "432fdf91d38cce85b01eb0012e5887659e3d0a1eaf67042dd2b22c2a4c2096eb",
+      "basis": [
+        "v1.1.0-beta.3:b007"
+      ],
+      "change_refs": [
+        "daikin-sensor-screen-updates@1.1.0-beta.3"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the firmware changes and the release history."
+    },
+    "v1.1.0-beta.3:b008": {
+      "block_sha256": "74cd9ddb7a66f29ba75ff56873f677d79bac46bf6685eedb7c653ee0040d26db",
+      "release_sha256": "432fdf91d38cce85b01eb0012e5887659e3d0a1eaf67042dd2b22c2a4c2096eb",
+      "basis": [
+        "v1.1.0-beta.3:b008"
+      ],
+      "change_refs": [
+        "a1-home-assistant-linkage-command@1.1.0-beta.3"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the firmware changes and the release history."
+    },
+    "v1.1.0-beta.3:b009": {
+      "block_sha256": "cb12ef61cabf66637d36a9869ffb85bdf9f5ed405f0952d7cfeff94336553579",
+      "release_sha256": "432fdf91d38cce85b01eb0012e5887659e3d0a1eaf67042dd2b22c2a4c2096eb",
+      "basis": [
+        "v1.1.0-beta.3:b009"
+      ],
+      "change_refs": [
+        "tc1-s30-power-freshness@1.1.0-beta.3"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the firmware changes and the release history."
+    },
+    "v1.1.0-beta.3:b010": {
+      "block_sha256": "941b7021d3d140b9db1ecfb7b9b0277bff68b684b1f58d05c604704e6e5489d6",
+      "release_sha256": "432fdf91d38cce85b01eb0012e5887659e3d0a1eaf67042dd2b22c2a4c2096eb",
+      "basis": [
+        "v1.1.0-beta.3:b010"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Release channel and download guidance."
+    },
+    "v1.1.0-beta.3:b011": {
+      "block_sha256": "c3a70d42b21ba351f964451bed46e0edb48b18f1cc5d26d3e37816a506e11817",
+      "release_sha256": "432fdf91d38cce85b01eb0012e5887659e3d0a1eaf67042dd2b22c2a4c2096eb",
+      "basis": [
+        "v1.1.0-beta.3:b011"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Source comparison link."
+    },
+    "v1.1.1-beta.1:b001": {
+      "block_sha256": "f8a87e3fd29689c85104ffb7619dffbb9055b93048817f42b20308f4d3b8a266",
+      "release_sha256": "47ae52c3df37ced4778664ad0a37adb5e03d094a3f90b4df2060315ab92bd1da",
+      "basis": [
+        "v1.1.1-beta.1:b001"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Cumulative heading, download guidance or previously covered Beta changes."
+    },
+    "v1.1.1-beta.1:b002": {
+      "block_sha256": "249373cbcf2a275fedd1e876ad9a5b14da0c19ebab1182e5fbb4294c171e4f59",
+      "release_sha256": "47ae52c3df37ced4778664ad0a37adb5e03d094a3f90b4df2060315ab92bd1da",
+      "basis": [
+        "v1.1.1-beta.1:b002"
+      ],
+      "change_refs": [
+        "mi-home-auth-notify-retry@1.1.1-beta.1"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the linked firmware changes."
+    },
+    "v1.1.1-beta.1:b003": {
+      "block_sha256": "de10204f0fc6a45ccac2f927345b832c054b5aec9993522ac02cf5c46e408adc",
+      "release_sha256": "47ae52c3df37ced4778664ad0a37adb5e03d094a3f90b4df2060315ab92bd1da",
+      "basis": [
+        "v1.1.1-beta.1:b003"
+      ],
+      "change_refs": [
+        "lan-status-admission@1.1.1-beta.1"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the linked firmware changes."
+    },
+    "v1.1.1-beta.1:b004": {
+      "block_sha256": "757563dce0f84315a51ec9fab321f40f4513338c7123efca49856ecb9ad78f36",
+      "release_sha256": "47ae52c3df37ced4778664ad0a37adb5e03d094a3f90b4df2060315ab92bd1da",
+      "basis": [
+        "v1.1.1-beta.1:b004"
+      ],
+      "change_refs": [
+        "daikin-status-memory@1.1.1-beta.1"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the linked firmware changes."
+    },
+    "v1.1.1-beta.1:b005": {
+      "block_sha256": "166fff9115973446b5a7773bd9d078a678cb7e2cf2abd64d2de6f6b45a3cb31a",
+      "release_sha256": "47ae52c3df37ced4778664ad0a37adb5e03d094a3f90b4df2060315ab92bd1da",
+      "basis": [
+        "v1.1.1-beta.1:b005"
+      ],
+      "change_refs": [
+        "m1-direct-ota@1.1.1-beta.1"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the linked firmware changes."
+    },
+    "v1.1.1-beta.1:b006": {
+      "block_sha256": "1a177522328faa6a85e892c2becb474a6c265589554b598349c17afc4efbbd4b",
+      "release_sha256": "47ae52c3df37ced4778664ad0a37adb5e03d094a3f90b4df2060315ab92bd1da",
+      "basis": [
+        "v1.1.1-beta.1:b006"
+      ],
+      "change_refs": [
+        "mico-memory@1.1.1-beta.1"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the linked firmware changes."
+    },
+    "v1.1.1-beta.1:b007": {
+      "block_sha256": "e102a65564d483bd122c3fe8055fc031245ae06422805553c5274e93f0f538c8",
+      "release_sha256": "47ae52c3df37ced4778664ad0a37adb5e03d094a3f90b4df2060315ab92bd1da",
+      "basis": [
+        "v1.1.1-beta.1:b007"
+      ],
+      "change_refs": [
+        "s30-mqtt-lan@1.1.1-beta.1"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the linked firmware changes."
+    },
+    "v1.1.1-beta.1:b008": {
+      "block_sha256": "dd8696456092626f0e9a52c114454962c0c536bef83fbc38c89d4c43fc2a0f67",
+      "release_sha256": "47ae52c3df37ced4778664ad0a37adb5e03d094a3f90b4df2060315ab92bd1da",
+      "basis": [
+        "v1.1.1-beta.1:b008"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Cumulative heading, download guidance or previously covered Beta changes."
+    },
+    "v1.1.1-beta.1:b009": {
+      "block_sha256": "2355d373937bbaf1a82683191ad10a268ecce1f0a145f4c872f0529bebfc0b69",
+      "release_sha256": "47ae52c3df37ced4778664ad0a37adb5e03d094a3f90b4df2060315ab92bd1da",
+      "basis": [
+        "v1.1.1-beta.1:b009"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Cumulative heading, download guidance or previously covered Beta changes."
+    },
+    "v1.1.1-beta.1:b010": {
+      "block_sha256": "65c71563d4119e7667cbfe13724d1e7b6fb6d9f6d92457fe590fff99c8f432cb",
+      "release_sha256": "47ae52c3df37ced4778664ad0a37adb5e03d094a3f90b4df2060315ab92bd1da",
+      "basis": [
+        "v1.1.1-beta.1:b010"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Cumulative heading, download guidance or previously covered Beta changes."
+    },
+    "v1.1.1-beta.1:b011": {
+      "block_sha256": "ae2e229b6071c93bb2c07653a63dbaa37b6948a88f1899c40f08513c09949c59",
+      "release_sha256": "47ae52c3df37ced4778664ad0a37adb5e03d094a3f90b4df2060315ab92bd1da",
+      "basis": [
+        "v1.1.1-beta.1:b011"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Cumulative heading, download guidance or previously covered Beta changes."
+    },
+    "v1.1.1-beta.1:b012": {
+      "block_sha256": "ad7f4db96fc06399a07f7812a94afcb767687670d3a88143180414c0baed9890",
+      "release_sha256": "47ae52c3df37ced4778664ad0a37adb5e03d094a3f90b4df2060315ab92bd1da",
+      "basis": [
+        "v1.1.1-beta.1:b012"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Cumulative heading, download guidance or previously covered Beta changes."
+    },
+    "v1.1.1-beta.1:b013": {
+      "block_sha256": "a17d0dfc75541f7b34ab2d6eb4ff97a38bec7f135e9fb329402d4f87d9b162cf",
+      "release_sha256": "47ae52c3df37ced4778664ad0a37adb5e03d094a3f90b4df2060315ab92bd1da",
+      "basis": [
+        "v1.1.1-beta.1:b013"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Cumulative heading, download guidance or previously covered Beta changes."
+    },
+    "v1.1.1-beta.1:b014": {
+      "block_sha256": "74cd9ddb7a66f29ba75ff56873f677d79bac46bf6685eedb7c653ee0040d26db",
+      "release_sha256": "47ae52c3df37ced4778664ad0a37adb5e03d094a3f90b4df2060315ab92bd1da",
+      "basis": [
+        "v1.1.1-beta.1:b014"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Cumulative heading, download guidance or previously covered Beta changes."
+    },
+    "v1.1.1-beta.1:b015": {
+      "block_sha256": "cb12ef61cabf66637d36a9869ffb85bdf9f5ed405f0952d7cfeff94336553579",
+      "release_sha256": "47ae52c3df37ced4778664ad0a37adb5e03d094a3f90b4df2060315ab92bd1da",
+      "basis": [
+        "v1.1.1-beta.1:b015"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Cumulative heading, download guidance or previously covered Beta changes."
+    },
+    "v1.1.1-beta.1:b016": {
+      "block_sha256": "941b7021d3d140b9db1ecfb7b9b0277bff68b684b1f58d05c604704e6e5489d6",
+      "release_sha256": "47ae52c3df37ced4778664ad0a37adb5e03d094a3f90b4df2060315ab92bd1da",
+      "basis": [
+        "v1.1.1-beta.1:b016"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Cumulative heading, download guidance or previously covered Beta changes."
+    },
+    "v1.1.1-beta.1:b017": {
+      "block_sha256": "800d8c561a35a7af41405fc43c0b09ff0ecf7f613f35e90d18d3c92429544217",
+      "release_sha256": "47ae52c3df37ced4778664ad0a37adb5e03d094a3f90b4df2060315ab92bd1da",
+      "basis": [
+        "v1.1.1-beta.1:b017"
+      ],
+      "change_refs": [],
+      "status": "excluded",
+      "reason": "Cumulative heading, download guidance or previously covered Beta changes."
     }
   }
 }

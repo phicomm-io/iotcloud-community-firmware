@@ -88,10 +88,16 @@
             list.append(row);
           }
           if (!list.childElementCount) continue;
-          available = true; group.append(element('h4', release.tag + ' · Beta (RC)'));
+          const channel = Notes.parseVersion(release.tag).stage === 'rc' ? 'RC' : 'Beta';
+          available = true; group.append(element('h4', release.tag + ' · ' + channel));
           group.append(list);
           const checksum = element('a', t('SHA256 校验文件', 'SHA256 checksums')); checksum.href = '/releases/' + release.tag + '/SHA256SUMS';
           const links = element('p', null, 'notes-actions'); links.append(checksum);
+          if (release.tag === 'v1.1.0-beta.1' && (model === 'daikin' || model === 'bry88bba15g')) {
+            const miHome = element('a', t('米家版构建与开源组件', 'Mi Home build and component notices'));
+            miHome.href = '/guides/' + (english ? 'en/' : '') + 'open-source-components.html';
+            links.append(miHome);
+          }
           if (release.notes === '/releases/' + release.tag + '/notes.md') {
             const notes = element('a', t('完整累计发布说明', 'Complete cumulative notes (Chinese original)')); notes.href = release.notes; links.append(notes);
           }
@@ -101,9 +107,20 @@
         }
         if (!available) group.append(element('p', t('暂无此型号的候选版文件。', 'No candidate files are available for this model.')));
         candidateDownloads.append(group);
+        for (const release of releases) {
+          const downloads = Client.miHomeDownloads(release.tag, model);
+          if (!downloads) continue;
+          const generation = model === 'daikin' ? 'G2' : 'G3';
+          const card = element('article', null, 'notes-change');
+          card.id = group.id + '-mi-home';
+          const title = t(`大金空气质量检测（${generation}）|米家版`, `Daikin air quality monitor (${generation}) | Mi Home`);
+          card.append(element('h3', title), element('p', release.tag));
+          Client.appendMiHomeDownload(card, model, title + ' · ' + release.tag, downloads, english);
+          candidateDownloads.append(card);
+        }
       }
-      candidateStatus.textContent = t('RC 用于 Beta 测试。稳定版仍为 ',
-        'RC builds are for beta testing. The stable release remains ') + snapshot.catalog.stable + (english ? '.' : '。');
+      candidateStatus.textContent = t('Beta 用于功能预览，RC 用于正式发布前验证。稳定版仍为 ',
+        'Beta builds are for preview testing. RC builds are for release qualification. The stable release remains ') + snapshot.catalog.stable + (english ? '.' : '。');
     }
     function clearResult() { resultBox.replaceChildren(); share.hidden = true; app.removeAttribute('data-report-state'); }
     function invalidate() {
@@ -129,7 +146,7 @@
         DEVICE_IDENTITY_INCOMPLETE: '接口没有完整的固件版本、型号和类型；协议 v1/v2 不能作为固件版本。请手动选择。',
         INVALID_DEVICE_ADDRESS: '请输入内网 IP 或 .local 地址，不要包含密码、路径或参数。',
         INTEGRITY_UNAVAILABLE: '浏览器无法校验发布数据，请通过 HTTPS 官网访问。',
-        MIGRATION_REQUIRED: '首次安装或原厂固件请先阅读迁移指南，不生成社区固件差异。'
+        MIGRATION_REQUIRED: '首次安装或原厂固件请先阅读迁移指南，不生成 OpenIoT 固件差异。'
       };
       return (english ? error.reason || error.message : zh[error.code]) || t('发布数据不完整，暂不能提供完整差异。', 'The release data is incomplete. A full comparison is unavailable.');
     }

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72" class="device-illustration" aria-hidden="true" focusable="false">
+        <rect class="art-light" x="21" y="9" width="54" height="54" rx="15"/>
+        <circle cx="48" cy="36" r="19"/>
+        <g class="art-cutout">
+            <rect x="39" y="24" width="4" height="9" rx="2"/>
+            <rect x="53" y="24" width="4" height="9" rx="2"/>
+            <rect x="46" y="35" width="4" height="7" rx="2"/>
+            <rect x="37" y="39" width="4" height="10" rx="2" transform="rotate(25 39 44)"/>
+            <rect x="55" y="39" width="4" height="10" rx="2" transform="rotate(-25 57 44)"/>
+        </g>
+</svg>

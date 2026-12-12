@@ -2,7 +2,7 @@
 
 Start at [Firmware & resources]({{SITE_URL}}en/#releases) and choose the latest compatible release for your device with its matching checksums. Pinned versions below are reproducible examples; stated minimum versions, stock versions and migration-tool requirements still apply.
 
-This page covers web OTA after community firmware is installed. Factory devices need their model-specific procedure, including [M1 factory Wi-Fi setup and installation](m1-no-disassembly) or [A1 factory Wi-Fi setup and installation](a1-no-disassembly). M1 first migration requires the full native OTA image from 0.9.21 or newer. Factory interfaces do not accept the community signature wrapper.
+This page covers web OTA after OpenIoT Firmware is installed. Factory devices need their model-specific procedure, including [M1 factory Wi-Fi setup and installation](m1-no-disassembly) or [A1 factory Wi-Fi setup and installation](a1-no-disassembly). M1 first migration requires the full native OTA image from 0.9.21 or newer. Factory interfaces do not accept the community signature wrapper.
 
 **Choose the latest compatible stable release for everyday use; RC builds are for beta testing.** Read the [release notes](release-log.html) and check the tag, model and variant. Supporting firmware checks and installs RC releases through a separate candidate channel. Download manually when older firmware lacks that entry. Candidates do not replace the stable channel.
 
@@ -55,7 +55,7 @@ A1, M1, TC1 and DAIKIN also accept a downloaded file through the device WebUI:
 3. Keep power connected throughout writing and the automatic reboot.
 4. Reopen the WebUI and check the running version.
 
-Unsigned recovery from older community firmware may use `.ota.bin.raw` under its specific procedure. Firmware supporting that option accepts it after selecting **Allow unsigned firmware**. Factory M1 uses the separate [factory upload procedure](m1-no-disassembly); later normal updates still use signed packages.
+Unsigned recovery from older OpenIoT Firmware may use `.ota.bin.raw` under its specific procedure. Firmware supporting that option accepts it after selecting **Allow unsigned firmware**. Factory M1 uses the separate [factory upload procedure](m1-no-disassembly); later normal updates still use signed packages.
 
 ## Recovery
 

@@ -25,7 +25,7 @@ Select one **Daikin air quality detector (G3)** release in [Firmware & resources
 | --- | --- | --- |
 | Wireless ESP32 installation from stock | `daikin_BRY88BBA15G.ota.bin.raw` | Temporary OTA service |
 | Serial ESP32 installation | `daikin_BRY88BBA15G.all.bin` | Full image at `0x0` |
-| ESP32 updates on community firmware | `daikin_BRY88BBA15G.ota.bin.signed` | Settings → Firmware |
+| ESP32 updates on OpenIoT Firmware | `daikin_BRY88BBA15G.ota.bin.signed` | Settings → Firmware |
 | Screen MCU first installation, update and application recovery | `daikin_G3_screen.bin` | WebUI, or J-Link at `0x14000` |
 | Wireless migration tools | `daikin_G3_migration.tar.gz` | Extract before use |
 | Optional high-resolution font | `daikin_G3_zh32.iotfnt` | Screen resource page |

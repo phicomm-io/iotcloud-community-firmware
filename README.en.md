@@ -1,8 +1,8 @@
-# IoTCloud community device firmware
+# OpenIoT Firmware
 
 [简体中文](README.md)
 
-Community firmware for TC1 power strips, M1 air monitors, A1 air purifiers, DAIKIN air monitors and ORVIBO S30M-V1B metering sockets. Use the device's local web interface, MQTT, Home Assistant or IoTCloud. Local use does not require a platform account.
+Community-maintained open-source IoT firmware for TC1 power strips, M1 air monitors, A1 air purifiers, DAIKIN air monitors and ORVIBO S30M-V1B metering sockets. Use the device's local web interface, MQTT, Home Assistant or IoTCloud. Local use does not require a platform account.
 
 **[Devices and features](https://phicomm-io.github.io/en/#devices) · [Install, update and downloads](https://phicomm-io.github.io/en/#install) · [Common questions](https://phicomm-io.github.io/en/#faq) · [Contribute](https://phicomm-io.github.io/en/#develop)**
 
@@ -26,7 +26,7 @@ TC1's A1 hardware revision and the A1 purifier are different products; their ima
 2. Choose your model and variant from [existing downloads](https://phicomm-io.github.io/en/#releases), verify `SHA256SUMS` and follow its installation guide.
 3. Use [Quick start](https://phicomm-io.github.io/guides/en/quick-start.html) to set up Wi-Fi and open the device IP. Optionally connect [MQTT / Home Assistant](https://phicomm-io.github.io/guides/en/mqtt-link.html) or [IoTCloud](https://phicomm-io.github.io/guides/en/iotcloud-connect.html).
 
-Normal web updates on community firmware use the matching `.ota.bin.signed` package. A raw application `.ota.bin.raw` is only for migration or recovery procedures that explicitly accept it. The full `.all.bin` image is for wired installation and cannot be uploaded through web OTA. See [updates and recovery](https://phicomm-io.github.io/guides/en/firmware-update.html). S30M-V1B uses its `.rbl` URL without signature verification or local file uploads; first installation follows the [network / UART guide](docs/public/en/s30-flash.md).
+Normal web updates on OpenIoT Firmware use the matching `.ota.bin.signed` package. A raw application `.ota.bin.raw` is only for migration or recovery procedures that explicitly accept it. The full `.all.bin` image is for wired installation and cannot be uploaded through web OTA. See [updates and recovery](https://phicomm-io.github.io/guides/en/firmware-update.html). S30M-V1B uses its `.rbl` URL without signature verification or local file uploads; first installation follows the [network / UART guide](docs/public/en/s30-flash.md).
 
 The DAIKIN stock OTA layout has **`0x180000` (1.5 MiB)** application slots. Follow the [stock OTA guide](https://phicomm-io.github.io/guides/en/daikin-stock-ota.html) for the first migration to normal firmware. For the signed `full → hub` conversion in v1.0.0, see the [hub guide](https://phicomm-io.github.io/guides/en/daikin-guide.html#switch-from-full-to-hub). It requires supporting firmware and an image that fits the device.
 

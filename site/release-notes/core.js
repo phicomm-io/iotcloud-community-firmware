@@ -16,19 +16,20 @@
   }
   function parse(value) {
     need(typeof value === 'string', 'INVALID_VERSION', 'A firmware version is required.');
-    const match = /^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(rc)(?:\.(0|[1-9][0-9]*))?)?(?:-([a-f0-9]{6,40}))?$/.exec(value);
-    need(match && match[0] === value && !value.includes('dirty'), 'UNKNOWN_BUILD', 'Unknown development or dirty builds cannot be treated as a published release.');
+    const match = /^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(rc|beta)(?:\.(0|[1-9][0-9]*))?)?(?:-([a-f0-9]{6,40}))?$/.exec(value);
+    need(match && match[0] === value && (match[4] !== 'beta' || match[5] != null) && !value.includes('dirty'), 'UNKNOWN_BUILD', 'Unknown development or dirty builds cannot be treated as a published release.');
     const numbers = match.slice(1, 4).map(Number);
     need(numbers.every(Number.isSafeInteger), 'INVALID_VERSION', 'Version components exceed the supported numeric range.');
     const candidate = match[4] ? (match[5] == null ? '' : Number(match[5])) : null;
     need(candidate === null || candidate === '' || Number.isSafeInteger(candidate), 'INVALID_VERSION', 'Candidate number exceeds the supported numeric range.');
-    return {version: numbers.join('.') + (match[4] ? '-rc' + (match[5] == null ? '' : '.' + match[5]) : ''),
-      numbers, suffix: match[6] || null, prerelease: !!match[4], candidate};
+    return {version: numbers.join('.') + (match[4] ? '-' + match[4] + (match[5] == null ? '' : '.' + match[5]) : ''),
+      numbers, suffix: match[6] || null, prerelease: !!match[4], stage: match[4], candidate};
   }
   function order(a, b) {
     const left = parse(a), right = parse(b), x = left.numbers, y = right.numbers;
     for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
     if (left.prerelease !== right.prerelease) return left.prerelease ? -1 : 1;
+    if (left.stage !== right.stage) return left.stage === 'beta' ? -1 : 1;
     if (left.candidate === right.candidate) return 0;
     if (left.candidate === '') return -1;
     if (right.candidate === '') return 1;

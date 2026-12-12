@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>大金 G3 · LVGL 屏幕演示</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../directory.css">
+  <script src="../theme.js"></script>
+  <script src="screen.js?v=2" defer></script>
+  <style>
+    main { display:grid; grid-template-columns:minmax(0,420px) minmax(350px,440px); justify-content:center; align-items:center; gap:4vw; padding:24px 0 }
+    canvas { display:block; width:min(100%,49vh); height:auto; margin:auto; border-radius:10px; box-shadow:0 10px 35px #17294224; cursor:pointer }
+    h1 { font-size:26px; margin:12px 0 2px }
+    p, small { color:var(--directory-muted); overflow-wrap:anywhere }
+    nav, .row { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin:12px 0 }
+    fieldset { min-width:0; border:0; border-top:1px solid var(--directory-border); padding:12px 0 0; margin:14px 0 }
+    label { flex:1; min-width:0; font-size:14px }
+    select, input:not([hidden]) { display:block; margin-top:4px; width:100%; accent-color:var(--accent) }
+    input[type=text],button { font:inherit; padding:8px 10px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-s); color:var(--text) }
+    button { cursor:pointer; font-size:14px; color:var(--accent) }
+    button:hover { background:var(--directory-accent) }
+    output { float:right; color:var(--accent); font-variant-numeric:tabular-nums }
+    strong { font-size:16px }
+    #resetSettings { margin-left:auto; padding:0; background:none; border:0 }
+    #error { color:var(--text); font-weight:600 }
+    @media(max-width:760px) {
+      main.directory-wrap { display:block; width:calc(100% - 32px); padding:0 0 16px }
+      canvas { width:min(100%,31svh) }
+      h1 { font-size:20px; margin:0 }
+      nav, .row, p, fieldset { margin:8px 0; font-size:13px }
+      .preview { position:sticky; top:0; background:var(--bg); padding:8px 0; z-index:1 }
+    }
+  </style>
+</head>
+<body class="directory-page">
+<main class="directory-wrap">
+  <div class="preview"><canvas width="480" height="854" aria-label="G3 LVGL" role="img"></canvas></div>
+  <section>
+    <nav><a id="home" href="../" data-en="← Home">← 返回首页</a><a id="demos" href="../demos/" data-en="All demos">全部演示</a><a href="../local/" data-en="Local control">本地管理</a></nav>
+    <h1 data-en="Daikin G3 screen demo">大金 G3 屏幕演示</h1>
+    <p id="status" role="status" data-en="Loading LVGL…">正在加载 LVGL…</p>
+    <form>
+      <fieldset disabled>
+        <div class="row">
+          <label><span data-en="Screen">屏幕页面</span><select id="page"></select></label>
+          <label><span data-en="Palette">配色</span><select id="theme"></select></label>
+          <label><span data-en="Page rail">翻页指示条</span><select id="rail"><option value="6">6 px</option><option value="12" selected>12 px</option><option value="20">20 px</option></select></label>
+        </div>
+        <div class="row"><strong data-en="Wallpaper">壁纸设置</strong><button type="button" id="resetSettings" data-en="Reset all">恢复默认</button></div>
+        <div class="row">
+          <label><select id="wallpaper" aria-label="Wallpaper"></select></label>
+          <button type="button" id="chooseImage" data-en="Choose image">选择本地图片</button>
+          <input type="file" id="image" accept="image/jpeg,image/png,image/webp" hidden>
+        </div>
+        <div class="row">
+          <label><output for="dim"></output><span data-en="Dimming">壁纸暗度</span><input type="range" id="dim" max="70" value="24"></label>
+          <label><output for="opacity"></output><span data-en="Card opacity">卡片不透明度</span><input type="range" id="opacity" value="80"></label>
+        </div>
+        <small id="wallHint"></small>
+      </fieldset>
+      <fieldset disabled>
+        <strong data-en="Font library">字库</strong>
+        <div class="row">
+          <label><select id="font" aria-label="Font"></select></label>
+          <button type="button" id="chooseFont" data-en="Import .iotfnt">导入 .iotfnt</button>
+          <input type="file" id="bank" accept=".iotfnt" hidden>
+        </div>
+        <small id="fontStatus" role="status"></small>
+        <div class="row">
+          <label><span data-en="Try text on the external data screen">试字 · 输入后在外部数据页预览</span><input type="text" id="sample" maxlength="48" placeholder="清晨的阳光洒进客厅"></label>
+        </div>
+      </fieldset>
+      <p id="error" role="alert"></p>
+    </form>
+    <nav><a href="../demos/daikin-g3/" data-en="G3 web demo">G3 网页演示</a><a href="editor.html" data-en="Layout editor">布局编辑器</a><a href="https://github.com/phicomm-io/iotcloud-community-firmware/tree/dev/tools/screen_wasm" data-en="Build source">构建源码</a><a href="SCREEN_SOURCE">LVGL UI</a></nav>
+  </section>
+</main>
+</body>
+</html>

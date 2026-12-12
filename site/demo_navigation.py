@@ -19,10 +19,18 @@ def add_navigation(output):
             shutil.copyfile(ASSETS / name, output / name)
     for page in sorted((output / 'demos').glob('*/index.html')):
         text = page.read_text(encoding='utf-8')
+        script = '<script src="../../demo-nav.js" defer></script>'
+        if page.parent.name == 'platform':
+            # Start the demo session before the deferred Vue module reads storage.
+            early = '<script src="../../demo-nav.js"></script>'
+            if script in text:
+                text = text.replace(script, early)
+                page.write_text(text, encoding='utf-8')
+            script = early
         if 'data-demo-home' in text:
             continue
         text, head = re.subn(r'</head>', '<link rel="stylesheet" href="../../demo-nav.css">'
-                            '<script src="../../demo-nav.js" defer></script></head>', text, count=1, flags=re.I)
+                            f'{script}</head>', text, count=1, flags=re.I)
         text, body = re.subn(r'(<body\b[^>]*>)', lambda match: match[0] + HOME_LINK,
                             text, count=1, flags=re.I)
         if head != 1 or body != 1:

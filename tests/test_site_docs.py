@@ -119,7 +119,8 @@ class BuildTests(unittest.TestCase):
         for slug, _, _, _ in PAGES:
             html = (self.out / 'guides' / f'{slug}.html').read_text(encoding='utf-8')
             self.assertIn('site-header', html, f'{slug} has no header')
-            self.assertIn('guide-nav', html, f'{slug} has no sidebar')
+            sidebar = 'updates-sidebar' if slug == 'release-log' else 'guide-nav'
+            self.assertIn(sidebar, html, f'{slug} has no sidebar')
             self.assertIn('site-footer', html, f'{slug} has no footer')
 
     def test_no_unrewritten_manifest_links(self):
@@ -180,22 +181,26 @@ class BuildTests(unittest.TestCase):
             for command in ('netsh interface ipv4', 'sudo ip address', 'sudo ifconfig'):
                 self.assertIn(command, text)
 
-    def test_home_first_use_remains_primary_and_local_follows_iotcloud(self):
-        home = (self.out / 'index.html').read_text()
-        hero = home.split('<section class="hero">', 1)[1].split('</section>', 1)[0]
-        actions = re.search(r'<div class="actions">(.*?)</div>', hero).group(1)
-        links = re.findall(r'<a class="([^"]+)" href="([^"]+)">([^<]+)</a>', actions)
-        self.assertEqual(links[0], ('btn primary', 'guides/quick-start.html', '第一次使用'))
-        self.assertEqual([text for css, _, text in links if 'primary' in css.split()], ['第一次使用'])
-        targets = re.findall(r'href="([^"]+)"', hero)
-        self.assertEqual(targets.index('local/'), targets.index('iotcloud/') + 1)
+    def test_home_management_links_are_in_the_hero(self):
+        for path, base, labels in [('index.html', '', ['云平台', '本地管理']),
+                                   ('en/index.html', '../', ['Cloud platform', 'Local control'])]:
+            home = (self.out / path).read_text()
+            hero = re.search(r'<section class="directory-hero">(.*?)</section>', home, re.S).group(1)
+            actions = re.search(r'<div class="quick-links">(.*?)</div>', hero).group(1)
+            links = re.findall(r'href="([^"]+)">([^<]+)</a>', actions)
+            self.assertEqual(links, [(base + 'iotcloud/', labels[0]), (base + 'local/', labels[1])])
 
     def test_bilingual_home_navigation_and_published_urls(self):
         for relative, guide_base in (('index.html', 'guides/'), ('en/index.html', '../guides/en/')):
             home = (self.out / relative).read_text()
             nav = re.search(r'<nav class="site-nav"[^>]*>(.*?)</nav>', home).group(1)
             targets = re.findall(r'href="([^"]+)"', nav)
-            self.assertEqual(targets, ['#devices', '#install', '#releases', '#faq', '#develop'])
+            self.assertEqual(targets, [
+                *([ '../en/', '../en/downloads/', '../en/demos/', '../en/docs/', '../guides/en/release-log.html', '../en/community/']
+                  if relative.startswith('en/') else
+                  ['./', './downloads/', './demos/', './docs/', './guides/release-log.html', './community/']),
+                'https://github.com/phicomm-io/iotcloud-community-firmware',
+            ])
             for anchor in ('devices', 'install', 'faq', 'develop', 'features', 'iotcloud',
                            'demos', 'docs', 'releases', 'community', 'm1-mcu', 'm1-mcu-releases'):
                 self.assertIn(f'id="{anchor}"', home)
@@ -236,7 +241,7 @@ class BuildTests(unittest.TestCase):
         for language in ('', 'en/'):
             home = self.out / (language + 'index.html')
             paths = [home, self.out / 'guides/en/index.html'] if language else [home]
-            paths += [self.out / 'guides' / language / (slug + '.html') for slug, *_ in PAGES]
+            paths += [self.out / 'guides' / language / (slug + '.html') for slug, *_ in PAGES if slug != 'release-log']
             for path in paths:
                 text = path.read_text()
                 entries = re.findall(r'<div class="device-doc-sections"[^>]*data-device-sections="([^"]+)"[^>]*>(.*?)</div>', text)
@@ -261,7 +266,6 @@ class BuildTests(unittest.TestCase):
                                 self.assertIn(f'id="{unquote(url.fragment)}"', target.read_text(), href)
                 if path == home:
                     for device in devices:
-                        self.assertIn(f'href="#docs-{device}"', text)
                         self.assertIn(f'id="docs-{device}" open', text)
 
     def test_stock_downloads_use_verified_components_and_reject_tampering(self):
@@ -317,7 +321,7 @@ class BuildTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('demo_navigation', ROOT / 'site/demo_navigation.py')
         navigation = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(navigation)
-        for model in ('tc1', 'm1', 'a1', 'daikin', 'platform'):
+        for model in ('tc1', 'm1', 'a1', 's30-v1b', 'daikin', 'daikin-g3', 'platform'):
             page = self.out / 'demos' / model / 'index.html'
             text = page.read_text()
             self.assertIn('data-demo-home href="../../"', text)
@@ -364,7 +368,11 @@ class BuildTests(unittest.TestCase):
         from pages import SITE_URL
         urls = [element.text for element in ET.parse(self.out / 'sitemap.xml').iter(
             '{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
-        self.assertEqual(len(urls), 3 + 2 * len(PAGES))
+        from build import DOWNLOAD_MODELS
+        self.assertEqual(len(urls), 3 + 2 * (len(PAGES) + len(DOWNLOAD_MODELS) + 4))
+        for prefix in ('', 'en/'):
+            for group in DOWNLOAD_MODELS:
+                self.assertIn(f'{SITE_URL}{prefix}downloads/{group}/', urls)
         for url in urls:
             self.assertTrue(url.startswith(SITE_URL), url)
             relative = url.removeprefix(SITE_URL)
