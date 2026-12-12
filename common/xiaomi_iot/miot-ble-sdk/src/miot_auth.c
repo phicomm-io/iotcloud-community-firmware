@@ -18,22 +18,73 @@ static const char k_psk_login_info[] = "smartcfg-login-info";
 
 /* ================= 底层发送 ================= */
 
-static int n19(const miot_auth_t *a, const uint8_t *d, size_t n)
+enum tx_completion { TX_NONE, TX_PARCEL_RECEIVED, TX_AUTH_FINISHED, TX_LOGGED_IN };
+
+static void finish_parcel(miot_auth_t *a);
+
+static void finish_notify(miot_auth_t *a, enum tx_completion completion)
 {
-    return a->port.notify_0019 ? a->port.notify_0019(a->port.user, d, n) : -1;
+    if (completion != TX_NONE) a->rx_paused = false;
+    switch (completion) {
+    case TX_PARCEL_RECEIVED:
+        finish_parcel(a);
+        break;
+    case TX_LOGGED_IN:
+        a->logged_in = 1;
+        /* fall through */
+    case TX_AUTH_FINISHED:
+        a->state = MIOT_AUTH_ST_IDLE;
+        break;
+    case TX_NONE:
+        break;
+    }
 }
 
-static int result_code(const miot_auth_t *a, uint8_t code)
+static int try_notify(miot_auth_t *a, bool result_channel, const uint8_t *d, size_t n)
+{
+    int (*send)(void *, const uint8_t *, size_t) =
+        result_channel ? a->port.notify_0010 : a->port.notify_0019;
+    return send ? send(a->port.user, d, n) : -1;
+}
+
+static void auth_notify(miot_auth_t *a, bool result_channel, const uint8_t *d,
+                        size_t n, enum tx_completion completion)
+{
+    const size_t capacity = sizeof(a->tx) / sizeof(a->tx[0]);
+    if (a->tx_failed) return;
+    if (completion != TX_NONE) a->rx_paused = true;
+    if (!a->tx_count && try_notify(a, result_channel, d, n) == 0) {
+        finish_notify(a, completion);
+        return;
+    }
+    if (n > sizeof(a->tx[0].data) || a->tx_count == capacity) {
+        a->tx_failed = true;
+        return;
+    }
+    size_t tail = (a->tx_head + a->tx_count) % capacity;
+    memcpy(a->tx[tail].data, d, n);
+    a->tx[tail].len = (uint8_t)n;
+    a->tx[tail].result_channel = result_channel;
+    a->tx[tail].completion = (uint8_t)completion;
+    a->tx_count++;
+}
+
+static void n19(miot_auth_t *a, const uint8_t *d, size_t n)
+{
+    auth_notify(a, false, d, n, TX_NONE);
+}
+
+static void result_code(miot_auth_t *a, uint8_t code, enum tx_completion completion)
 {
     uint8_t f[4] = { code, 0, 0, 0 };      /* ★ 结果码必须发 0x0010 */
-    return a->port.notify_0010 ? a->port.notify_0010(a->port.user, f, sizeof(f)) : -1;
+    auth_notify(a, true, f, sizeof(f), completion);
 }
 
 /* ag2 ACK（status=1 就绪 / 0 收齐确认） */
-static int ag_ack(miot_auth_t *a, uint8_t status)
+static void ag_ack(miot_auth_t *a, uint8_t status, enum tx_completion completion)
 {
     uint8_t f[4] = { 0x00, 0x00, 0x01, status };
-    return n19(a, f, sizeof(f));
+    auth_notify(a, false, f, sizeof(f), completion);
 }
 
 /* channel data 包：[00 00][cmd=2][msgType][payload] —— 业务消息必须包这层，
@@ -58,7 +109,7 @@ static void ag_single(miot_auth_t *a, uint8_t pkg_type, const uint8_t *d, size_t
 
 static void ag_parcel(miot_auth_t *a, uint8_t pkg_type, const uint8_t *d, size_t n)
 {
-    if (n > sizeof(a->tx_buf)) return;
+    if (n > 64) return;
     uint8_t cnt = (uint8_t)((n + 17) / 18);
     if (!cnt) cnt = 1;
     uint8_t start[6] = { 0x00, 0x00, 0x00, pkg_type, cnt, 0x00 };
@@ -216,10 +267,7 @@ static void register_on_cert(miot_auth_t *a, size_t len)
     (void)len;
     registration_event(a, MIOT_REG_CERT_RECEIVED);
     /* 收到云证书必须回 [11 00 00 00]（0x0010），否则 App 一直显示设备初始化 */
-    if (result_code(a, MIOT_AUTH_R_REG_OK) != 0) {
-        return;
-    }
-    a->state = MIOT_AUTH_ST_IDLE;
+    result_code(a, MIOT_AUTH_R_REG_OK, TX_AUTH_FINISHED);
 }
 
 static void ra_on_data(miot_auth_t *a, const uint8_t *d, size_t len)
@@ -324,15 +372,12 @@ static void login_on_app_confirm(miot_auth_t *a, const uint8_t *d, size_t len)
     bool ok = (len >= 32 && memcmp(d, mac, 32) == 0) ||
               (len >= 16 && memcmp(d, mac, 16) == 0);
     if (!ok) {
-        result_code(a, MIOT_AUTH_R_LOGIN_FAIL);          /* 0xE2 → App -52 */
-        a->state = MIOT_AUTH_ST_IDLE;
         a->conf_pending = 0;
+        result_code(a, MIOT_AUTH_R_LOGIN_FAIL, TX_AUTH_FINISHED);
         return;
     }
     a->conf_pending = 0;
-    a->logged_in = 1;
-    a->state = MIOT_AUTH_ST_IDLE;
-    result_code(a, MIOT_AUTH_R_LOGIN_OK);                /* 0x21 → App 连接完成 */
+    result_code(a, MIOT_AUTH_R_LOGIN_OK, TX_LOGGED_IN);
 }
 
 /* ================= legacy PSK =================
@@ -479,7 +524,7 @@ static void psk_on_bind_result(miot_auth_t *a, const uint8_t *d, size_t len)
         a->bound = a->psk_ecdh_ok ? 1 : 0;
     }
     a->psk_state = MIOT_PSK_DONE;
-    result_code(a, MIOT_AUTH_R_REG_OK);        /* 与标准认证同一个 A4 结果通道 */
+    result_code(a, MIOT_AUTH_R_REG_OK, TX_NONE);
 }
 
 /* PSK 收帧总入口（已在 0x0019 解出业务载荷后调用） */
@@ -610,9 +655,22 @@ static bool receiving_certificate(const miot_auth_t *a)
                               a->state == MIOT_AUTH_ST_REG_ENCDATA);
 }
 
+static void finish_parcel(miot_auth_t *a)
+{
+    /* iOS also sends a 379-byte certificate over the fragmented 0x07 channel. */
+    const bool ios_certificate = receiving_certificate(a) &&
+        a->ag_len == 379 && a->ag_got == a->ag_expect;
+    a->ag_expect = 0;
+    if (ios_certificate) {
+        register_on_cert(a, a->ag_len);
+        return;
+    }
+    dispatch_payload(a, a->ag_pkg, a->ag_buf, a->ag_len);
+}
+
 void miot_auth_on_0019(miot_auth_t *a, const uint8_t *d, size_t len)
 {
-
+    if (a->tx_failed || a->rx_paused) return;
     /* ---- 第 1 层：ag2 控制帧 [00 00][type][...] ---- */
     if (len >= 3 && d[0] == 0x00 && d[1] == 0x00) {
         uint8_t type = d[2];
@@ -622,7 +680,7 @@ void miot_auth_on_0019(miot_auth_t *a, const uint8_t *d, size_t len)
             a->ag_got = 0;
             a->ag_last = 0;
             a->ag_len = 0;
-            ag_ack(a, 0x01);
+            ag_ack(a, 0x01, TX_NONE);
             return;
         }
         if (type == 0x01 && len >= 4) {                     /* App 对我们数据的 ACK */
@@ -669,16 +727,7 @@ void miot_auth_on_0019(miot_auth_t *a, const uint8_t *d, size_t len)
         /* ★按帧号判收齐（d[0]==expect 即末帧），不用计数——163B 证书 22 帧
          * 时实测 got 会少 1，导致永远不 ACK、App 干等 3.6s 重发 */
         if (d[0] < a->ag_expect) return;
-        int ack_result = ag_ack(a, 0x00);
-        /* iOS also sends a 379-byte certificate over the fragmented 0x07 channel. */
-        const bool ios_certificate = receiving_certificate(a) &&
-            a->ag_len == 379 && a->ag_got == a->ag_expect && ack_result == 0;
-        a->ag_expect = 0;
-        if (ios_certificate) {
-            register_on_cert(a, a->ag_len);
-            return;
-        }
-        dispatch_payload(a, a->ag_pkg, a->ag_buf, a->ag_len);
+        ag_ack(a, 0x00, TX_PARCEL_RECEIVED);
         return;
     }
 
@@ -703,6 +752,7 @@ void miot_auth_on_0019(miot_auth_t *a, const uint8_t *d, size_t len)
 
 void miot_auth_on_0010(miot_auth_t *a, const uint8_t *d, size_t len)
 {
+    if (a->tx_failed || a->rx_paused) return;
     if (len == 1 && d[0] == MIOT_AUTH_CMD_MTU) {
         /* 通道建链入口：回 mng(code=0) [num][dmtu]。
          * ★dmtu 必须给非 0（实测 num=6 dmtu=18），给 0 会算出负长度测试包，
@@ -736,8 +786,30 @@ void miot_auth_on_0010(miot_auth_t *a, const uint8_t *d, size_t len)
 
 /* ================= 周期轮询 ================= */
 
+static void retry_notifications(miot_auth_t *a, uint32_t now_ms)
+{
+    const size_t capacity = sizeof(a->tx) / sizeof(a->tx[0]);
+    if (a->tx_attempts && (uint32_t)(now_ms - a->tx_retry_ms) < 20) return;
+    while (a->tx_count && !a->tx_failed) {
+        size_t head = a->tx_head;
+        if (try_notify(a, a->tx[head].result_channel, a->tx[head].data,
+                       a->tx[head].len) != 0) {
+            a->tx_retry_ms = now_ms;
+            if (++a->tx_attempts >= 40) a->tx_failed = true;
+            return;
+        }
+        enum tx_completion completion = (enum tx_completion)a->tx[head].completion;
+        a->tx_head = (uint8_t)((head + 1) % capacity);
+        a->tx_count--;
+        a->tx_attempts = 0;
+        finish_notify(a, completion);
+    }
+}
+
 void miot_auth_poll(miot_auth_t *a, uint32_t now_ms)
 {
+    retry_notifications(a, now_ms);
+    if (a->tx_failed || a->tx_count) return;
     /* device info 兜底排期：正常由 App 的测试包回执(code=1)立即触发；
      * 回执不来时 250ms 后自行发出（App 的窗口只有约 990ms，不能更久）。 */
     if (a->chan_ready && !a->info_sent) {
@@ -749,6 +821,7 @@ void miot_auth_poll(miot_auth_t *a, uint32_t now_ms)
             send_device_info(a);
         }
     }
+    if (a->tx_failed || a->tx_count) return;
 
     /* REGISTER 阶段 device info 重发：150ms 后仍停在「等 App 公钥」说明上一
      * 条 notify 手机侧没收到（-55 现场：设备侧 rc=0、App 侧零反应）。重发最多
@@ -807,8 +880,12 @@ void miot_auth_on_disconnect(miot_auth_t *a)
     a->chan_ready = 0;
     a->info_sent = 0;                  /* 新连接要重新交一次 device info */
     a->info_at_ms = 0;
-    a->tx_n = 0;
-    a->tx_i = 0;
+    a->reg_resend_at_ms = 0;
+    a->tx_count = 0;
+    a->tx_head = 0;
+    a->tx_attempts = 0;
+    a->tx_failed = false;
+    a->rx_paused = false;
     memset(a->session, 0, sizeof(a->session));
 
     /* PSK 子状态复位：AUTO 下回到 IDLE（下次由启动帧重新判定），
