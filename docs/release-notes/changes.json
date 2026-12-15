@@ -17572,6 +17572,239 @@
         "reviewed_utc": "2026-12-15",
         "reviewed_content_sha256": "e46b1bbdbe42d775a929d88c0de7bbd0dfcef7bb8bda9c8af55a0669cd7263c1"
       }
+    },
+    {
+      "change_id": "mqtt-reconnect-backoff",
+      "version": "1.1.2-beta.1",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "a1",
+          "tc1",
+          "m1",
+          "s30"
+        ],
+        "variants": [
+          "*"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "弱网下减少 MQTT 重连",
+        "en": "Fewer MQTT retries on unstable networks"
+      },
+      "description": {
+        "zh-CN": "A1、TC1、M1 和 S30M-V1B 在连接反复中断时逐步延长重试间隔，并错开重连时间。连续在线一分钟后恢复快速重连。",
+        "en": "A1, TC1, M1 and S30M-V1B gradually space out and stagger MQTT retries after repeated disconnects. Fast retries resume after one minute online."
+      },
+      "ota_summary": {
+        "zh-CN": "A1、TC1、M1 和 S30M-V1B 在连接反复中断时逐步延长重试间隔，并错开重连时间。连续在线一分钟后恢复快速重连。",
+        "en": "A1, TC1, M1 and S30M-V1B gradually space out and stagger MQTT retries after repeated disconnects. Fast retries resume after one minute online."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.2-beta.1:b001"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "64d12f4a994faff62477e266012605a1f5e4f142",
+          "2507bda4ce258df9acf1042d9d374144d3e62944"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-15",
+        "reviewed_content_sha256": "8d64b9bea3124ed0d8a8e6dc5b64d70d976d7b27406da46ea98b9d05902359b7"
+      }
+    },
+    {
+      "change_id": "daikin-shuse-live-readings",
+      "version": "1.1.2-beta.1",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "bry88aa151k",
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "mi-home"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "修复树色实时读数缺失",
+        "en": "Restore live readings for Shuse"
+      },
+      "description": {
+        "zh-CN": "大金 G1、G2、G3 米家版选择树色 SS006 后，蓝牙登录成功时会补发实时读数，修复米家中只有历史数据的问题。",
+        "en": "Daikin G1, G2 and G3 Mi Home builds resend current readings after Bluetooth login with the Shuse SS006 profile so the app can show live values alongside history."
+      },
+      "ota_summary": {
+        "zh-CN": "大金 G1、G2、G3 米家版选择树色 SS006 后，蓝牙登录成功时会补发实时读数，修复米家中只有历史数据的问题。",
+        "en": "Daikin G1, G2 and G3 Mi Home builds resend current readings after Bluetooth login with the Shuse SS006 profile so the app can show live values alongside history."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.2-beta.1:b002"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "b7dfcef9492664484bdde1b51515f54d9ac73f1f"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-15",
+        "reviewed_content_sha256": "48e6eda1e86c71552df57f38a3fd2358e4319da8a067b0c3eabbf81c42e72267"
+      }
+    },
+    {
+      "change_id": "daikin-mi-home-load",
+      "version": "1.1.2-beta.1",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "bry88aa151k",
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "mi-home"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "减少网页繁忙提示",
+        "en": "Reduce busy responses in the web interface"
+      },
+      "description": {
+        "zh-CN": "大金 G1、G2、G3 米家版降低了网页请求的内存占用。MQTT 消息积压时暂停周期上报，积压消退后发送最新读数。",
+        "en": "Daikin G1, G2 and G3 Mi Home builds use less memory for web requests. They pause periodic reports when MQTT messages back up and send the latest readings once the backlog clears."
+      },
+      "ota_summary": {
+        "zh-CN": "大金 G1、G2、G3 米家版降低了网页请求的内存占用。MQTT 消息积压时暂停周期上报，积压消退后发送最新读数。",
+        "en": "Daikin G1, G2 and G3 Mi Home builds use less memory for web requests. They pause periodic reports when MQTT messages back up and send the latest readings once the backlog clears."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.2-beta.1:b003"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "75eaaf1e3d50a1ab76605461724ce8225f0e7b53",
+          "64d12f4a994faff62477e266012605a1f5e4f142"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-15",
+        "reviewed_content_sha256": "79707e33c9f67cb23cb99080a8ccf9442d431b4b3e6e76da15ea88e4b3926c1d"
+      }
+    },
+    {
+      "change_id": "daikin-g3-screen-save",
+      "version": "1.1.2-beta.1",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "bry88bba15g"
+        ],
+        "variants": [
+          "*"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "修复 G3 屏幕设置保存失败",
+        "en": "Fix repeated G3 screen settings changes"
+      },
+      "description": {
+        "zh-CN": "修复大金 G3 连续修改屏幕设置时保存失败的问题。",
+        "en": "Daikin G3 now saves screen settings reliably when you make several changes in succession."
+      },
+      "ota_summary": {
+        "zh-CN": "修复大金 G3 连续修改屏幕设置时保存失败的问题。",
+        "en": "Daikin G3 now saves screen settings reliably when you make several changes in succession."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.2-beta.1:b004"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "75eaaf1e3d50a1ab76605461724ce8225f0e7b53"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-15",
+        "reviewed_content_sha256": "c0c3c6b785ff67acdc051d0a696e658fa7abfe87c463578c6807ac464ece2f83"
+      }
     }
   ],
   "merges": []
