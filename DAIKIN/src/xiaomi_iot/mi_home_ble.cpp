@@ -60,6 +60,7 @@ size_t frameLen = 0;
 uint32_t frameCounter = 1;
 uint32_t lastAdvMs = 0;
 uint32_t lastSpecMs = 0;
+uint8_t initialSpecReports = 0;
 size_t advSlot = 0;
 std::atomic<bool> enabled{false}, started{false};
 constexpr uint32_t kPhoneWakeMs = 120000;
@@ -185,6 +186,9 @@ int notifyAuthResult(void *, const uint8_t *data, size_t len) {
   // Auth and GATT writes share the lock, including the first encrypted request.
   if (completesLogin && result == 0) {
     miot_device_set_session_keys(&dev, miot_auth_session_keys(&auth));
+    lastSpecMs = 0;
+    // The SS006 app can subscribe after login has already completed.
+    initialSpecReports = productId == kMiHomeBleShuse ? 3 : 0;
     loggedIn = true;
   }
   if (completesRegistration && result == 0 && pending && persistIdentity(&auth.id))
@@ -426,8 +430,12 @@ void miHomeBlePoll(uint32_t now) {
       miBleBackendStop();
       return;
     }
-    if (loggedIn && (lastSpecMs == 0 || now - lastSpecMs >= kSpecGapMs)) {
+    std::lock_guard<std::mutex> lock(authMutex);
+    const uint32_t specGap = initialSpecReports == 2 ? 300 :
+                             initialSpecReports == 1 ? 700 : kSpecGapMs;
+    if (connected && loggedIn && (lastSpecMs == 0 || now - lastSpecMs >= specGap)) {
       lastSpecMs = now;
+      if (initialSpecReports) --initialSpecReports;
       specReport();
     }
     return;
