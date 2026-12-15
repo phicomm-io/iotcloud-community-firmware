@@ -557,6 +557,11 @@ static int session_cycle(void *context) {
             if (rc == MQTT_SUCCESS) rc = feature_mqtt_service(publish_bytes, true);
     return rc;
 }
+static bool session_link_down(void *context) {
+    (void)context;
+    mqtt_state_get(&state);
+    return !state.wifi_connected;
+}
 static bool session_valid(void *context) {
     (void)context;
     m1_config_get(&current);
@@ -614,7 +619,7 @@ static void mqtt_worker(mico_thread_arg_t arg) {
         mico_thread_msleep(1000);
     }
     const ph_mqtt_session_hooks hooks={NULL,session_prepare,session_subscription,
-        session_initial,session_cycle,session_closing,session_event,session_stop,session_initial_ready,session_valid};
+        session_initial,session_cycle,session_closing,session_event,session_stop,session_initial_ready,session_valid,session_link_down};
     ph_mqtt_session_run(&client,&hooks);
     ph_mqtt_owner_end();
 finish:

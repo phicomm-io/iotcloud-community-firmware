@@ -878,28 +878,32 @@
              continue;
          }
          Network network = {0};
-@@ -141,6 +144,7 @@
+@@ -141,6 +144,8 @@
           * Publish it once only after CONNECT, subscriptions and initial setup
           * succeed; a failed publication must prevent a false READY state. */
          bool online = false;
++        uint32_t online_since = 0;
 +        uint32_t acl_at = ph_os_now();
          if (rc == MQTT_SUCCESS && !session_valid(h))
              rc = PH_MQTT_RECONFIGURE;
          if (rc == MQTT_SUCCESS && (!h->initial_ready || h->initial_ready(h->context))) {
-@@ -149,6 +153,7 @@
+@@ -149,7 +154,8 @@
                  rc = PH_MQTT_RECONFIGURE;
              if (rc == MQTT_SUCCESS) {
                  online = true;
+-                attempt = 0;
 +                acl_at = ph_os_now();
-                 attempt = 0;
++                online_since = acl_at;
                  event(h, PH_MQTT_READY, 0);
              }
-@@ -195,15 +200,21 @@
+         }
+@@ -195,15 +201,21 @@
                      break;
                  else {
                      online = true;
+-                    attempt = 0;
 +                    acl_at = ph_os_now();
-                     attempt = 0;
++                    online_since = acl_at;
                      event(h, PH_MQTT_READY, 0);
                  }
              }
@@ -921,25 +925,41 @@
              /* Keep both poll budgets and the product turn on every round.
               * A short positive protocol slice still reads/maintains keepalive;
               * idle owners retain their original pacing. No drain-until-empty. */
-@@ -223,7 +234,7 @@
+@@ -223,7 +235,23 @@
              ph_mqtt_resource_round_end(rc == MQTT_SUCCESS);
              bool active = rc == MQTT_SUCCESS &&
                  (unfinished || (h->initial_ready && !h->initial_ready(h->context)));
 -            mico_thread_msleep(rc == MQTT_SUCCESS && (active || ph_mqtt_work_pending()) ? 10 : 50);
 +            ph_os_sleep(rc == MQTT_SUCCESS && (active || ph_mqtt_work_pending()) ? 10 : 50);
++        }
++        /* Wi-Fi loss and manual edits both invalidate a session. Only an
++         * intentional reconfiguration should bypass the short-session delay. */
++        bool reconfigured = rc == PH_MQTT_RECONFIGURE &&
++            (!h->link_down || !h->link_down(h->context));
++        if (reconfigured || (online && (uint32_t)(ph_os_now() - online_since) >= 60000u))
++            attempt = 0;
++        unsigned delay_ms = mqtt_retry_seconds(attempt) * 1000u;
++        if (attempt < 5) {
++            ++attempt;
++        } else {
++            /* Read the adapter-owned MAC before closing releases the account. */
++            uint32_t seed = ph_os_now();
++            for (const char *p = spec.account->mac; *p; ++p)
++                seed = seed * 33u + (unsigned char)*p;
++            delay_ms -= seed % 3001u;
          }
          /* Result send was completed by poll before a rename is noticed here.
           * Clear callbacks queued for this old session before model cleanup. */
-@@ -239,7 +250,7 @@
+@@ -239,7 +267,7 @@
          event(h, PH_MQTT_STOPPED, rc);
          if (!h->stop || !h->stop(h->context)) {
              ph_mqtt_reconnect();
 -            mico_thread_msleep(mqtt_retry_seconds(attempt < 5 ? attempt++ : 5) *1000);
-+            ph_os_sleep(mqtt_retry_seconds(attempt < 5 ? attempt++ : 5) *1000);
++            ph_os_sleep(delay_ms);
          }
      }
  }
-@@ -256,7 +267,7 @@
+@@ -256,7 +284,7 @@
      memset(client, 0, sizeof(*client));
      int rc = open_session(client, &network, &spec);
      if (rc == MQTT_SUCCESS) {
@@ -948,6 +968,17 @@
          char discovery[MQTT_TOPIC_MAX];
          rc = MQTT_SUCCESS;
          if(account->mode)
+--- a/protocol/mqtt/session.h
++++ b/protocol/mqtt/session.h
+@@ -39,6 +39,8 @@
+     bool(*initial_ready)(void *);
+     /* Owner-only fresh identity/network check, with no lock held over I/O. */
+     bool(*valid)(void *);
++    /* A Wi-Fi loss can invalidate the session without a settings change. */
++    bool(*link_down)(void *);
+ }
+ 
+ ph_mqtt_session_hooks;
 --- a/protocol/mqtt/owner.h
 +++ b/protocol/mqtt/owner.h
 @@ -1,7 +1,7 @@

@@ -226,11 +226,22 @@ void ph_mqtt_session_run(Client *client, const ph_mqtt_session_hooks *h) {
                 (unfinished || (h->initial_ready && !h->initial_ready(h->context)));
             mico_thread_msleep(rc == MQTT_SUCCESS && (active || ph_mqtt_work_pending()) ? 10 : 50);
         }
-        /* A brief READY during a network outage must not reset the backoff.
-         * A deliberate change of connection settings should take effect promptly. */
-        if (rc == PH_MQTT_RECONFIGURE ||
-            (online && (uint32_t)(mico_rtos_get_time() - online_since) >= 60000u))
+        /* Wi-Fi loss and manual edits both invalidate a session. Only an
+         * intentional reconfiguration should bypass the short-session delay. */
+        bool reconfigured = rc == PH_MQTT_RECONFIGURE &&
+            (!h->link_down || !h->link_down(h->context));
+        if (reconfigured || (online && (uint32_t)(mico_rtos_get_time() - online_since) >= 60000u))
             attempt = 0;
+        unsigned delay_ms = mqtt_retry_seconds(attempt) * 1000u;
+        if (attempt < 5) {
+            ++attempt;
+        } else {
+            /* Read the adapter-owned MAC before closing releases the account. */
+            uint32_t seed = mico_rtos_get_time();
+            for (const char *p = spec.account->mac; *p; ++p)
+                seed = seed * 33u + (unsigned char)*p;
+            delay_ms -= seed % 3001u;
+        }
         /* Result send was completed by poll before a rename is noticed here.
          * Clear callbacks queued for this old session before model cleanup. */
         if (rc == PH_MQTT_RECONFIGURE)
@@ -245,16 +256,6 @@ void ph_mqtt_session_run(Client *client, const ph_mqtt_session_hooks *h) {
         event(h, PH_MQTT_STOPPED, rc);
         if (!h->stop || !h->stop(h->context)) {
             ph_mqtt_reconnect();
-            unsigned delay_ms = mqtt_retry_seconds(attempt) * 1000u;
-            if (attempt < 5) {
-                ++attempt;
-            } else {
-                /* Stagger persistent retries across devices without exceeding 30 s. */
-                uint32_t seed = mico_rtos_get_time();
-                for (const char *p = spec.account->mac; *p; ++p)
-                    seed = seed * 33u + (unsigned char)*p;
-                delay_ms -= seed % 3001u;
-            }
             mico_thread_msleep(delay_ms);
         }
     }

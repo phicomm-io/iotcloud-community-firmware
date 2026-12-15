@@ -214,17 +214,19 @@ static int cycle(void *ctx){(void)ctx;cycles++;
  if(multi_session){
   multi_cycles++;
   if(multi_ready==1)return MQTT_FAILURE;
-  if(multi_ready==2){now_ms+=60000u;return MQTT_FAILURE;}
+  if(multi_ready==2)return PH_MQTT_RECONFIGURE; /* Wi-Fi loss */
+  if(multi_ready==3){now_ms+=60000u;return MQTT_FAILURE;}
   /* Keep receiving commands during every telemetry PUBACK. Both business and
    * publication must progress, with no business callback recursion. */
   unsigned before=executions;inject_count=1;int rc=publish();assert(executions==before);
-  if(multi_cycles>=26)multi_done=true;return rc;
+  if(multi_cycles>=27)multi_done=true;return rc;
  }
  return 0;
 }
 static void closing(void *ctx,bool connected,int rc){(void)ctx;(void)rc;assert(connected==(!open_fail));close_events++;if(gate_mode)gate_closed=true;}
 static void event(void *ctx,unsigned e,int rc){(void)ctx;(void)rc;if(e==PH_MQTT_READY){ready_events++;if(multi_session)multi_ready++;}}
 static bool stop(void *ctx){(void)ctx;if(gate_mode)return gate_cancel||gate_closed||cycles>=(gate_mode==10?46u:gate_mode==9?42u:4u)||(gate_mode==3&&cycles>=2);return multi_session?multi_done:cycles>=2 || close_events;}
+static bool link_down(void *ctx){(void)ctx;return multi_session && multi_ready==2;}
 static void sessions(void){
  ph_mqtt_session_hooks h={NULL,prepare,subscription_plan,initial,cycle,closing,event,stop};
  unsigned n=executions,online_before=online_publications,offline_before=offline_publications;
@@ -235,17 +237,18 @@ static void sessions(void){
  assert(!cycles&&close_events==1&&opens==2&&closes==2&&!native_live);
  cycles=close_events=0;subscribe_fail=true;ph_mqtt_session_run(&client,&h);subscribe_fail=false;
  assert(!cycles&&close_events==1&&opens==3&&closes==3&&!native_live);
+ h.link_down=link_down;
  multi_session=true;multi_attempt=multi_ready=multi_cycles=backoff_count=0;
  unsigned before_exec=executions,before_pub=publications,before_open=opens,before_close=closes;
  ph_mqtt_session_run(&client,&h);multi_session=false;
  const unsigned expected[]={1000,2000,4000,8000,15000};
- assert(backoff_count==11);
+ assert(backoff_count==12);
  for(unsigned i=0;i<5;i++)assert(backoffs[i]==expected[i]);
- /* Nine setup failures followed by a short READY, then a stable session. */
- for(unsigned i=5;i<10;i++)assert(backoffs[i]>=27000&&backoffs[i]<=30000);
- assert(backoffs[10]==1000);
- assert(multi_ready==3&&multi_cycles==26&&executions>=before_exec+24&&publications>=before_pub+24);
- assert(opens-before_open==12&&closes-before_close==12&&!native_live);
+ /* Nine setup failures followed by a short READY, Wi-Fi loss and recovery. */
+ for(unsigned i=5;i<11;i++)assert(backoffs[i]>=27000&&backoffs[i]<=30000);
+ assert(backoffs[11]==1000);
+ assert(multi_ready==4&&multi_cycles==27&&executions>=before_exec+24&&publications>=before_pub+24);
+ assert(opens-before_open==13&&closes-before_close==13&&!native_live);
  ph_mqtt_diagnostics diagnostic;ph_mqtt_snapshot(&diagnostic);assert(diagnostic.errors&&diagnostic.reconnects>=10&&!diagnostic.protocol_depth);
 
 }

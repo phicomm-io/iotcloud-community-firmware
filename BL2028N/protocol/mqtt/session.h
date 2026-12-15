@@ -39,6 +39,8 @@ typedef struct {
     bool(*initial_ready)(void *);
     /* Owner-only fresh identity/network check, with no lock held over I/O. */
     bool(*valid)(void *);
+    /* A Wi-Fi loss can invalidate the session without a settings change. */
+    bool(*link_down)(void *);
 }
 
 ph_mqtt_session_hooks;

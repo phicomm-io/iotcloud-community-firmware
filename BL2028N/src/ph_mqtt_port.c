@@ -129,6 +129,10 @@ static void sensor_grant_arrived(MessageData *d) {
  if(bits){bl_lock();if(!bl_ota_pending)(void)bl_sensor_grant(peer,token,(uint32_t)boot);bl_unlock();}
  memset(token,0,sizeof(token));
 }
+static bool session_link_down(void *context) {
+    (void)context;
+    return !Main_IsConnectedToWiFi();
+}
 static bool session_valid(void *unused) {
  (void)unused;bl_lock();bool valid=(bl_connections() & PH_CONN_MQTT)&&!bl_ota_pending&&!bl_wifi_provisioning()&&Main_IsConnectedToWiFi()&&!PH_BL_MqttTlsEnabled()&&port==(unsigned)CFG_GetMQTTPort()&&
  !strcmp(host,CFG_GetMQTTHost())&&!strcmp(user,CFG_GetMQTTUserName())&&!strcmp(password,CFG_GetMQTTPass());bl_unlock();return valid;
@@ -258,7 +262,7 @@ static void owner(beken_thread_arg_t arg) {
  if(!ph_mqtt_startup_wait(&startup,(uint32_t)arg)||!ph_mqtt_owner_init(&account,PH_INPUT_MAX,&owner_thread,accept_message)){bl_mqtt_stopped();rtos_delete_thread(NULL);return;}
  ph_os_store(&initialized,true);
  PH_BOOT_STAGE("mqtt-initialized");
- ph_mqtt_session_hooks hooks={NULL,prepare,subscription,initial,publish_cycle,closing,event,owner_stop,initial_ready,session_valid};
+ ph_mqtt_session_hooks hooks={NULL,prepare,subscription,initial,publish_cycle,closing,event,owner_stop,initial_ready,session_valid,session_link_down};
  ph_mqtt_session_run(&client,&hooks);ph_mqtt_owner_end();workspace=NULL;bl_mqtt_stopped();rtos_delete_thread(NULL);
 }
 bool bl_mqtt_start(void) {

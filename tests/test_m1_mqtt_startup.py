@@ -52,6 +52,7 @@ static void mqtt_status(unsigned s){status=s;}
 static bool ingress_accept(MessageData *d,messageHandler h){return accept(d,h);}
 static bool session_initial_ready(void *ctx){(void)ctx;return true;}
 static bool session_valid(void *ctx){(void)ctx;return true;}
+static bool session_link_down(void *ctx){(void)ctx;return false;}
 static void mico_rtos_delete_thread(void *t){assert(!t);deleted++;}
 static int mico_rtos_create_thread(mico_thread_t *out,unsigned priority,const char *name,
  void (*worker)(mico_thread_arg_t),unsigned bytes,mico_thread_arg_t arg){

@@ -144,6 +144,7 @@ void ph_mqtt_session_run(Client *client, const ph_mqtt_session_hooks *h) {
          * Publish it once only after CONNECT, subscriptions and initial setup
          * succeed; a failed publication must prevent a false READY state. */
         bool online = false;
+        uint32_t online_since = 0;
         uint32_t acl_at = ph_os_now();
         if (rc == MQTT_SUCCESS && !session_valid(h))
             rc = PH_MQTT_RECONFIGURE;
@@ -154,7 +155,7 @@ void ph_mqtt_session_run(Client *client, const ph_mqtt_session_hooks *h) {
             if (rc == MQTT_SUCCESS) {
                 online = true;
                 acl_at = ph_os_now();
-                attempt = 0;
+                online_since = acl_at;
                 event(h, PH_MQTT_READY, 0);
             }
         }
@@ -201,7 +202,7 @@ void ph_mqtt_session_run(Client *client, const ph_mqtt_session_hooks *h) {
                 else {
                     online = true;
                     acl_at = ph_os_now();
-                    attempt = 0;
+                    online_since = acl_at;
                     event(h, PH_MQTT_READY, 0);
                 }
             }
@@ -236,6 +237,22 @@ void ph_mqtt_session_run(Client *client, const ph_mqtt_session_hooks *h) {
                 (unfinished || (h->initial_ready && !h->initial_ready(h->context)));
             ph_os_sleep(rc == MQTT_SUCCESS && (active || ph_mqtt_work_pending()) ? 10 : 50);
         }
+        /* Wi-Fi loss and manual edits both invalidate a session. Only an
+         * intentional reconfiguration should bypass the short-session delay. */
+        bool reconfigured = rc == PH_MQTT_RECONFIGURE &&
+            (!h->link_down || !h->link_down(h->context));
+        if (reconfigured || (online && (uint32_t)(ph_os_now() - online_since) >= 60000u))
+            attempt = 0;
+        unsigned delay_ms = mqtt_retry_seconds(attempt) * 1000u;
+        if (attempt < 5) {
+            ++attempt;
+        } else {
+            /* Read the adapter-owned MAC before closing releases the account. */
+            uint32_t seed = ph_os_now();
+            for (const char *p = spec.account->mac; *p; ++p)
+                seed = seed * 33u + (unsigned char)*p;
+            delay_ms -= seed % 3001u;
+        }
         /* Result send was completed by poll before a rename is noticed here.
          * Clear callbacks queued for this old session before model cleanup. */
         if (rc == PH_MQTT_RECONFIGURE)
@@ -250,7 +267,7 @@ void ph_mqtt_session_run(Client *client, const ph_mqtt_session_hooks *h) {
         event(h, PH_MQTT_STOPPED, rc);
         if (!h->stop || !h->stop(h->context)) {
             ph_mqtt_reconnect();
-            ph_os_sleep(mqtt_retry_seconds(attempt < 5 ? attempt++ : 5) *1000);
+            ph_os_sleep(delay_ms);
         }
     }
 }
