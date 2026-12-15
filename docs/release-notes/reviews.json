@@ -5989,6 +5989,54 @@
       ],
       "status": "approved",
       "reason": "Reviewed both languages against the linked firmware changes."
+    },
+    "v1.1.2-beta.1:b001": {
+      "block_sha256": "d64215302181c886b61b530ec0567aa8ccdf268c73a84f0d0ffe474c09c33c9e",
+      "release_sha256": "da9f9d360e7e76e08a271a7e9370654cbe00d11f7edd39bfdfd42080fe9f2a51",
+      "basis": [
+        "v1.1.2-beta.1:b001"
+      ],
+      "change_refs": [
+        "mqtt-reconnect-backoff@1.1.2-beta.1"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the linked firmware changes."
+    },
+    "v1.1.2-beta.1:b002": {
+      "block_sha256": "bd45ae4a771616408df299b92aae5f390a2364339f4defa7ea6230cfbbaa48d3",
+      "release_sha256": "da9f9d360e7e76e08a271a7e9370654cbe00d11f7edd39bfdfd42080fe9f2a51",
+      "basis": [
+        "v1.1.2-beta.1:b002"
+      ],
+      "change_refs": [
+        "daikin-shuse-live-readings@1.1.2-beta.1"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the linked firmware changes."
+    },
+    "v1.1.2-beta.1:b003": {
+      "block_sha256": "7004c62d5c60574587496d229b147b6dd035e40a4c3d6538d559db8ebd4c6720",
+      "release_sha256": "da9f9d360e7e76e08a271a7e9370654cbe00d11f7edd39bfdfd42080fe9f2a51",
+      "basis": [
+        "v1.1.2-beta.1:b003"
+      ],
+      "change_refs": [
+        "daikin-mi-home-load@1.1.2-beta.1"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the linked firmware changes."
+    },
+    "v1.1.2-beta.1:b004": {
+      "block_sha256": "8fc17277593c131998cc77ffe8904025fed97050180f9d23a2c53299bf8d81b7",
+      "release_sha256": "da9f9d360e7e76e08a271a7e9370654cbe00d11f7edd39bfdfd42080fe9f2a51",
+      "basis": [
+        "v1.1.2-beta.1:b004"
+      ],
+      "change_refs": [
+        "daikin-g3-screen-save@1.1.2-beta.1"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the linked firmware changes."
     }
   }
 }
