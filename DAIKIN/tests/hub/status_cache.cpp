@@ -40,7 +40,8 @@ static DynamicJsonDocument config(16384);
 static iotcloud::HubService hubService(config);
 static bool hubReady(){return !hubRestoring&&!configRecovery&&hubService.ready();}
 static constexpr unsigned MALLOC_CAP_INTERNAL=2048,MALLOC_CAP_8BIT=4;
-static size_t heap_caps_get_free_size(unsigned){return 200000;}
+static size_t freeBytes=200000;
+static size_t heap_caps_get_free_size(unsigned){return freeBytes;}
 static size_t heap_caps_get_largest_free_block(unsigned){return 60000;}
 static size_t heap_caps_get_minimum_free_size(unsigned){return 150000;}
 // Hardware/SDK boundaries supply ordinary fixed state, not replacement JSON.
@@ -134,12 +135,36 @@ static void screenServicesStatus(JsonObject screen){
 static DynamicJsonDocument screenSavedSettings(1024),delivered(1536);
 static uint32_t screenSettingsSession=0;
 static unsigned screenTail=0,screenHead=0;
-static const char *screenApplySettings(JsonObjectConst params,JsonObject){screenSavedSettings.set(params);return "accepted";}
+static bool screenStoreAvailable=true,saveOk=true;
+static bool screenSave(){return saveOk;}
+static struct {String wire;uint32_t at;} screenQueue[12];
+static bool screenBuildDelivery(const String &,JsonDocument &doc,String &wire){return serializeJson(doc,wire)>0;}
 static void screenGetSettings(JsonObject out){out["saved_settings"]=screenSavedSettings;}
 static String screenRoot(){return "SENSOR/AABBCCDDEEFF";}
 static bool screenDelivery(const String &,JsonDocument &doc,unsigned){return delivered.set(doc);}
-#include "screen_settings.inc"
 #include "screen_restore.inc"
+#include "screen_settings.inc"
+static void repeatedSettings(){
+ DynamicJsonDocument params(1024),reply(1024);
+ screenSavedSettings["ipbox_push"]=true;
+ size_t used=0;
+ for(unsigned i=0;i<100;i++){
+  assert(!deserializeJson(params,R"({"display":{"luminance":0,"data_type":0,"power_screen_time":2,"battery_screen_time":1}})"));
+  params["display"]["luminance"]=i;
+  assert(!strcmp(screenSettings("screen.settings.set",params.as<JsonObjectConst>(),reply.to<JsonObject>()),"accepted"));
+  params.clear();
+  assert(screenSavedSettings["display"]["luminance"]==i&&screenSavedSettings["ipbox_push"]==true);
+  if(i)assert(screenSavedSettings.memoryUsage()==used);
+  used=screenSavedSettings.memoryUsage();
+  screenHead=screenTail;screenPendingCode=0;
+ }
+ std::printf("100 settings changes, stable saved pool %u/1024\n",unsigned(used));
+ saveOk=false;params["ipbox_push"]=false;
+ assert(!strcmp(screenSettings("screen.settings.set",params.as<JsonObjectConst>(),reply.to<JsonObject>()),"storage_error"));
+ assert(screenHead==screenTail&&screenSavedSettings["ipbox_push"]==true);
+ assert(screenSavedSettings["display"]["luminance"]==99);
+ saveOk=true;screenSavedSettings.clear();screenPendingToken="";
+}
 static void tvocSettingsValidationAndReplay(){
  DynamicJsonDocument params(256),reply(2048);
  for(int value:{-1,1,15,60}){
@@ -385,6 +410,7 @@ int main(){
  telemetryKeepsPublication();
  tvocMeasurementWarmup();
  tvocSettingsValidationAndReplay();
+ repeatedSettings();
 #endif
  config["device"]["name"]="changed";invalidateBusinessStatusCache();
  String invalidated;assert(!businessReadSnapshot.copy(invalidated,clockMs));
@@ -420,6 +446,19 @@ int main(){
  });
  owner.join();scratchMutex.unlock();
  assert(pollBusinessStatusCache(clockMs)&&businessStatusBuilds==builds+1);
+ // Only the JSON pool fits. A live snapshot remains readable, then its
+ // buffer can be reused for a fresh sample once the lease has expired.
+ freeBytes=7000;
+ const char *previous=cachedBusinessState().c_str();
+ readings[PM25].set(58,clockMs);
+ assert(!pollBusinessStatusCache(clockMs)&&businessStatusBuildFailure==3);
+ String stillLive;assert(businessReadSnapshot.copy(stillLive,clockMs));
+ clockMs+=2001;
+ assert(pollBusinessStatusCache(clockMs)&&businessStatusBuildFailure==0);
+ assert(previous==cachedBusinessState().c_str());
+ assert(!deserializeMsgPack(doc,cachedBusinessState().c_str(),cachedBusinessState().length()));
+ assert(doc["sensors"]["pm25"]["value"]==58&&doc["snapshot_uptime_ms"]==clockMs);
+ freeBytes=200000;
 #endif
  httpReads();largeEncodedRead();concurrentCopies();
 }

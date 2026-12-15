@@ -11,9 +11,7 @@ static bool screenConfigStartupAuto(JsonObjectConst doc,bool &enabled) {
   enabled=doc["startup_auto_resume"].as<bool>();return true;
 }
 
-// Layout text stays owned by the caller through serialization. Count the
-// actual live records and copied JSON trees instead of reserving 40 KiB for
-// every save, even when both reminder arrays are empty.
+// Include the final layout key, live reminders and copied JSON trees.
 static size_t screenConfigCapacity(const JsonDocument &weather,
                                    const JsonDocument &settings,
                                    const reminder_schedule &schedule,
@@ -32,7 +30,7 @@ static size_t screenConfigCapacity(const JsonDocument &weather,
   }
   return capacity;
 }
-static bool screenConfigDocument(JsonDocument &doc, const char *layout,
+static bool screenConfigDocument(JsonDocument &doc,
                                  const JsonDocument &weather,
                                  const JsonDocument &settings,
                                  const reminder_schedule &schedule,
@@ -41,7 +39,6 @@ static bool screenConfigDocument(JsonDocument &doc, const char *layout,
                                  bool startupAuto = true) {
   doc["schema"] = 2;
   doc["startup_auto_resume"] = startupAuto;
-  doc["layout"] = layout;
   if (policy) doc["policy"] = policy;
   if (appearance) doc["appearance"] = appearance;
   doc["weather"] = weather;

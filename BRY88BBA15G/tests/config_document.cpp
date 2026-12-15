@@ -19,6 +19,15 @@ static bool eraseFlash(void *, uint32_t at, size_t n) {
   assert(at+n <= sizeof(flash) && !(at%4096) && !(n%4096));
   std::memset(flash+at, 255, n); return true;
 }
+static bool writeLayout(ScreenConfigWriter &writer) {
+  uint8_t chunk[256];
+  std::memset(chunk, 'A', sizeof(chunk));
+  for (size_t at = 0; at < screenLayoutTextBytes; at += sizeof(chunk)) {
+    size_t n = std::min(sizeof(chunk), screenLayoutTextBytes - at);
+    if (writer.write(chunk, n) != n) return false;
+  }
+  return true;
+}
 int main() {
   std::memset(flash, 255, sizeof(flash));
   bry_store store = {};
@@ -59,15 +68,16 @@ int main() {
     }
     size_t capacity = screenConfigCapacity(weather, settings, schedule, notices);
     DynamicJsonDocument doc(capacity);
-    assert(screenConfigDocument(doc, layout.c_str(), weather, settings,
+    assert(screenConfigDocument(doc, weather, settings,
                                  schedule, notices, policy.c_str(), appearance.c_str()));
     assert(doc["rules"].size() == count && doc["notices"].size() == count);
     assert(doc["settings"]["display"]["luminance"] == 0);
     assert(doc["weather"]["key"].as<std::string>() == std::string(256, 'k'));
     std::string wire;
+    doc["layout"] = layout.c_str();
     assert(serializeMsgPack(doc, wire) == measureMsgPack(doc));
     assert(wire.size() <= 48 * 1024);
-    assert(screenPersistConfig(&store, doc));
+    assert(screenPersistConfig(&store, doc, writeLayout));
     size_t persistedSize = 0;
     assert(bry_store_load(&store, nullptr, 0, &persistedSize));
     assert(persistedSize == wire.size());
@@ -83,7 +93,13 @@ int main() {
     bool automatic=false;
     assert(screenConfigStartupAuto(restored.as<JsonObjectConst>(),automatic)&&automatic);
     doc["startup_auto_resume"]=false;
-    assert(screenPersistConfig(&store,doc));
+    assert(!screenPersistConfig(&store, doc, [](ScreenConfigWriter &writer) {
+      writer.write(42);
+      return false;
+    }));
+    assert(bry_store_load(&store, &persisted[0], persisted.size(), &persistedSize));
+    assert(persisted == wire);
+    assert(screenPersistConfig(&store, doc, writeLayout));
     assert(bry_store_load(&store,nullptr,0,&persistedSize));persisted.resize(persistedSize);
     assert(bry_store_load(&store,&persisted[0],persisted.size(),&persistedSize));
     restored.clear();assert(!deserializeMsgPack(restored,persisted));
@@ -101,7 +117,7 @@ int main() {
     if (!count) assert(capacity < 4096);
     assert(capacity < 40948);
     StaticJsonDocument<1> unavailable;
-    assert(!screenConfigDocument(unavailable, layout.c_str(), weather, settings,
+    assert(!screenConfigDocument(unavailable, weather, settings,
                                   schedule, notices, policy.c_str(), appearance.c_str()));
     std::printf("PASS real config composer: %u records each, capacity=%zu, "
                 "binary bytes=%zu, complete restore\n", count, capacity, wire.size());

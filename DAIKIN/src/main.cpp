@@ -618,6 +618,8 @@ void loop(){
   if(udpRunning){pollSessions();pollLanPairing();pollLanBusiness();}
   if(!connectionsPaused&&businessStatusInvalid)pollBusinessStatusCache(now);
   if(webPending){
+    // Retire any earlier timed-out reply before allocating command pools.
+    { String previous(std::move(webResult)); }
     if(webAuthRequired&&!localAuthContextValid(&webAuthContext)){
       webResult="{\"code\":\"unauthorized\"}";
 #ifdef IOTCLOUD_HUB
@@ -628,6 +630,7 @@ void loop(){
     if(webOperation==3){if(otaActive){hubHttpStatus=503;webResult="{\"code\":\"busy\"}";}else hubApiExecute();}else
 #endif
     webResult=otaActive?"{\"code\":\"busy\",\"message\":\"OTA active\"}":webOperation?backupExecute():execute(webBody);}
+    { String consumed(std::move(webBody)); }
     portENTER_CRITICAL(&webMux);webPending=false;
 #ifdef IOTCLOUD_HUB
     webDone=!hubHttpDeferred;

@@ -1,8 +1,8 @@
 """Production business status event cache and numbered diagnostics.
 
-No allocator failures or protocol faults are injected. The board/SDK I/O edges
-use fixed normal values; WString.cpp is copied unchanged into the temporary
-host build so its quoted Arduino includes can resolve to the host adapters.
+The board/SDK I/O edges supply fixed values and a reduced heap budget.
+WString.cpp is copied unchanged into the temporary host build
+so its quoted Arduino includes can resolve to the host adapters.
 """
 import os
 from pathlib import Path
@@ -94,7 +94,7 @@ char *dtostrf(double,int,unsigned int,char*);
         (temp / 'public_read.inc').write_text(section(src / 'http.inc', 'static bool publicReadCommand(', 'static esp_err_t commandHandler('))
         (temp / 'account_scope.inc').write_text(section(src / 'mqtt.inc', 'static String mqttAccountScope(', 'static void discovery('))
         (temp / 'screen_settings.inc').write_text(section(ROOT / 'BRY88BBA15G/runtime.inc', 'static bool screenTime(', 'static void screenMeasurements('))
-        (temp / 'screen_restore.inc').write_text(section(ROOT / 'BRY88BBA15G/screen_services.inc', 'static void screenRestoreSettings(', 'static void screenLoad('))
+        (temp / 'screen_restore.inc').write_text(section(ROOT / 'BRY88BBA15G/screen_services.inc', 'static const char *screenApplySettings(', 'static void screenLoad('))
         (temp / 'screen_status.inc').write_text(section(ROOT / 'BRY88BBA15G/runtime.inc', 'static int screenTvocWarmup(', 'static bool screenTime('))
         shutil.copyfile(src / 'diagnostics_ids.h', temp / 'diagnostics_ids.h')
         shutil.copyfile(src / 'indicators.inc', temp / 'indicators.inc')

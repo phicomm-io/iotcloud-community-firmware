@@ -36,12 +36,22 @@ static esp_err_t loginHandler(httpd_req_t *req){
      (phv_get(&root,"username",&value)&&!phv_equal_text(&value,"admin"))||!phv_get(&root,"password",&value)||!phv_text(&value,password,sizeof(password)))return jsonResponse(req,"400 Bad Request","{\"code\":\"invalid_params\"}");
   char token[33]={};auto result=localAuthReady&&!configRecovery?ph_auth_http_login_result(&localAuth,password,token):PH_AUTH_LOGIN_BUSY;memset(password,0,sizeof(password));
   if(result!=PH_AUTH_LOGIN_OK)return jsonResponse(req,result==PH_AUTH_LOGIN_BUSY?"503 Service Unavailable":"401 Unauthorized",result==PH_AUTH_LOGIN_BUSY?"{\"code\":\"busy\"}":"{\"code\":\"unauthorized\"}");
-  if(*token)httpd_resp_set_hdr(req,"X-IotCloud-Session",token);
-  // The login result owns this decision. A later password change must not
-  // turn a stateless result into a purported authenticated session.
-  DynamicJsonDocument reply(768);reply["code"]="ok";reply["data"]["token"]=token;reply["data"]["password_required"]=*token!=0;reply["data"]["expires_in"]=1800;String wire;serializeWireMP(reply,wire);
+  StaticJsonDocument<256> reply;
+  reply["code"]="ok";reply["data"]["token"]=token;
+  reply["data"]["password_required"]=*token!=0;reply["data"]["expires_in"]=1800;
+  String wire;
+  const bool ready=!reply.overflowed()&&serializeWireMP(reply,wire);
+  if(ready&&*token)httpd_resp_set_hdr(req,"X-IotCloud-Session",token);
   // IDF borrows the token header until httpd_resp_send finishes.
-  const esp_err_t sent=jsonResponse(req,"200 OK",wire);
+  const esp_err_t sent=ready?jsonResponse(req,"200 OK",wire):
+      jsonResponse(req,"503 Service Unavailable","{\"code\":\"busy\"}");
+  if(*token&&(!ready||sent!=ESP_OK)){
+    // A failed login reply must not occupy one of the four slots for 30 min.
+    char header[40]="Bearer ";
+    memcpy(header+7,token,sizeof(token));
+    ph_auth_http_logout(&localAuth,header);
+    memset(header,0,sizeof(header));
+  }
   memset(token,0,sizeof(token));return sent;
 }
 static esp_err_t logoutHandler(httpd_req_t *req){
@@ -105,14 +115,15 @@ static esp_err_t commandHandler(httpd_req_t *req){
   if(fullHttp&&!otaActive&&publicReadCommand(body,response))return jsonResponse(req,response.startsWith("{")?"503 Service Unavailable":"200 OK",response);
   if(webPending||!webDone)return jsonResponse(req,"503 Service Unavailable","{\"code\":\"busy\",\"message\":\"Command still pending\"}");
   if(!captureWebAuthorization(req))return ESP_OK;
-  webOperation=0;webBody=body;webDone=false;
+  webOperation=0;webBody=std::move(body);webDone=false;
   portENTER_CRITICAL(&webMux);webPending=true;portEXIT_CRITICAL(&webMux);
   const uint32_t started=millis();
   while(!webDone){
     if(uint32_t(millis()-started)>=10000)return jsonResponse(req,"503 Service Unavailable","{\"code\":\"timeout\",\"message\":\"Command timed out; query state before retrying\"}");
     delay(1);
   }
-  return jsonResponse(req,"200 OK",webResult);
+  response=std::move(webResult);
+  return jsonResponse(req,"200 OK",response);
 }
 static String backupExecute(){
 #ifdef IOTCLOUD_HUB

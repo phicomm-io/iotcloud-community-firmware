@@ -218,14 +218,8 @@ static void screenStatus(JsonObject out) {
   const int tvocWarmup = screenTvocWarmup(millis());
   if (tvocWarmup < 0) out["tvoc_warmup_seconds_remaining"] = nullptr;
   else out["tvoc_warmup_seconds_remaining"] = tvocWarmup;
-  out.remove("co2_diagnostics");
-  out.remove("climate_compensation");
   out["indicator_rules_supported"] = false;
   out["button_pressed"] = nullptr;
-  out.remove("indicator_rules");
-  out.remove("indicator_modes");
-  out.remove("indicator_rules_custom");
-  out.remove("system_indicator");
   JsonObject s = out.createNestedObject("screen");
   s["mcu_version"] = screenMcuVersion;
   s["gallery_version"] = screenGalleryVersion;

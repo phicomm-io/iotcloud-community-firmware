@@ -205,18 +205,15 @@ static bool screenUnbase64(JsonVariantConst v, uint8_t *p, size_t cap,
   used = 0;
   return mbedtls_base64_decode(p, cap, &used, (const uint8_t *)s, n) == 0;
 }
-static String screenSceneBase64() {
-  String result;
-  const size_t total = (SCENE_BYTES + 2) / 3 * 4;
-  if (!result.reserve(total)) return String();
+static bool screenWriteLayout(ScreenConfigWriter &writer) {
   uint8_t input[192], output[257];
   for (size_t at = 0; at < SCENE_BYTES; at += sizeof(input)) {
     size_t count = min(sizeof(input), size_t(SCENE_BYTES - at)), used = 0;
     if (!screenSceneWire.read(at, input, count) ||
         mbedtls_base64_encode(output, sizeof(output), &used, input, count) ||
-        !result.concat((const char *)output, used)) return String();
+        writer.write(output, used) != used) return false;
   }
-  return result;
+  return true;
 }
 static bool screenSave() {
   if (!screenStoreAvailable || !screenStoreMutex)
@@ -227,14 +224,6 @@ static bool screenSave() {
   }
   screenStorageError = "config_layout_encode";
   if (!screenSceneWire.prepare(screenScene)) {
-    xSemaphoreGive(screenStoreMutex);
-    return false;
-  }
-  String layout = screenSceneBase64();
-  // A String allocation failure must not commit an empty layout under a
-  // valid record CRC. Keep the prior slot intact under TLS heap pressure.
-  screenStorageError = "config_layout_allocation";
-  if (layout.length() != 4 * ((scene_wire_size(&screenScene) + 2) / 3)) {
     xSemaphoreGive(screenStoreMutex);
     return false;
   }
@@ -261,20 +250,13 @@ static bool screenSave() {
     return false;
   }
   screenStorageError = "config_document_overflow";
-  if (!screenConfigDocument(doc, layout.c_str(), screenWeatherConfig,
+  if (!screenConfigDocument(doc, screenWeatherConfig,
                             screenSavedSettings, screenSchedule, screenNotices, policy.c_str(), appearance.c_str(), screenStartupAuto)) {
     xSemaphoreGive(screenStoreMutex);
     return false;
   }
-  /* Stream to the inactive slot, then commit its header and verify readback.
-   * No second complete record allocation competes with SCN3 or TLS buffers. */
-  const size_t size = measureMsgPack(doc);
-  screenStorageError = "config_record_size";
-  bool ok = false;
-  if (!doc.overflowed() && size && size <= BRY_CONFIG_LIMIT) {
-    screenStorageError = "config_record_write";
-    ok = screenPersistConfig(&screenStore, doc);
-  }
+  screenStorageError = "config_record_write";
+  bool ok = screenPersistConfig(&screenStore, doc, screenWriteLayout);
   if (ok) screenStorageError = "";
   xSemaphoreGive(screenStoreMutex);
   return ok;
@@ -286,22 +268,29 @@ static const char *screenApplySettings(JsonObjectConst params,
   bool durable = screenStoreAvailable;
   if (screenBridge.extended && !durable)
     return "storage_error";
-  DynamicJsonDocument previous(1024);
-  DynamicJsonDocument doc(1024);
-  if (previous.capacity() != 1024 || doc.capacity() != 1024 ||
-      !previous.set(screenSavedSettings))
-    return "busy";
   String token = "iotcloud-settings-" + String(millis());
-  doc["client_token"] = token;
-  doc["data"] = params;
   String wire;
-  if (!screenBuildDelivery(screenRoot() + "/mqtt/service/set", doc, wire))
-    return "busy";
+  {
+    DynamicJsonDocument doc(1024);
+    if (!doc.capacity() || !token.length()) return "busy";
+    doc["client_token"] = token;
+    doc["data"] = params;
+    if (!screenBuildDelivery(screenRoot() + "/mqtt/service/set", doc, wire))
+      return "busy";
+  }
   if (durable) {
+    // Replacing nested objects in place would consume the monotonic pool on
+    // every save. Rebuild only the live keys and keep the old tree for rollback.
+    DynamicJsonDocument next(1024);
+    if (!next.capacity()) return "busy";
+    for (JsonPairConst pair : screenSavedSettings.as<JsonObjectConst>())
+      if (!params.containsKey(pair.key())) next[pair.key()] = pair.value();
     for (JsonPairConst pair : params)
-      screenSavedSettings[pair.key()] = pair.value();
-    if (screenSavedSettings.overflowed() || !screenSave()) {
-      screenSavedSettings.set(previous);
+      next[pair.key()] = pair.value();
+    if (next.overflowed()) return "storage_error";
+    std::swap(screenSavedSettings, next);
+    if (!screenSave()) {
+      std::swap(screenSavedSettings, next);
       return "storage_error";
     }
   }

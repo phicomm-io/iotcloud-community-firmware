@@ -18,6 +18,12 @@ class HttpReadSnapshot {
   bool hasDeadline_=false;
   std::atomic<uint32_t> unavailable_{0},expired_{0},contended_{0},allocationFailed_{0};
   String data_;
+  bool leaseExpired(uint32_t now)const{
+    return int32_t(now-checkedAt_.load(std::memory_order_acquire))>2000;
+  }
+  bool sampleExpired(uint32_t now)const{
+    return hasDeadline_&&int32_t(now-validUntil_)>=0;
+  }
 #ifndef IOTCLOUD_HUB
   SemaphoreHandle_t scratch_=nullptr;
 #endif
@@ -54,10 +60,22 @@ public:
     if(!mutex_||xSemaphoreTake(mutex_,0)!=pdTRUE)return false;
     // Arduino String move assignment can copy and free a reusable buffer.
     // Retire the old string first so all heap releases happen after unlock.
-    previousData=std::move(data_);
+    if(data_.length())previousData=std::move(data_);
     data_=std::move(data);hasDeadline_=freshFor!=0;validUntil_=now+freshFor;refresh(now);
     valid_.store(true,std::memory_order_release);xSemaphoreGive(mutex_);return true;
   }
+#ifdef IOTCLOUD_BRY88_SCREEN
+  // Owner holds the scratch slot. Only take a buffer HTTP cannot serve any
+  // more, and keep the actual encoding outside the publication lock.
+  void reclaimExpired(String &wire,uint32_t now){
+    if(!mutex_||xSemaphoreTake(mutex_,0)!=pdTRUE)return;
+    if(!valid_.load(std::memory_order_acquire)||leaseExpired(now)||sampleExpired(now)){
+      invalidate();
+      if(data_.length())wire=std::move(data_);
+    }
+    xSemaphoreGive(mutex_);
+  }
+#endif
   bool copyHttp(String &out){
     // MessagePack map16 {code: ok, data: ...}, including the zero count byte.
     static const char prefix[]={char(0xde),0,2,char(0xa4),'c','o','d','e',char(0xa2),'o','k',char(0xa4),'d','a','t','a',0};
@@ -85,10 +103,10 @@ public:
     // capture, so a negative signed age means a newer publication, not expiry.
     // Use the same wrap-safe half-range clock ordering as the owner deadlines.
     if(!valid_.load(std::memory_order_acquire)){++unavailable_;return false;}
-    if(int32_t(now-checkedAt_.load(std::memory_order_acquire))>2000){++expired_;return false;}
+    if(leaseExpired(now)){++expired_;return false;}
     if(!mutex_||xSemaphoreTake(mutex_,1)!=pdTRUE){++contended_;return false;}
     // Refreshing the owner lease cannot extend any sample's validity.
-    if(hasDeadline_&&int32_t(now-validUntil_)>=0){++expired_;xSemaphoreGive(mutex_);return false;}
+    if(sampleExpired(now)){++expired_;xSemaphoreGive(mutex_);return false;}
     bool ok=valid_.load(std::memory_order_acquire)&&data_.length()&&out.reserve(prefixLength+data_.length());
     if(ok){
       out="";

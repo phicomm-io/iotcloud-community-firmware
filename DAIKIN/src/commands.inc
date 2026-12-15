@@ -25,6 +25,8 @@ static void buildBusinessState(JsonObject out,uint32_t now){
   out["snapshot_uptime_ms"]=now;
   out["model"]="daikin";out["firmware_variant"]=DAIKIN_VARIANT;out["hardware_model"]=hardwareModel;out["pm_sensor"]=pmModel;
   out["migration_state"]=configRecovery?"confirmation_required":"ready";out["language"]=config["device"]["language"]|"zh-CN";out["name"]=daikin::productName(config["device"]["name"].as<const char *>());out["device_id"]=deviceId;out["version"]=version;
+#ifndef IOTCLOUD_BRY88_SCREEN
+  // Skip unsupported fields on G3. Removing them later still consumes pool slots.
   out["co2_warmup_seconds_remaining"]=!co2Module.warmed&&now<180000?(180000-now+999)/1000:0;
 #ifdef IOTCLOUD_DAIKIN_G1
   out["voc_warmup_seconds_remaining"]=gas.warmupSeconds(now);
@@ -40,11 +42,7 @@ static void buildBusinessState(JsonObject out,uint32_t now){
   JsonObject climate=out.createNestedObject("climate_compensation");
   climate["temperature_offset"]=config["climate"]["temperature_offset"]|daikin::defaultTemperatureOffset;
   climate["humidity_offset"]=config["climate"]["humidity_offset"]|daikin::defaultHumidityOffset;
-  out["button_pressed"]=
-#ifdef IOTCLOUD_BRY88_SCREEN
-  false;
-#else
-  digitalRead(daikin::buttonPin)==LOW;
+  out["button_pressed"]=digitalRead(daikin::buttonPin)==LOW;
 #endif
   out["wifi_connected"]=WiFi.status()==WL_CONNECTED;out["ssid"]=config["wifi"]["ssid"]|"";
   out["ip"]=(WiFi.status()==WL_CONNECTED?WiFi.localIP():WiFi.softAPIP()).toString();out["rssi"]=WiFi.RSSI();
@@ -68,7 +66,9 @@ static void buildBusinessState(JsonObject out,uint32_t now){
   power["timezone_minutes"]=config["pm_power"]["timezone_minutes"]|480;
 #endif
   out["formaldehyde_present"]=hchoPresent;out["indicator_enabled"]=indicator;
+#ifndef IOTCLOUD_BRY88_SCREEN
   indicatorStatus(out,now);
+#endif
 #ifdef IOTCLOUD_HUB
   JsonObject hub=out.createNestedObject("hub");hub["ready"]=hubReady();hub["account_set"]=hubService.ready();hub["username"]=hubService.user();
 #endif
@@ -167,6 +167,7 @@ static bool pollBusinessStatusCache(uint32_t now){
     if(next.samples[i].valid)freshFor=std::min(freshFor,next.samples[i].max_age_ms-uint32_t(now-next.samples[i].at));
   }
   businessStatusReady=false;
+  String wire;
 #ifndef IOTCLOUD_HUB
   // Defer to the next loop if a reply is being assembled. Updates coalesce.
   HttpReadSnapshot::ScratchSlot slot(businessReadSnapshot,0);
@@ -175,9 +176,12 @@ static bool pollBusinessStatusCache(uint32_t now){
 #ifdef IOTCLOUD_BRY88_SCREEN
   // Only the encoded publication survives this call. Release its scratch pool
   // before weather admission; a resident 6 KiB pool can starve later TLS jobs.
-  // Leave room for the replacement wire buffer before building the tree.
+  // Reuse a withdrawn publication when a second wire buffer would not fit.
+  businessReadSnapshot.reclaimExpired(wire,now);
   constexpr size_t poolSize=6400;
-  if(heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)<poolSize+businessReadSnapshot.data().length())return false;
+  if(heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)<poolSize+businessReadSnapshot.data().length()){
+    businessStatusBuildFailure=3;return false;
+  }
   DynamicJsonDocument businessStatusDocument(poolSize);
   if(!businessStatusDocument.capacity()){businessStatusBuildFailure=1;return false;}
 #endif
@@ -188,9 +192,9 @@ static bool pollBusinessStatusCache(uint32_t now){
 #else
   if(businessStatusDocument.overflowed())return false;
 #endif
-  String wire;
   const size_t n=measureMsgPack(businessStatusDocument);
-  if(!wire.reserve(n)||serializeWireMP(businessStatusDocument,wire)!=n){businessStatusBuildFailure=2;return false;}
+  if(!wire.reserve(n)){businessStatusBuildFailure=2;return false;}
+  if(serializeWireMP(businessStatusDocument,wire)!=n){businessStatusBuildFailure=4;return false;}
   if(!businessReadSnapshot.publish(std::move(wire),now,freshFor==0x7fffffffu?0:freshFor)){businessStatusBuildFailure=5;return false;}
   businessStatusBuildFailure=0;
   businessStatusKey=next;businessStatusInvalid=false;businessStatusReady=true;return true;
@@ -379,14 +383,11 @@ static String execute(const String &body,bool binary=true){
   if(binary&&fullHttp){String response;if(publicReadCommand(body,response,true))return response;}
 #endif
   size_t requestCapacity=6144,replyCapacity=8192;
-#ifdef IOTCLOUD_BRY88_SCREEN
-  // These bounded reads need much less than a general config/command. Leave
-  // contiguous RAM for the concurrent weather TLS connection.
+#if defined(IOTCLOUD_BRY88_SCREEN) || defined(PHICOMM_MIOT_BLE)
+  // Bounded commands leave room for the screen store and radio tasks.
   ph_value envelope,readAction;
   if(binary&&phv_parse(PH_WIRE_MSGPACK,body.c_str(),body.length(),&envelope)&&
      phv_get(&envelope,"action",&readAction)){
-    const bool mediaStatus=phv_equal_text(&readAction,"screen.media.get")||phv_equal_text(&readAction,"screen.push.get");
-    const bool shortStatus=phv_equal_text(&readAction,"screen.link.get")||phv_equal_text(&readAction,"screen.stream.get");
     if(phv_equal_text(&readAction,"services.get")||phv_equal_text(&readAction,"services.set")
 #ifdef PHICOMM_MIOT_BLE
        ||phv_equal_text(&readAction,"mi_home_ble.unbind")||phv_equal_text(&readAction,"mi_home_ble.wake")
@@ -394,12 +395,34 @@ static String execute(const String &body,bool binary=true){
 #endif
        ){
       requestCapacity=1024;replyCapacity=1024;
-    }else if(mediaStatus){
+    }
+#ifdef IOTCLOUD_BRY88_SCREEN
+    else if(phv_equal_text(&readAction,"screen.settings.set")||
+            phv_equal_text(&readAction,"screen.layout.begin")||phv_equal_text(&readAction,"screen.layout.commit")||
+            phv_equal_text(&readAction,"screen.startup.get")||phv_equal_text(&readAction,"screen.startup.set")){
+      requestCapacity=1024;replyCapacity=1024;
+    }else if(phv_equal_text(&readAction,"screen.settings.get")){
+      // Include the MCU settings, the saved copy and backlight telemetry.
+      requestCapacity=1024;replyCapacity=6144;
+    }else if(phv_equal_text(&readAction,"screen.layout.chunk")||phv_equal_text(&readAction,"screen.appearance.set")){
+      requestCapacity=2048;replyCapacity=2048;
+    }else if(phv_equal_text(&readAction,"screen.display.set")){
+      requestCapacity=4096;replyCapacity=4096;
+    }else if(phv_equal_text(&readAction,"screen.media.get")||phv_equal_text(&readAction,"screen.push.get")){
       // Both reject all params. Keep the full queue/history reply budget.
       requestCapacity=1024;
-    } else if(shortStatus||phv_equal_text(&readAction,"screen.calibration.get")||phv_equal_text(&readAction,"screen.calibration.start")||phv_equal_text(&readAction,"screen.calibration.cancel")||phv_equal_text(&readAction,"screen.weather.get")||phv_equal_text(&readAction,"screen.module.get")||phv_equal_text(&readAction,"screen.page.get")||phv_equal_text(&readAction,"screen.page.set")||phv_equal_text(&readAction,"screen.diagnostics.get")||phv_equal_text(&readAction,"screen.diagnostics.start")||phv_equal_text(&readAction,"screen.diagnostics.read")||phv_equal_text(&readAction,"screen.diagnostics.stop")||phv_equal_text(&readAction,"diagnostics.get")){
+    }else if(phv_equal_text(&readAction,"screen.link.get")||phv_equal_text(&readAction,"screen.stream.get")||
+              phv_equal_text(&readAction,"screen.layout.get")||phv_equal_text(&readAction,"screen.display.get")||
+              phv_equal_text(&readAction,"screen.appearance.get")||phv_equal_text(&readAction,"screen.calibration.get")||
+              phv_equal_text(&readAction,"screen.calibration.start")||phv_equal_text(&readAction,"screen.calibration.cancel")||
+              phv_equal_text(&readAction,"screen.weather.get")||phv_equal_text(&readAction,"screen.module.get")||
+              phv_equal_text(&readAction,"screen.page.get")||phv_equal_text(&readAction,"screen.page.set")||
+              phv_equal_text(&readAction,"screen.diagnostics.get")||phv_equal_text(&readAction,"screen.diagnostics.start")||
+              phv_equal_text(&readAction,"screen.diagnostics.read")||phv_equal_text(&readAction,"screen.diagnostics.stop")||
+              phv_equal_text(&readAction,"diagnostics.get")){
       requestCapacity=1024;replyCapacity=4096;
     }
+#endif
   }
 #endif
   DynamicJsonDocument request(requestCapacity),reply(replyCapacity);

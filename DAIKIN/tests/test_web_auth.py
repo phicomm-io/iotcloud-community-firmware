@@ -42,11 +42,12 @@ static uint32_t millis(){return clockMs;}
 
 struct httpd_req_t{int content_len=0,offset=0;std::string body;std::map<std::string,std::string> headers,sentHeaders;std::vector<std::pair<const char*,const char*>> responseHeaders;};
 static std::string response,type,status;
+static int sendResult=ESP_OK;
 // IDF borrows both strings until send; copying here hides handler lifetime bugs.
 static int httpd_resp_set_hdr(httpd_req_t *req,const char *name,const char *value){req->responseHeaders.emplace_back(name,value);return 0;}
 static int httpd_resp_set_status(httpd_req_t*,const char *s){status=s;return 0;}
 static int httpd_resp_set_type(httpd_req_t*,const char *s){type=s;return 0;}
-static int httpd_resp_send(httpd_req_t *req,const char *p,size_t n){req->sentHeaders.clear();for(const auto &header:req->responseHeaders)req->sentHeaders[header.first]=header.second;req->responseHeaders.clear();response.assign(p,n);return 0;}
+static int httpd_resp_send(httpd_req_t *req,const char *p,size_t n){req->sentHeaders.clear();for(const auto &header:req->responseHeaders)req->sentHeaders[header.first]=header.second;req->responseHeaders.clear();response.assign(p,n);return sendResult;}
 static int httpd_req_get_hdr_value_str(httpd_req_t *req,const char *name,char *out,size_t n){auto it=req->headers.find(name);if(it==req->headers.end()||it->second.size()>=n)return -1;memcpy(out,it->second.c_str(),it->second.size()+1);return 0;}
 static int httpd_req_recv(httpd_req_t *req,char *out,int n){int count=std::min(n,req->content_len-req->offset);memcpy(out,req->body.data()+req->offset,count);req->offset+=count;return count;}
 static ph_auth_state localAuth;static bool localAuthReady=true,configRecovery=false;
@@ -61,6 +62,10 @@ int main(){
  for(const auto &slot:localAuth.http)assert(!slot.active);
  logoutHandler(&auth);assert(status=="200 OK");
  strcpy(webPassword,"adminfjr");assert(ph_auth_credential_commit(&localAuth,webPassword,false,[](void*,const ph_auth_store*){return true;},nullptr));assert(!authorized(&auth));auto invalid=login("");assert(status=="401 Unauthorized"&&!invalid.sentHeaders.count("X-IotCloud-Session"));
+ sendResult=ESP_FAIL;
+ for(unsigned i=0;i<8;i++)login("adminfjr");
+ for(const auto &slot:localAuth.http)assert(!slot.active);
+ sendResult=ESP_OK;
  auto firstLogin=login("adminfjr");assert(status=="200 OK");auto first=token();assert(first.size()==32&&first.find_first_not_of("0123456789abcdef")==std::string::npos&&firstLogin.sentHeaders.at("X-IotCloud-Session")==first);auth.headers["Authorization"]="Bearer "+first;assert(authorized(&auth));
  for(unsigned i=0;i<3;i++){auto next=login("adminfjr");assert(status=="200 OK"&&next.sentHeaders.at("X-IotCloud-Session")==token());}
  auto full=login("adminfjr");assert(status=="503 Service Unavailable"&&!full.sentHeaders.count("X-IotCloud-Session"));assert(authorized(&auth));
