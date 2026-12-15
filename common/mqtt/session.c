@@ -141,6 +141,7 @@ void ph_mqtt_session_run(Client *client, const ph_mqtt_session_hooks *h) {
          * Publish it once only after CONNECT, subscriptions and initial setup
          * succeed; a failed publication must prevent a false READY state. */
         bool online = false;
+        uint32_t online_since = 0;
         if (rc == MQTT_SUCCESS && !session_valid(h))
             rc = PH_MQTT_RECONFIGURE;
         if (rc == MQTT_SUCCESS && (!h->initial_ready || h->initial_ready(h->context))) {
@@ -149,7 +150,7 @@ void ph_mqtt_session_run(Client *client, const ph_mqtt_session_hooks *h) {
                 rc = PH_MQTT_RECONFIGURE;
             if (rc == MQTT_SUCCESS) {
                 online = true;
-                attempt = 0;
+                online_since = mico_rtos_get_time();
                 event(h, PH_MQTT_READY, 0);
             }
         }
@@ -195,7 +196,7 @@ void ph_mqtt_session_run(Client *client, const ph_mqtt_session_hooks *h) {
                     break;
                 else {
                     online = true;
-                    attempt = 0;
+                    online_since = mico_rtos_get_time();
                     event(h, PH_MQTT_READY, 0);
                 }
             }
@@ -225,6 +226,11 @@ void ph_mqtt_session_run(Client *client, const ph_mqtt_session_hooks *h) {
                 (unfinished || (h->initial_ready && !h->initial_ready(h->context)));
             mico_thread_msleep(rc == MQTT_SUCCESS && (active || ph_mqtt_work_pending()) ? 10 : 50);
         }
+        /* A brief READY during a network outage must not reset the backoff.
+         * A deliberate change of connection settings should take effect promptly. */
+        if (rc == PH_MQTT_RECONFIGURE ||
+            (online && (uint32_t)(mico_rtos_get_time() - online_since) >= 60000u))
+            attempt = 0;
         /* Result send was completed by poll before a rename is noticed here.
          * Clear callbacks queued for this old session before model cleanup. */
         if (rc == PH_MQTT_RECONFIGURE)
@@ -239,7 +245,17 @@ void ph_mqtt_session_run(Client *client, const ph_mqtt_session_hooks *h) {
         event(h, PH_MQTT_STOPPED, rc);
         if (!h->stop || !h->stop(h->context)) {
             ph_mqtt_reconnect();
-            mico_thread_msleep(mqtt_retry_seconds(attempt < 5 ? attempt++ : 5) *1000);
+            unsigned delay_ms = mqtt_retry_seconds(attempt) * 1000u;
+            if (attempt < 5) {
+                ++attempt;
+            } else {
+                /* Stagger persistent retries across devices without exceeding 30 s. */
+                uint32_t seed = mico_rtos_get_time();
+                for (const char *p = spec.account->mac; *p; ++p)
+                    seed = seed * 33u + (unsigned char)*p;
+                delay_ms -= seed % 3001u;
+            }
+            mico_thread_msleep(delay_ms);
         }
     }
 }

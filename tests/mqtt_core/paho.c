@@ -214,10 +214,11 @@ static int cycle(void *ctx){(void)ctx;cycles++;
  if(multi_session){
   multi_cycles++;
   if(multi_ready==1)return MQTT_FAILURE;
+  if(multi_ready==2){now_ms+=60000u;return MQTT_FAILURE;}
   /* Keep receiving commands during every telemetry PUBACK. Both business and
    * publication must progress, with no business callback recursion. */
   unsigned before=executions;inject_count=1;int rc=publish();assert(executions==before);
-  if(multi_cycles>=25)multi_done=true;return rc;
+  if(multi_cycles>=26)multi_done=true;return rc;
  }
  return 0;
 }
@@ -237,11 +238,14 @@ static void sessions(void){
  multi_session=true;multi_attempt=multi_ready=multi_cycles=backoff_count=0;
  unsigned before_exec=executions,before_pub=publications,before_open=opens,before_close=closes;
  ph_mqtt_session_run(&client,&h);multi_session=false;
- const unsigned expected[]={1000,2000,4000,8000,15000,30000,30000,30000,30000,1000};
- assert(backoff_count==sizeof(expected)/sizeof(expected[0]));
- for(unsigned i=0;i<backoff_count;i++)assert(backoffs[i]==expected[i]);
- assert(multi_ready==2&&multi_cycles==25&&executions>=before_exec+24&&publications>=before_pub+24);
- assert(opens-before_open==11&&closes-before_close==11&&!native_live);
+ const unsigned expected[]={1000,2000,4000,8000,15000};
+ assert(backoff_count==11);
+ for(unsigned i=0;i<5;i++)assert(backoffs[i]==expected[i]);
+ /* Nine setup failures followed by a short READY, then a stable session. */
+ for(unsigned i=5;i<10;i++)assert(backoffs[i]>=27000&&backoffs[i]<=30000);
+ assert(backoffs[10]==1000);
+ assert(multi_ready==3&&multi_cycles==26&&executions>=before_exec+24&&publications>=before_pub+24);
+ assert(opens-before_open==12&&closes-before_close==12&&!native_live);
  ph_mqtt_diagnostics diagnostic;ph_mqtt_snapshot(&diagnostic);assert(diagnostic.errors&&diagnostic.reconnects>=10&&!diagnostic.protocol_depth);
 
 }

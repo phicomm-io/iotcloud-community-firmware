@@ -35,6 +35,11 @@ static void haStateBody(JsonObject out){
 }
 static uint32_t publishedDescriptor=0;
 static void publishState(){
+#ifdef PHICOMM_MIOT_BLE
+  // Skip this five-second sample when QoS 1 data is still backed up. Leave
+  // heap for command replies and build a fresh snapshot on the next tick.
+  if(esp_mqtt_client_get_outbox_size(mqtt)>=2048)return;
+#endif
   // Reuse the owned business snapshot; only HA and sensor feeds build here.
   if(businessStatusInvalid)pollBusinessStatusCache(millis());
   if(businessStatusReady)publish(mqttRoot+"/state",cachedBusinessState());
@@ -94,6 +99,7 @@ static void mqttEvent(void *,esp_event_base_t,int32_t eventId,void *eventData){
   if(eventId==MQTT_EVENT_DISCONNECTED){
     mqttConnected=false;mqttCommandReady=false;
 #ifndef IOTCLOUD_HUB
+    mqttOnline=false;
     if(mqttReceiving){releaseMqttBuffer();mqttReceiving=false;}
 #endif
   }
