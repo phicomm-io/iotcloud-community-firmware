@@ -82,12 +82,6 @@ shutil.copytree(sys.argv[1], 'build/pages/tools', dirs_exist_ok=True,
                 ignore=shutil.ignore_patterns('screen-wallpaper'))
 PY
 fi
-# Pages builds IotCloud from its own lock. Publish the same verified frontend
-# as these guides and device demos instead of retaining an older platform UI.
-if [[ -d build/pages/tools ]]; then
- cp frontend.lock.json build/pages/tools/iotcloud.lock.json
- cp tools/frontend_release.py build/pages/tools/frontend_release.py
-fi
 if [[ -f "$target/public/demos/platform/release.json" ]]; then
  rm -rf build/pages/demos/platform
  cp -a "$target/public/demos/platform" build/pages/demos/
@@ -97,6 +91,8 @@ if [[ -d build/pages/tools ]]; then
  cp site/demo_navigation.py build/pages/tools/demo_navigation.py
 fi
 python3 tools/release/user_notes.py --verify-output build/pages --formal
+# The live cloud console is pinned by Pages independently of firmware demos.
+cmp "$target/public/tools/iotcloud.lock.json" build/pages/tools/iotcloud.lock.json
 # The tag workflow supplies the existing OTA credential. Preview and local
 # builds never mutate mirrors; public data is uploaded before its pointer.
 if [[ "$mode" == publish && -n "${CLOUDFLARE_API_TOKEN:-}" ]]; then
