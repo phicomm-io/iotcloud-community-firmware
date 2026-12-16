@@ -29,10 +29,25 @@ void miHomeBleOnGattWrite(uint16_t chr, const uint8_t *data, size_t len);
 
 #ifdef __cplusplus
 }
-constexpr char kMiHomeBleDeviceName[] = "MJWSD07MMC";
 constexpr uint16_t kMiHomeBle3Pro = 0x9AB9;
 constexpr uint16_t kMiHomeBleShuse = 0x6651;
 void miHomeBleLoadProfile(bool existingInstallation);
 uint16_t miHomeBleProductId();
 bool miHomeBleChangeProfile(uint16_t product);
+
+inline const char *miHomeBleDeviceName() {
+  return miHomeBleProductId() == kMiHomeBleShuse ? "SS006" : "MJWSD07MMC";
+}
+
+// Both NimBLE backends use 0.625 ms advertising units.
+struct MiHomeBleInterval {
+  uint16_t minimum;
+  uint16_t maximum;
+};
+inline MiHomeBleInterval miHomeBleInterval(bool bound, bool solicited) {
+  if (solicited) return {48, 80};
+  if (!bound) return {160, 320};
+  if (miHomeBleProductId() == kMiHomeBleShuse) return {160, 240};
+  return {800, 800};
+}
 #endif

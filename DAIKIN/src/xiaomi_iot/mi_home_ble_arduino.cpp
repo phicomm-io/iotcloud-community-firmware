@@ -59,7 +59,7 @@ NimBLECharacteristic *makeCharacteristic(NimBLEService *service, uint16_t uuid,
 }  // namespace
 
 extern "C" int miBleBackendBegin() {
-  if (!NimBLEDevice::init(kMiHomeBleDeviceName)) return -1;
+  if (!NimBLEDevice::init(miHomeBleDeviceName())) return -1;
   NimBLEDevice::setMTU(247);
   server = NimBLEDevice::createServer();
   if (!server) return -1;
@@ -110,14 +110,15 @@ extern "C" int miBleBackendAdvertise(const uint8_t *frame, size_t length,
   manufacturer[used++] = 0x08;
 
   NimBLEAdvertisementData response;
-  response.setName(kMiHomeBleDeviceName);
+  response.setName(miHomeBleDeviceName());
   response.setManufacturerData(manufacturer, used);
   advertising->setScanResponseData(response);
 
   advertising->setConnectableMode(BLE_GAP_CONN_MODE_UND);
   advertising->setDiscoverableMode(BLE_GAP_DISC_MODE_GEN);
-  advertising->setMinInterval(solicited ? 48 : bound ? 800 : 160);
-  advertising->setMaxInterval(solicited ? 80 : bound ? 800 : 320);
+  const auto interval = miHomeBleInterval(bound, solicited);
+  advertising->setMinInterval(interval.minimum);
+  advertising->setMaxInterval(interval.maximum);
   if (!advertising->start()) return -1;
   return 0;
 }

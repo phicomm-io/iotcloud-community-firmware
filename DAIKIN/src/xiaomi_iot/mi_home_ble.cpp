@@ -44,7 +44,9 @@ struct StoredBinding {
 uint16_t productId = kMiHomeBleShuse;
 std::atomic<bool> profileChanging{false};
 constexpr uint32_t kFrameGapMs = 1500;
+constexpr uint32_t kShuseFrameGapMs = 600;
 constexpr uint32_t kSpecGapMs = 5000;
+constexpr uint32_t kShuseSpecGapMs = 1000;
 constexpr uint32_t kPairingTimeoutMs = 90000;
 // A gateway drops frames whose counter went backwards after a reboot.
 constexpr uint32_t kBootJump = 20000;
@@ -63,11 +65,12 @@ uint32_t lastSpecMs = 0;
 uint8_t initialSpecReports = 0;
 size_t advSlot = 0;
 std::atomic<bool> enabled{false}, started{false};
-constexpr uint32_t kPhoneWakeMs = 120000;
-std::atomic<uint32_t> phoneWakeUntil{0};
+constexpr uint32_t kWakeMs = 120000;
+std::atomic<uint32_t> wakeUntil{0};
+std::atomic<bool> resumeAdvertising{false};
 
-bool phoneWakeActive(uint32_t now) {
-  const uint32_t until = phoneWakeUntil.load(std::memory_order_relaxed);
+bool wakeActive(uint32_t now) {
+  const uint32_t until = wakeUntil.load(std::memory_order_relaxed);
   return until && static_cast<int32_t>(until - now) > 0;
 }
 constexpr uint32_t kNewRegistrationPending = 1u << 10;
@@ -255,15 +258,27 @@ void buildFrame(uint32_t now) {
   }
 
   memcpy(config.beacon_key, auth.id.bind_key, 16);
-  // The third broadcast slot alternates between CO₂ and available battery data.
-  size_t slot = advSlot;
   miot_spec_value_t value{};
-  if (productId == kMiHomeBle3Pro && advSlot == 2 && frameCounter % 2 == 0 && specValue(kBatterySlot, value))
-    slot = kBatterySlot;
-  advSlot = (advSlot + 1) % (productId == kMiHomeBleShuse ? kPropertyCount : 3);
-  if (!specValue(slot, value)) {
-    frameLen = 0;
-    return;
+  size_t slot = advSlot;
+  if (productId == kMiHomeBleShuse) {
+    // Skip absent sensors without leaving a gap in gateway coverage.
+    while (!specValue(slot, value)) {
+      slot = (slot + 1) % kPropertyCount;
+      if (slot == advSlot) {
+        frameLen = 0;
+        return;
+      }
+    }
+    advSlot = (slot + 1) % kPropertyCount;
+  } else {
+    // The third 3 Pro slot alternates between CO₂ and available battery data.
+    advSlot = (slot + 1) % 3;
+    if (slot == 2 && frameCounter % 2 == 0 && specValue(kBatterySlot, value))
+      slot = kBatterySlot;
+    if (!specValue(slot, value)) {
+      frameLen = 0;
+      return;
+    }
   }
   uint8_t objects[7];
   const uint16_t object = properties()[slot].object;
@@ -279,7 +294,7 @@ void buildFrame(uint32_t now) {
     frameLen = 0;
     return;
   }
-  if (phoneWakeActive(now)) frame[1] |= 0x02;
+  if (wakeActive(now)) frame[1] |= 0x02;
   frameLen = static_cast<size_t>(length);
 }
 
@@ -416,6 +431,7 @@ void miHomeBlePoll(uint32_t now) {
     return;
   }
 
+  const bool shuse = productId == kMiHomeBleShuse;
   const bool bound = miHomeBleBound();
   if (bound != boundState) {
     boundState = bound;
@@ -431,8 +447,9 @@ void miHomeBlePoll(uint32_t now) {
       return;
     }
     std::lock_guard<std::mutex> lock(authMutex);
+    const uint32_t steadyGap = shuse ? kShuseSpecGapMs : kSpecGapMs;
     const uint32_t specGap = initialSpecReports == 2 ? 300 :
-                             initialSpecReports == 1 ? 700 : kSpecGapMs;
+                             initialSpecReports == 1 ? 700 : steadyGap;
     if (connected && loggedIn && (lastSpecMs == 0 || now - lastSpecMs >= specGap)) {
       lastSpecMs = now;
       if (initialSpecReports) --initialSpecReports;
@@ -443,8 +460,10 @@ void miHomeBlePoll(uint32_t now) {
 
   if (!hostReady) return;
   const bool wakeChanged = bound && frameLen &&
-      phoneWakeActive(now) != ((frame[1] & 0x02) != 0);
-  if (!wakeChanged && lastAdvMs != 0 && now - lastAdvMs < kFrameGapMs) return;
+      wakeActive(now) != ((frame[1] & 0x02) != 0);
+  const uint32_t frameGap = bound && shuse ? kShuseFrameGapMs : kFrameGapMs;
+  if (!resumeAdvertising.exchange(false) && !wakeChanged && lastAdvMs != 0 &&
+      now - lastAdvMs < frameGap) return;
   if (!boundState) {
     // The unbound heartbeat is also the scan response the App filters on.
     buildFrame(now);
@@ -453,27 +472,33 @@ void miHomeBlePoll(uint32_t now) {
     return;
   }
   frameCounter++;
-  if ((frameCounter % 10) == 0) saveCounter();
+  // Keep counter checkpoints at roughly 15 seconds despite faster rotation.
+  if (frameCounter % (shuse ? 25 : 10) == 0) saveCounter();
   buildFrame(now);
   startAdvertising(now);
 }
 
 void miHomeBleUpdate(float temperature, float humidity, float co2, float battery, float hcho, float tvocPpb) {
-  // As in the standalone firmware, retain the last valid sensor sample.
+  const bool shuse = productId == kMiHomeBleShuse;
+  bool changed = false;
+  const auto update = [&](size_t slot, float value) {
+    const float previous = sensorValues[slot].exchange(value, std::memory_order_relaxed);
+    if (isfinite(value) && previous != value) changed = true;
+  };
   if (temperature >= -40.0f && temperature <= 85.0f)
-    sensorValues[0].store(roundf(temperature * 10.0f) / 10.0f, std::memory_order_relaxed);
-  if (isfinite(humidity))
-    sensorValues[1].store(productId == kMiHomeBleShuse ? fminf(100.0f, fmaxf(0.0f, humidity)) : roundf(fminf(100.0f, fmaxf(0.0f, humidity))), std::memory_order_relaxed);
-  if (co2 >= 0.0f && co2 <= UINT16_MAX)
-    sensorValues[2].store(co2, std::memory_order_relaxed);
-  if (productId == kMiHomeBleShuse && tvocPpb >= 0.0f) {
+    update(0, roundf(temperature * 10.0f) / 10.0f);
+  if (isfinite(humidity)) {
+    const float percent = fminf(100.0f, fmaxf(0.0f, humidity));
+    update(1, shuse ? percent : roundf(percent));
+  }
+  if (co2 >= 0.0f && co2 <= UINT16_MAX) update(2, co2);
+  if (shuse && tvocPpb >= 0.0f) {
     // Match the SS006 reference firmware's SGP30 conversion and 0.01 mg/m³ steps.
     const float mg = fminf(2.0f, tvocPpb * 0.003f);
-    sensorValues[kTvocSlot].store(roundf(mg * 100.0f) / 100.0f, std::memory_order_relaxed);
+    update(kTvocSlot, roundf(mg * 100.0f) / 100.0f);
   }
-  sensorValues[kBatterySlot].store(productId == kMiHomeBleShuse ? hcho :
-                                   (battery >= 0.0f && battery <= 100.0f ? battery : NAN),
-                                   std::memory_order_relaxed);
+  update(kBatterySlot, shuse ? hcho : (battery >= 0.0f && battery <= 100.0f ? battery : NAN));
+  if (shuse && changed) wakeUntil.store(millis() + kWakeMs, std::memory_order_relaxed);
 }
 
 bool miHomeBleStarted() { return enabled && started && !profileChanging; }
@@ -489,7 +514,7 @@ bool miHomeBleBound() {
 }
 bool miHomeBleRequestPhoneConnection() {
   if (!miHomeBleStarted() || !miHomeBleBound()) return false;
-  phoneWakeUntil.store(millis() + kPhoneWakeMs, std::memory_order_relaxed);
+  wakeUntil.store(millis() + kWakeMs, std::memory_order_relaxed);
   return true;
 }
 
@@ -518,7 +543,7 @@ bool miHomeBleForgetBinding() {
   }
   miBleBackendStop();
   boundState = false;
-  phoneWakeUntil = 0;
+  wakeUntil = 0;
   lastAdvMs = 0;
   frameCounter = 1;
   buildFrame(millis());
@@ -546,11 +571,14 @@ void miHomeBleOnDisconnect() {
     auth.bound = 0;
     registrationEvents.store(0, std::memory_order_relaxed);
   }
+  if (productId == kMiHomeBleShuse) {
+    wakeUntil.store(millis() + kWakeMs, std::memory_order_relaxed);
+    resumeAdvertising = true;
+  }
   connected = false;
   loggedIn = false;
   miot_auth_on_disconnect(&auth);
   miot_device_session_reset(&dev);
-  // Backend resumes advertising on the disconnect event.
 }
 
 void miHomeBleOnGattWrite(uint16_t chr, const uint8_t *data, size_t len) {

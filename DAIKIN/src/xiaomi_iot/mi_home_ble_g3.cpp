@@ -154,8 +154,8 @@ int advertise(const uint8_t *frame, size_t length, bool bound,
 
   struct ble_hs_adv_fields response;
   memset(&response, 0, sizeof(response));
-  response.name = reinterpret_cast<const uint8_t *>(kMiHomeBleDeviceName);
-  response.name_len = sizeof(kMiHomeBleDeviceName) - 1;
+  response.name = reinterpret_cast<const uint8_t *>(miHomeBleDeviceName());
+  response.name_len = strlen(miHomeBleDeviceName());
   response.name_is_complete = 1;
   response.mfg_data = manufacturer;
   response.mfg_data_len = static_cast<uint8_t>(used);
@@ -169,16 +169,9 @@ int advertise(const uint8_t *frame, size_t length, bool bound,
   memset(&params, 0, sizeof(params));
   params.conn_mode = BLE_GAP_CONN_MODE_UND;
   params.disc_mode = BLE_GAP_DISC_MODE_GEN;
-  if (solicited) {
-    params.itvl_min = 48;
-    params.itvl_max = 80;
-  } else if (bound) {
-    params.itvl_min = 800;
-    params.itvl_max = 800;
-  } else {
-    params.itvl_min = 160;
-    params.itvl_max = 320;
-  }
+  const auto interval = miHomeBleInterval(bound, solicited);
+  params.itvl_min = interval.minimum;
+  params.itvl_max = interval.maximum;
   rc = ble_gap_adv_start(BLE_OWN_ADDR_PUBLIC, nullptr, BLE_HS_FOREVER, &params,
                          gapEvent, nullptr);
   if (rc == 0) return 0;
@@ -277,7 +270,7 @@ extern "C" int miBleBackendBegin() {
   ble_hs_cfg.reset_cb = onReset;
   ble_svc_gap_init();
   ble_svc_gatt_init();
-  ble_svc_gap_device_name_set(kMiHomeBleDeviceName);
+  ble_svc_gap_device_name_set(miHomeBleDeviceName());
   int count = ble_gatts_count_cfg(services);
   if (count != 0) {
     ESP_LOGE(TAG, "GATT count failed: %d", count);

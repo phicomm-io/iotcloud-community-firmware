@@ -689,7 +689,7 @@ void loop(){
   if (miHomeBleStarted()) {
     static uint32_t nextMiHomeSample = 0;
     if (due(now, nextMiHomeSample)) {
-      nextMiHomeSample = now + 10000;
+      nextMiHomeSample = now + (miHomeBleProductId() == kMiHomeBleShuse ? 1000 : 10000);
       const auto freshReading = [now](Sensor sensor) {
         return readings[sensor].valid(now) ? readings[sensor].value : NAN;
       };
