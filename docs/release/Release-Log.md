@@ -2,6 +2,13 @@
 
 各版本的功能、修复与升级要求。
 
+## v1.1.2-beta.2
+
+- **加快树色读数更新 / Faster Shuse updates**。大金 G1、G2、G3 米家版选择树色 SS006 后，蓝牙直连的常规推送间隔从 5 秒缩短到 1 秒。读数变化时，设备会加快向蓝牙网关广播。
+  With the Shuse SS006 profile, Daikin G1, G2 and G3 Mi Home builds send readings every second over a direct Bluetooth connection, up from once every five seconds. They also advertise more frequently to Bluetooth gateways when readings change.
+- **修复树色实时读数缺失 / Restore missing Shuse readings**。修复大金 G2、G3 米家版使用树色 SS006 时，部分设备在米家中只能查看历史记录、看不到当前读数的问题。
+  Fixed an issue where Mi Home showed only historical data for some Daikin G2 and G3 devices using the Shuse SS006 profile.
+
 ## v1.1.2-beta.1
 
 - **弱网下减少 MQTT 重连 / Fewer MQTT retries on unstable networks**。A1、TC1、M1 和 S30M-V1B 在连接反复中断时逐步延长重试间隔，并错开重连时间。连续在线一分钟后恢复快速重连。

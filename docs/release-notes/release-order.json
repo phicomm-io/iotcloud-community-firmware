@@ -270,6 +270,12 @@
       "previous": "1.1.1-beta.5",
       "branch": "main",
       "channel": "candidate"
+    },
+    {
+      "version": "1.1.2-beta.2",
+      "previous": "1.1.2-beta.1",
+      "branch": "main",
+      "channel": "candidate"
     }
   ]
 }

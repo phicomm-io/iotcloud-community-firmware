@@ -17805,6 +17805,121 @@
         "reviewed_utc": "2026-12-15",
         "reviewed_content_sha256": "c0c3c6b785ff67acdc051d0a696e658fa7abfe87c463578c6807ac464ece2f83"
       }
+    },
+    {
+      "change_id": "daikin-shuse-gateway-refresh",
+      "version": "1.1.2-beta.2",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "bry88aa151k",
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "mi-home"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "加快树色读数更新",
+        "en": "Faster Shuse updates"
+      },
+      "description": {
+        "zh-CN": "大金 G1、G2、G3 米家版选择树色 SS006 后，蓝牙直连的常规推送间隔从 5 秒缩短到 1 秒。读数变化时，设备会加快向蓝牙网关广播。",
+        "en": "With the Shuse SS006 profile, Daikin G1, G2 and G3 Mi Home builds send readings every second over a direct Bluetooth connection, up from once every five seconds. They also advertise more frequently to Bluetooth gateways when readings change."
+      },
+      "ota_summary": {
+        "zh-CN": "大金 G1、G2、G3 米家版选择树色 SS006 后，蓝牙直连的常规推送间隔从 5 秒缩短到 1 秒。读数变化时，设备会加快向蓝牙网关广播。",
+        "en": "With the Shuse SS006 profile, Daikin G1, G2 and G3 Mi Home builds send readings every second over a direct Bluetooth connection, up from once every five seconds. They also advertise more frequently to Bluetooth gateways when readings change."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.2-beta.2:b001"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "1f83fa3cc2899bdfce5ace1cde647f3483e274b7"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-17",
+        "reviewed_content_sha256": "fbf73dcd3bf53973db9635b670e7c59b867c14ae0ae845d0093457fbd53d1dbd"
+      }
+    },
+    {
+      "change_id": "daikin-shuse-complete-readings",
+      "version": "1.1.2-beta.2",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "mi-home"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "修复树色实时读数缺失",
+        "en": "Restore missing Shuse readings"
+      },
+      "description": {
+        "zh-CN": "修复大金 G2、G3 米家版使用树色 SS006 时，部分设备在米家中只能查看历史记录、看不到当前读数的问题。",
+        "en": "Fixed an issue where Mi Home showed only historical data for some Daikin G2 and G3 devices using the Shuse SS006 profile."
+      },
+      "ota_summary": {
+        "zh-CN": "修复大金 G2、G3 米家版使用树色 SS006 时，部分设备在米家中只能查看历史记录、看不到当前读数的问题。",
+        "en": "Fixed an issue where Mi Home showed only historical data for some Daikin G2 and G3 devices using the Shuse SS006 profile."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.2-beta.2:b002"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "e7d1abdaef0b5ce0fb1432611c87f36803210e59"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-17",
+        "reviewed_content_sha256": "46d07c9efd803ed91c3db23aae4a0b2871497437a225925088b86802d9d28c75"
+      }
     }
   ],
   "merges": []
