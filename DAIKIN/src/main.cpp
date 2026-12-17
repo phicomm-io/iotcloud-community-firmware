@@ -699,12 +699,17 @@ void loop(){
       constexpr float battery = 90.0f;
 #endif
 #ifdef IOTCLOUD_DAIKIN_G1
+      constexpr float hcho = NAN;
       constexpr float tvocPpb = NAN;  // G1 exposes a VOC level, without concentration.
 #else
+      // SS006 requires this field even when the optional module is absent.
+      static bool hchoProbeComplete = false;
+      if (hchoSent && !hchoWaiting) hchoProbeComplete = true;
+      const float hcho = hchoProbeComplete && !hchoPresent ? 0.0f : freshReading(HCHO);
       const float tvocPpb = freshReading(TVOC);
 #endif
       miHomeBleUpdate(freshReading(TEMPERATURE), freshReading(HUMIDITY), freshReading(CO2),
-                     battery, freshReading(HCHO), tvocPpb);
+                     battery, hcho, tvocPpb);
     }
     miHomeBlePoll(now);
   }
