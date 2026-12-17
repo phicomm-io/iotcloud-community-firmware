@@ -2,6 +2,11 @@
 
 Features, fixes and upgrade requirements for each release.
 
+## v1.1.2-beta.2
+
+- **Faster Shuse updates**. With the Shuse SS006 profile, Daikin G1, G2 and G3 Mi Home builds send readings every second over a direct Bluetooth connection, up from once every five seconds. They also advertise more frequently to Bluetooth gateways when readings change.
+- **Restore missing Shuse readings**. Fixed an issue where Mi Home showed only historical data for some Daikin G2 and G3 devices using the Shuse SS006 profile.
+
 ## v1.1.2-beta.1
 
 - **Fewer MQTT retries on unstable networks**. A1, TC1, M1 and S30M-V1B gradually space out and stagger MQTT retries after repeated disconnects. Fast retries resume after one minute online.
