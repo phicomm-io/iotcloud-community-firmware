@@ -109,7 +109,12 @@ constexpr size_t kTvocSlot = 4;
 size_t propertyCount() {
   return productId == kMiHomeBleShuse ? kPropertyCount : sizeof(kProperties) / sizeof(kProperties[0]);
 }
-std::atomic<float> sensorValues[kPropertyCount]{{NAN}, {NAN}, {NAN}, {NAN}, {NAN}};
+std::atomic<float> sensorValues[kPropertyCount]{{25.0f}, {50.0f}, {400.0f}, {90.0f}, {0.0f}};
+
+float boundedOrDefault(float value, float minimum, float maximum, float fallback) {
+  if (!isfinite(value)) return fallback;
+  return fminf(maximum, fmaxf(minimum, value));
+}
 
 bool specValue(size_t slot, miot_spec_value_t &out) {
   const float value = sensorValues[slot].load(std::memory_order_relaxed);
@@ -348,6 +353,14 @@ void miHomeBleLoadProfile(bool existingInstallation) {
              (err == ESP_OK && size == sizeof(miot_auth_identity_t))) {
     productId = kMiHomeBle3Pro;
   }
+  // Every property is mandatory for the Mi Home model.  Seed the selected
+  // profile before BLE can answer a read or emit its first advertisement.
+  sensorValues[0].store(25.0f, std::memory_order_relaxed);
+  sensorValues[1].store(50.0f, std::memory_order_relaxed);
+  sensorValues[2].store(400.0f, std::memory_order_relaxed);
+  sensorValues[3].store(productId == kMiHomeBleShuse ? 0.0f : 90.0f,
+                        std::memory_order_relaxed);
+  sensorValues[4].store(0.0f, std::memory_order_relaxed);
   // Record the first-boot choice before configuration can be saved.
   if (err == ESP_ERR_NVS_NOT_FOUND) miHomeBleChangeProfile(productId);
   profileChanging = false;
@@ -485,19 +498,26 @@ void miHomeBleUpdate(float temperature, float humidity, float co2, float battery
     const float previous = sensorValues[slot].exchange(value, std::memory_order_relaxed);
     if (isfinite(value) && previous != value) changed = true;
   };
-  if (temperature >= -40.0f && temperature <= 85.0f)
-    update(0, roundf(temperature * 10.0f) / 10.0f);
-  if (isfinite(humidity)) {
-    const float percent = fminf(100.0f, fmaxf(0.0f, humidity));
-    update(1, shuse ? percent : roundf(percent));
-  }
-  if (co2 >= 0.0f && co2 <= UINT16_MAX) update(2, co2);
-  if (shuse && tvocPpb >= 0.0f) {
+  const float temperatureDefault = 25.0f;
+  const float safeTemperature = boundedOrDefault(temperature, shuse ? -30.0f : -40.0f,
+                                                 shuse ? 100.0f : 85.0f,
+                                                 temperatureDefault);
+  update(0, roundf(safeTemperature * 10.0f) / 10.0f);
+
+  const float safeHumidity = boundedOrDefault(humidity, 0.0f, 100.0f, 50.0f);
+  update(1, shuse ? safeHumidity : roundf(safeHumidity));
+
+  const float co2Limit = shuse ? 8000.0f : 65535.0f;
+  update(2, boundedOrDefault(co2, 0.0f, co2Limit, 400.0f));
+
+  if (shuse) {
     // Match the SS006 reference firmware's SGP30 conversion and 0.01 mg/m³ steps.
-    const float mg = fminf(2.0f, tvocPpb * 0.003f);
+    const float mg = boundedOrDefault(tvocPpb * 0.003f, 0.0f, 2.0f, 0.0f);
     update(kTvocSlot, roundf(mg * 100.0f) / 100.0f);
+    update(kBatterySlot, boundedOrDefault(hcho, 0.0f, 2.0f, 0.0f));
+  } else {
+    update(kBatterySlot, boundedOrDefault(battery, 0.0f, 100.0f, 90.0f));
   }
-  update(kBatterySlot, shuse ? hcho : (battery >= 0.0f && battery <= 100.0f ? battery : NAN));
   if (shuse && changed) wakeUntil.store(millis() + kWakeMs, std::memory_order_relaxed);
 }
 
