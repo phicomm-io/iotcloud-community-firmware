@@ -701,6 +701,10 @@ void loop(){
 #ifdef IOTCLOUD_DAIKIN_G1
       constexpr float hcho = NAN;
       constexpr float tvocPpb = NAN;  // G1 exposes a VOC level, without concentration.
+#elif defined(IOTCLOUD_BRY88_SCREEN)
+      // G3 has no HCHO UART, but SS006 requires 3.1030 to be present.
+      constexpr float hcho = 0.0f;
+      const float tvocPpb = freshReading(TVOC);
 #else
       // SS006 requires this field even when the optional module is absent.
       static bool hchoProbeComplete = false;
