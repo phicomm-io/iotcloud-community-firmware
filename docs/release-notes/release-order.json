@@ -276,6 +276,12 @@
       "previous": "1.1.2-beta.1",
       "branch": "main",
       "channel": "candidate"
+    },
+    {
+      "version": "1.1.2-beta.4",
+      "previous": "1.1.2-beta.2",
+      "branch": "main",
+      "channel": "candidate"
     }
   ]
 }

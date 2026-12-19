@@ -6061,6 +6061,18 @@
       ],
       "status": "approved",
       "reason": "Reviewed both languages against the linked firmware changes."
+    },
+    "v1.1.2-beta.4:b001": {
+      "block_sha256": "2004ca22445fe31106d8246deada65486f1dc888289ace489270ae9969a6ef5f",
+      "release_sha256": "4e510e61a442a20e5dc0cd855e7efbdf81c154130e32f7533cbb01013c65a86d",
+      "basis": [
+        "v1.1.2-beta.4:b001"
+      ],
+      "change_refs": [
+        "daikin-mi-home-valid-readings@1.1.2-beta.4"
+      ],
+      "status": "approved",
+      "reason": "Checked the bilingual notes against the Mi Home defaults and range limits."
     }
   }
 }
