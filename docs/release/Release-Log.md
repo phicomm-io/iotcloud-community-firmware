@@ -2,6 +2,11 @@
 
 各版本的功能、修复与升级要求。
 
+## v1.1.2-beta.4
+
+- **修复米家实时数据无效 / Keep Mi Home live data valid**。大金 G1、G2、G3 米家版为必需的传感器属性提供合法初始值，并对温度、湿度、CO₂、甲醛、TVOC 和电量进行范围限制，避免米家收到 `NaN` 后拒绝显示实时数据。
+  Daikin G1, G2 and G3 Mi Home builds now seed required sensor properties with legal values and clamp temperature, humidity, CO₂, formaldehyde, TVOC and battery readings to valid ranges, preventing Mi Home from rejecting live data after receiving `NaN`.
+
 ## v1.1.2-beta.2
 
 - **加快树色读数更新 / Faster Shuse updates**。大金 G1、G2、G3 米家版选择树色 SS006 后，蓝牙直连的常规推送间隔从 5 秒缩短到 1 秒。读数变化时，设备会加快向蓝牙网关广播。

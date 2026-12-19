@@ -2,6 +2,10 @@
 
 Features, fixes and upgrade requirements for each release.
 
+## v1.1.2-beta.4
+
+- **Keep Mi Home live data valid**. Daikin G1, G2 and G3 Mi Home builds now seed required sensor properties with legal values and clamp temperature, humidity, CO2, formaldehyde, TVOC and battery readings to valid ranges, preventing Mi Home from rejecting live data after receiving `NaN`.
+
 ## v1.1.2-beta.2
 
 - **Faster Shuse updates**. With the Shuse SS006 profile, Daikin G1, G2 and G3 Mi Home builds send readings every second over a direct Bluetooth connection, up from once every five seconds. They also advertise more frequently to Bluetooth gateways when readings change.

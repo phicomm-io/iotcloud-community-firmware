@@ -17920,6 +17920,65 @@
         "reviewed_utc": "2026-12-17",
         "reviewed_content_sha256": "46d07c9efd803ed91c3db23aae4a0b2871497437a225925088b86802d9d28c75"
       }
+    },
+    {
+      "change_id": "daikin-mi-home-valid-readings",
+      "version": "1.1.2-beta.4",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "bry88aa151k",
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "mi-home"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "修复米家实时数据无效",
+        "en": "Keep Mi Home live data valid"
+      },
+      "description": {
+        "zh-CN": "大金 G1、G2、G3 米家版为必需的传感器属性提供合法初始值，并对温度、湿度、CO₂、甲醛、TVOC 和电量进行范围限制，避免米家收到 `NaN` 后拒绝显示实时数据。",
+        "en": "Daikin G1, G2 and G3 Mi Home builds now seed required sensor properties with legal values and clamp temperature, humidity, CO₂, formaldehyde, TVOC and battery readings to valid ranges, preventing Mi Home from rejecting live data after receiving `NaN`."
+      },
+      "ota_summary": {
+        "zh-CN": "大金 G1、G2、G3 米家版为必需的传感器属性提供合法初始值，并对温度、湿度、CO₂、甲醛、TVOC 和电量进行范围限制，避免米家收到 `NaN` 后拒绝显示实时数据。",
+        "en": "Daikin G1, G2 and G3 Mi Home builds now seed required sensor properties with legal values and clamp temperature, humidity, CO₂, formaldehyde, TVOC and battery readings to valid ranges, preventing Mi Home from rejecting live data after receiving `NaN`."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.2-beta.4:b001"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "67a9e6b9f1a74428e05c88b437318fc49fc063fc",
+          "90a54dc962f10ac0dda7f313c9e74e10489a8670"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Checked the bilingual notes against the Mi Home defaults and range limits.",
+        "reviewed_utc": "2026-12-19",
+        "reviewed_content_sha256": "1ff62de1d5eff49634a42690c503aad57b7c182dc14cbd5e359d6b6f431af91e"
+      }
     }
   ],
   "merges": []
