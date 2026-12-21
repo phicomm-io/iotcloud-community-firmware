@@ -4,6 +4,8 @@
 /* HTTP tasks request a lease; only the application owner writes the UART. */
 static std::atomic<bool> screenPowerWanted{false}, screenPowerReady{false},
                          screenPowerFailed{false};
+// Weather and HTTP OTA claim their flags before checking the other owner.
+static std::atomic<bool> screenWeatherBusy{false};
 static bool screenPowerLeased;
 static bool screenPowerRetried;
 static uint32_t screenPowerSession, screenPowerRequest, screenPowerRenewAt,
@@ -113,6 +115,10 @@ static void screenModulePowerEnd() {
 static bool screenModulePowerBegin() {
   bool expected = false;
   if (!screenPowerWanted.compare_exchange_strong(expected, true)) return false;
+  if (screenWeatherBusy) {
+    screenModulePowerEnd();
+    return false;
+  }
   screenPowerReady = false; screenPowerFailed = false;
   uint32_t start = millis();
   while (!screenPowerReady.load()) {

@@ -293,6 +293,15 @@ extern "C" int miBleBackendAdvertise(const uint8_t *frame, size_t length,
   return advertise(frame, length, bound, solicited, mac, counter);
 }
 
+extern "C" bool miBleBackendRelease() {
+  if (!ble_hs_synced() || nimble_port_stop() != 0) return false;
+  nimble_port_deinit();
+  // Keep the controller's reserved BLE region available for the next init.
+  esp_err_t err = esp_nimble_hci_and_controller_deinit();
+  if (err != ESP_OK) ESP_LOGE(TAG, "BLE controller shutdown failed: %d", err);
+  return true;  // The host is down even if the controller needs cleanup on init.
+}
+
 extern "C" bool miBleBackendStop() {
   if (ble_hs_synced() && ble_gap_adv_active()) {
     ble_gap_adv_stop();

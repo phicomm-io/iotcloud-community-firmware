@@ -27,7 +27,9 @@ struct WeatherResult {
   char remoteIp[16];
 };
 static QueueHandle_t screenWeatherResults = nullptr;
-static bool screenWeatherBusy = false, screenWeatherRefresh = false;
+static bool screenWeatherRefresh = false;
+static std::atomic<bool> screenWeatherWaiting{false};
+static uint32_t screenWeatherWaitAt;
 static WeatherRetry screenWeatherRetry;
 static uint32_t screenWeatherAttempts=0,screenWeatherStartHeap=0,screenWeatherStartBlock=0,screenWeatherEndHeap=0;
 static uint32_t screenWeatherGeneration = 1,
@@ -353,8 +355,6 @@ static void screenWeatherWorker(void *argument) {
   vTaskDelete(nullptr);
 }
 static void screenWeatherPoll(uint32_t now) {
-  if (!screenWeatherResults)
-    screenWeatherResults = xQueueCreate(1, sizeof(WeatherResult));
   WeatherResult result;
   if (screenWeatherResults &&
       xQueueReceive(screenWeatherResults, &result, 0) == pdTRUE) {
@@ -406,24 +406,64 @@ static void screenWeatherPoll(uint32_t now) {
       screenWeatherSentAt = now;
     }
   }
-  if (g3OnlineBusy || screenWeatherBusy || screenSyncStep || screenPowerWanted.load() || screenImage.active || screenLayoutUpload.active() ||
-      screenFontBusy() || screenWallpaper.active || screenWallpaper.pending ||
-      !(screenWeatherConfig["enabled"] | false) ||
-      WiFi.status() != WL_CONNECTED || time(nullptr) < 1700000000)
+}
+
+// Publish the pending readback before pollConnections restricts HTTP.
+static bool screenWeatherPrepare(uint32_t now, bool blocked) {
+  if (blocked || screenWeatherBusy || !(screenWeatherConfig["enabled"] | false) ||
+      !screenWeatherRetry.due(now, screenWeatherRefresh) || screenSyncStep ||
+      screenPowerWanted || screenLayoutUpload.active() || screenFontBusy() ||
+      screenWallpaper.active || screenWallpaper.pending ||
+      WiFi.status() != WL_CONNECTED || time(nullptr) < 1700000000) {
+    screenWeatherWaiting = false;
+    return false;
+  }
+  if (!screenWeatherWaiting) {
+    screenWeatherWaiting = true;
+    screenWeatherWaitAt = now;
+    screenWeatherError = "";
+  }
+  return true;
+}
+
+// MQTT and UDP have relinquished their buffers. Allow BLE disconnects and
+// FreeRTOS task cleanup to finish across ticks before starting TLS.
+static void screenWeatherSchedule(uint32_t now, bool quiesced) {
+  if (!screenWeatherResults)
+    screenWeatherResults = xQueueCreate(1, sizeof(WeatherResult));
+  const size_t bytes = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  const size_t block = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  const bool small = !strcmp(screenWeatherConfig["provider"] | "", "openmeteo");
+  if (!quiesced || !screenWeatherResults || !WeatherRetry::memoryReady(bytes, block, small)) {
+    strcpy(screenWeatherStage, quiesced ? "heap_wait" : "service_wait");
+    if (now - screenWeatherWaitAt < 5000) {
+#ifdef PHICOMM_MIOT_BLE
+      if (quiesced) miHomeBleReleaseForWeather();
+#endif
+      return;
+    }
+    screenWeatherError = quiesced ? "insufficient_byte_heap" : "services_busy";
+    screenWeatherStartHeap = bytes;
+    screenWeatherStartBlock = block;
+    screenWeatherRetry.failed(now);
+    screenWeatherRefresh = false;
+    screenWeatherWaiting = false;
     return;
-  if (!screenWeatherRetry.due(now,screenWeatherRefresh)) return;
-  const size_t byteHeap=heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT),
-      byteBlock=heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT);
-  if (!screenWeatherResults || !WeatherRetry::memoryReady(byteHeap,byteBlock,
-        !strcmp(screenWeatherConfig["provider"]|"","openmeteo"))) {
-    screenWeatherError="insufficient_byte_heap";
-    strcpy(screenWeatherStage,"heap_wait");
-    screenWeatherStartHeap=byteHeap;screenWeatherStartBlock=byteBlock;
-    screenWeatherRetry.failed(now);screenWeatherRefresh=false;
+  }
+  screenWeatherBusy = true;
+  screenWeatherWaiting = false;
+  if (screenPowerWanted) {
+    screenWeatherBusy = false;
     return;
   }
   auto *job = new (std::nothrow) WeatherJob{};
-  if (!job) {screenWeatherRetry.failed(now);screenWeatherRefresh=false;return;}
+  if (!job) {
+    screenWeatherBusy = false;
+    screenWeatherError = "task_allocation_failed";
+    screenWeatherRetry.failed(now);
+    screenWeatherRefresh = false;
+    return;
+  }
   bry::textCopy(job->provider, sizeof(job->provider),
                 screenWeatherConfig["provider"] | "");
   bry::textCopy(job->host, sizeof(job->host), screenWeatherConfig["host"] | "");
@@ -439,7 +479,7 @@ static void screenWeatherPoll(uint32_t now) {
   job->verifyTls = screenWeatherConfig["verify_tls"] | false;
   screenWeatherRetry.begin(now);++screenWeatherAttempts;
   screenWeatherRefresh = false;
-  screenWeatherBusy = true;
+  screenWeatherError = "";
   strcpy(screenWeatherStage, "request_queued");
   screenWeatherHttpStatus = screenWeatherTlsError = 0;
   screenWeatherVerifyFlags = 0;

@@ -81,6 +81,18 @@ static esp_err_t rootHandler(httpd_req_t *req){
   httpd_resp_set_type(req,"text/html; charset=utf-8");httpd_resp_set_hdr(req,"Content-Encoding","gzip");
   return httpd_resp_send(req,(const char*)web_data,sizeof(web_data));
 }
+#ifdef IOTCLOUD_BRY88_SCREEN
+// The editor reads back the configuration immediately after saving or refreshing.
+static bool weatherReadback(const String &body) {
+  if (!(screenWeatherWaiting || screenWeatherBusy) || !connectionEnabled(PH_CONN_HTTP))
+    return false;
+  ph_value root, action, params;
+  return phv_parse(PH_WIRE_MSGPACK, body.c_str(), body.length(), &root) &&
+         phv_keys(&root, "|request_id||action||params|") &&
+         phv_get(&root, "action", &action) && phv_equal_text(&action, "screen.weather.get") &&
+         phv_get(&root, "params", &params) && params.kind == PHV_MAP && !params.count;
+}
+#endif
 // A strict borrowed parameter view selects only two public, side-effect-free
 // reads. The owned response is complete before the request buffer can expire.
 static bool publicReadCommand(const String &body,String &response,bool binaryErrors=false){
@@ -110,7 +122,11 @@ static esp_err_t commandHandler(httpd_req_t *req){
   while(left){int n=httpd_req_recv(req,buffer,min(left,512));if(n<=0)return ESP_FAIL;buffer[n]=0;if(!body.concat(buffer,n))return jsonResponse(req,"503 Service Unavailable","{\"code\":\"busy\"}");left-=n;}
   String response;
   if(!authorized(req))return ESP_OK; // Recheck after receiving the body.
-  if(!fullHttp && !ph_http_basic_command(PH_WIRE_MSGPACK,body.c_str(),body.length()))
+  if(!fullHttp && !ph_http_basic_command(PH_WIRE_MSGPACK,body.c_str(),body.length())
+#ifdef IOTCLOUD_BRY88_SCREEN
+     && !weatherReadback(body)
+#endif
+     )
     return jsonResponse(req,"503 Service Unavailable","{\"code\":\"busy\"}");
   if(fullHttp&&!otaActive&&publicReadCommand(body,response))return jsonResponse(req,response.startsWith("{")?"503 Service Unavailable":"200 OK",response);
   if(webPending||!webDone)return jsonResponse(req,"503 Service Unavailable","{\"code\":\"busy\",\"message\":\"Command still pending\"}");

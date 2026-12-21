@@ -27,6 +27,9 @@ int miBleBackendBegin(void);
 int miBleBackendAdvertise(const uint8_t *frame, size_t len, bool bound,
                           bool solicited, const uint8_t mac[6], uint8_t counter);
 bool miBleBackendStop(void);
+#ifdef IOTCLOUD_BRY88_SCREEN
+bool miBleBackendRelease(void);
+#endif
 int miBleBackendNotify(uint16_t chr, const uint8_t *data, size_t len);
 }
 
@@ -380,8 +383,7 @@ bool miHomeBleChangeProfile(uint16_t product) {
   return true;
 }
 
-static void begin() {
-  if (started) return;
+static void initProfile() {
   miot_port_esp32_crypto_init();
   loadCounter();
 
@@ -406,7 +408,27 @@ static void begin() {
   miot_auth_init(&auth, &authPort);
 
   miot_auth_prepare(&auth);
+}
 
+#ifdef IOTCLOUD_BRY88_SCREEN
+void miHomeBleReleaseForWeather() {
+  if (!enabled && started && !connected && miBleBackendRelease()) {
+    started = false;
+    hostReady = false;
+    ++frameCounter;
+  }
+}
+#endif
+
+static void begin() {
+  if (started) return;
+  // Recreate only the radio stack after weather. Keep the live identity,
+  // sensor values and beacon counter across these short pauses.
+  static bool initialized = false;
+  if (!initialized) {
+    initProfile();
+    initialized = true;
+  }
   started = true;
   int backend = miBleBackendBegin();
   if (backend != 0) {
@@ -561,7 +583,7 @@ bool miHomeBleForgetBinding() {
     loggedIn = false;
     miot_device_session_reset(&dev);
   }
-  miBleBackendStop();
+  if (started) miBleBackendStop();
   boundState = false;
   wakeUntil = 0;
   lastAdvMs = 0;

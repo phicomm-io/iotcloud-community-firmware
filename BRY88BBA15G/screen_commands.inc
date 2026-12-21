@@ -419,7 +419,7 @@ static __attribute__((noinline)) const char *screenLegacyServicesCommand(
     data["connect_ms"] = screenWeatherConnectMs;
     data["connect_errno"] = screenWeatherConnectErrno;
     data["remote_ip"] = screenWeatherRemoteIp;
-    data["busy"] = screenWeatherBusy;
+    data["busy"] = screenWeatherBusy || screenWeatherWaiting;
     data["retry_in_ms"] = screenWeatherRetry.remaining(millis());
     data["consecutive_failures"] = screenWeatherRetry.failures;
     data["attempts"] = screenWeatherAttempts;
@@ -533,7 +533,7 @@ static __attribute__((noinline)) const char *screenLegacyServicesCommand(
       return "invalid_params";
     if (!(screenWeatherConfig["enabled"] | false))
       return "not_ready";
-    if (screenWeatherBusy || !screenWeatherRetry.due(millis(),true))
+    if (screenWeatherBusy || screenWeatherWaiting || !screenWeatherRetry.due(millis(),true))
       return "busy";
     screenWeatherRefresh = true;
     return "accepted";

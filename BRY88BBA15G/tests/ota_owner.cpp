@@ -203,6 +203,7 @@ static bool screenFields(JsonObjectConst params, const char *fields) {
   }
   return true;
 }
+static bool screenWeatherBusy;
 #include "../screen_update_start.inc"
 static void testUpdateStart() {
   DynamicJsonDocument doc(256);
@@ -216,6 +217,9 @@ static void testUpdateStart() {
   screenTail = 2;
   screenQueue[0].wire = "old-weather";
   screenQueue[1].wire = "old-clock";
+  screenWeatherBusy = true;
+  assert(!strcmp(screenUpdateStart(params), "busy") && !screenImage.active);
+  screenWeatherBusy = false;
   assert(!strcmp(screenUpdateStart(params), "accepted"));
   assert(deliveries == 1 && screenImage.active && screenImage.bootstrap);
   assert(screenHead == screenTail && !screenQueue[0].wire.length());

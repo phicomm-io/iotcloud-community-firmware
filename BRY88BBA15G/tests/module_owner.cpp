@@ -71,6 +71,9 @@ int main() {
   assert(!strcmp(call(),"accepted") && screenModule.request==1);
   p["unknown"]=1;assert(!strcmp(call(),"invalid_params"));
   p.remove("unknown");
+  screenWeatherBusy = true;
+  assert(!screenModulePowerBegin() && !screenPowerWanted);
+  screenWeatherBusy = false;
   /* HTTP begin waits for the owner and real pin ACK before flash may start. */
   assert(screenModulePowerBegin() && screenModulePowerHealthy());
   assert(sent[2] == SCREEN_MODULE_LOW && scene_u32(sent.data()+8) == 60000);

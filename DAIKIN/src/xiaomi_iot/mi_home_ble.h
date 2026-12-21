@@ -11,6 +11,9 @@ extern "C" {
 // and haohaozi328-arch/miot-ble-sdk. Product settings follow
 // MYHealer/daikin-t3pro v1.0.0.
 bool miHomeBleSetEnabled(bool enabled);
+#ifdef IOTCLOUD_BRY88_SCREEN
+void miHomeBleReleaseForWeather(void);
+#endif
 void miHomeBlePoll(uint32_t now);
 // Use NAN for unavailable readings. Temperature is in °C and CO₂ is in ppm.
 void miHomeBleUpdate(float temperature, float humidity, float co2, float battery, float hcho, float tvocPpb);
