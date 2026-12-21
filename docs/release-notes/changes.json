@@ -17979,6 +17979,63 @@
         "reviewed_utc": "2026-12-19",
         "reviewed_content_sha256": "1ff62de1d5eff49634a42690c503aad57b7c182dc14cbd5e359d6b6f431af91e"
       }
+    },
+    {
+      "change_id": "daikin-g3-weather-scheduling",
+      "version": "1.1.2-beta.5",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "bry88bba15g"
+        ],
+        "variants": [
+          "full",
+          "mi-home"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "修复大金 G3 户外天气刷新失败",
+        "en": "Fix outdoor weather refreshes on Daikin G3"
+      },
+      "description": {
+        "zh-CN": "G3 在请求天气前会短暂暂停 MQTT、UDP 和米家蓝牙，按需释放内存，缓解 `insufficient_byte_heap` 导致的天气缺失。刷新结束后服务自动恢复。开机时若内存仍不足，设备会在 30 秒后首次重试。米家版实测通过 Open-Meteo 自动重试、手动刷新和保存设置后的刷新。",
+        "en": "G3 briefly pauses MQTT, UDP and Mi Home Bluetooth to free memory before fetching weather data. This helps prevent missing weather data due to `insufficient_byte_heap`. Services resume after the refresh. If memory is still low at startup, the first retry runs after 30 seconds. On a Mi Home device, Open-Meteo updates succeeded on automatic retry, on manual refresh and after saving settings."
+      },
+      "ota_summary": {
+        "zh-CN": "G3 刷新户外天气前按需释放内存，降低因 `insufficient_byte_heap` 无法显示天气的概率。刷新结束后自动恢复连接服务。",
+        "en": "G3 frees memory before weather updates to reduce `insufficient_byte_heap` failures and resumes connection services after each update."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.2-beta.5:b001"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "4a24cced2a625844ff40491f4da4bf3b1a4a80db"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Checked both languages against the G3 scheduler and Open-Meteo results on Mi Home hardware.",
+        "reviewed_utc": "2026-12-21",
+        "reviewed_content_sha256": "ede2ce99f5a15f9507f3fb15d170b2c31de25063ac3670efcfae9a41ba4aa419"
+      }
     }
   ],
   "merges": []

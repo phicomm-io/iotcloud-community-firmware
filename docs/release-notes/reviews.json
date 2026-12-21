@@ -6073,6 +6073,18 @@
       ],
       "status": "approved",
       "reason": "Checked the bilingual notes against the Mi Home defaults and range limits."
+    },
+    "v1.1.2-beta.5:b001": {
+      "block_sha256": "726fc2fdb45c5637bbd752fddf14514c7fba8284d5be7eb34b284abba77e6436",
+      "release_sha256": "1c9eaf5e914d17a2ef9ffcd3b1840d4790f608d64f6f6c5cd592c979047f1964",
+      "basis": [
+        "v1.1.2-beta.5:b001"
+      ],
+      "change_refs": [
+        "daikin-g3-weather-scheduling@1.1.2-beta.5"
+      ],
+      "status": "approved",
+      "reason": "Checked both languages against the G3 scheduler and Open-Meteo results on Mi Home hardware."
     }
   }
 }
