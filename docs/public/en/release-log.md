@@ -2,6 +2,10 @@
 
 Features, fixes and upgrade requirements for each release.
 
+## v1.1.2-beta.5
+
+- **Fix outdoor weather refreshes on Daikin G3**. G3 briefly pauses MQTT, UDP and Mi Home Bluetooth to free memory before fetching weather data. This helps prevent missing weather data due to `insufficient_byte_heap`. Services resume after the refresh. If memory is still low at startup, the first retry runs after 30 seconds. On a Mi Home device, Open-Meteo updates succeeded on automatic retry, on manual refresh and after saving settings.
+
 ## v1.1.2-beta.4
 
 - **Keep Mi Home live data valid**. Daikin G1, G2 and G3 Mi Home builds now seed required sensor properties with legal values and clamp temperature, humidity, CO2, formaldehyde, TVOC and battery readings to valid ranges, preventing Mi Home from rejecting live data after receiving `NaN`.
