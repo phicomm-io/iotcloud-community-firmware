@@ -1,0 +1,2 @@
+- **修复大金 G3 甲醛读数缺失 / Fix missing formaldehyde readings on Daikin G3**。装有 BRY88HB111 甲醛模块的 G3，请将主控（标准版或米家版）和屏幕固件一并升级。预热完成后，可在屏幕、设备网页和 Home Assistant 查看甲醛浓度。网页的屏幕预览和图表也支持甲醛。
+  If your G3 has the BRY88HB111 formaldehyde module, update both the main firmware (standard or Mi Home) and the screen firmware. After warm-up, you can view formaldehyde readings on the screen, in the web interface and in Home Assistant. The web interface also supports formaldehyde in the screen preview and charts.
