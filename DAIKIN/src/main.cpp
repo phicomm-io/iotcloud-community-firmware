@@ -672,7 +672,11 @@ void loop(){
   }
   if(mqttOnline){mqttOnline=false;
     publishedDescriptor=0;
-    DynamicJsonDocument doc(1024);capabilities(doc.to<JsonObject>());String text;serializeWireMP(doc,text);publish(mqttRoot+"/capabilities",text);publish(mqttRoot+"/availability","online");
+    DynamicJsonDocument doc(1024);String text;
+#ifndef IOTCLOUD_BRY88_SCREEN
+    capabilities(doc.to<JsonObject>());serializeWireMP(doc,text);publish(mqttRoot+"/capabilities",text);
+#endif
+    publish(mqttRoot+"/availability","online");
     String discoveryTopic=mqttRoot.substring(0,mqttRoot.indexOf("/daikin/"))+"/discovery/"+deviceId;
     doc.clear();doc["schema"]=2;doc["model"]="daikin";doc["hardware_model"]=hardwareModel;doc["protocol"]="tmcp";doc["protocol_version"]=2;doc["version"]="v2";
     doc["device_id"]=deviceId;doc["firmware_version"]=version;doc["variant"]=DAIKIN_VARIANT;doc["wire_version"]=1;
@@ -690,7 +694,15 @@ void loop(){
 #else
   const bool outputReady=mqttConnected;
 #endif
-  if(haBirth&&outputReady){haBirth=false;discovery();}
+  if(haBirth&&outputReady){
+    haBirth=false;
+    discovery();
+#ifdef IOTCLOUD_BRY88_SCREEN
+    // Keep retained capabilities in sync when the screen detects or loses HCHO.
+    String text;
+    if(mqttStateJson(text,capabilities,2048,true))publish(mqttRoot+"/capabilities",text);
+#endif
+  }
   if(outputReady&&due(now,nextPublish)){nextPublish=now+5000;publishState();}
 #ifdef PHICOMM_MIOT_BLE
   if (miHomeBleStarted()) {
@@ -709,8 +721,8 @@ void loop(){
       constexpr float hcho = NAN;
       constexpr float tvocPpb = NAN;  // G1 exposes a VOC level, without concentration.
 #elif defined(IOTCLOUD_BRY88_SCREEN)
-      // G3 has no HCHO UART, but SS006 requires 3.1030 to be present.
-      constexpr float hcho = 0.0f;
+      // SS006 maps missing or invalid readings to its required 3.1030 default.
+      const float hcho = freshReading(HCHO);
       const float tvocPpb = freshReading(TVOC);
 #else
       // SS006 requires this field even when the optional module is absent.

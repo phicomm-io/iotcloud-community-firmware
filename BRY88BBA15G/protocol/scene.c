@@ -1,3 +1,4 @@
+#include "media_wire.h"
 #include "scene.h"
 #include <math.h>
 #include <string.h>
@@ -11,14 +12,7 @@ void scene_put32(uint8_t *p, uint32_t n) {
     p[i] = (uint8_t)(n >> (i * 8));
 }
 uint32_t scene_crc32(const void *v, size_t n) {
-  const uint8_t *p = v;
-  uint32_t c = ~0u;
-  while (n--) {
-    c ^= *p++;
-    for (unsigned i = 0; i < 8; i++)
-      c = (c >> 1) ^ (0xedb88320u & -(c & 1));
-  }
-  return ~c;
+  return media_crc32(v, n);
 }
 static bool utf8(const char *s, size_t cap, bool lines) {
   size_t i = 0;
@@ -105,7 +99,7 @@ bool scene_validate(const screen_scene *s) {
       if(chart&&c->binding!=SC_BIND_EXTERNAL) {
         unsigned bindings[]={c->binding,c->binding2,c->binding3};
         unsigned count=c->chart==SC_CH_LINE||c->chart==SC_CH_BAR?1:c->series_count?c->series_count:2;
-        for(unsigned k=0;k<count;k++)if(bindings[k]==SC_BIND_HCHO||bindings[k]==SC_BIND_EXTERNAL)return false;
+        for(unsigned k=0;k<count;k++)if(bindings[k]==SC_BIND_EXTERNAL)return false;
         if(c->chart==SC_CH_DUAL&&count>2&&bindings[0]!=bindings[1]&&bindings[1]!=bindings[2]&&bindings[0]!=bindings[2])return false;
       }
     }
@@ -153,7 +147,7 @@ void scene_defaults(screen_scene *s) {
       {8, 1, SC_VALUE, SC_BIND_TEMP, 0, 2, 2, 2, 0, "温度", "C", .text = ""},
       {9, 1, SC_VALUE, SC_BIND_HUM, 2, 2, 2, 2, 0, "湿度", "%", .text = ""},
       {10, 1, SC_VALUE, SC_BIND_TVOC, 0, 4, 2, 2, 0, "TVOC", "", .text = ""},
-      {11, 1, SC_VALUE, SC_BIND_HCHO, 2, 4, 2, 2, 0, "甲醛", "raw", .text = ""},
+      {11, 1, SC_VALUE, SC_BIND_HCHO, 2, 4, 2, 2, 0, "甲醛", "mg/m³", .text = ""},
       {12, 2, SC_LINE, SC_BIND_CO2, 0, 0, 4, 6, 0, "CO2", "ppm", .text = ""},
       {14, 3, SC_WEATHER, 0, 0, 0, 4, 6, 0, "户外天气", "", .text = ""},
       {15, 4, SC_REMINDERS, 0, 0, 0, 4, 6, 0, "提醒事项", "", .text = ""},

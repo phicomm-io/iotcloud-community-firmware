@@ -292,15 +292,27 @@ static const char *screenSettings(const String &action, JsonObjectConst params,
     return "invalid_params";
   return screenApplySettings(params, data);
 }
+static void screenHcho(unsigned state, unsigned hundredths) {
+  // Both factory and community screens report 0.01 mg/m³ steps. The factory
+  // screen also shows a number while stabilizing (0x57). A disconnected
+  // module (0x59) can leave its last number in either payload.
+  const bool numeric = state == 0x51 || state == 0x57;
+  hchoPresent = numeric || state == 0x56 || state == 0x52;
+  if (numeric && hundredths >= 1 && hundredths <= 50) {
+    readings[HCHO].set(hundredths / 100.0f, millis());
+  } else if (readings[HCHO].received) {
+    readings[HCHO].received = false;
+    invalidateBusinessStatusCache();
+  }
+}
 static void screenMeasurements(JsonVariantConst status) {
+  screenHcho(status["hcho_status"] | 0u, status["hcho"] | 0u);
   if (!status.is<JsonObjectConst>())
     return;
-  const char *fields[] = {"pm25", "co2", "temp", "humidity", "tvoc", "hcho"};
+  const char *fields[] = {"pm25", "co2", "temp", "humidity", "tvoc"};
   const char *states[] = {"pm25_status",     "co2_status",  "temp_status",
-                          "humidity_status", "tvoc_status", "hcho_status"};
-  // JSON snapshots have already been scaled by the original MCU's formatter.
-  // Keep raw status exposed; only the recovered normal status (0x51) is valid.
-  for (unsigned i = 0; i < 6; i++) {
+                          "humidity_status", "tvoc_status"};
+  for (unsigned i = 0; i <= TVOC; i++) {
     if (i == TVOC) {
       // Matching Cubic UART 0x16 protocol: BE16 DF1/DF2 is already ppb.
       // The factory MCU copies it to `tvoc` with a 2000 ppb cap. `tvoc_level`
@@ -327,15 +339,8 @@ static void screenMeasurements(JsonVariantConst status) {
     }
     if (i == TEMPERATURE)
       value /= 10.0f;
-    // HCHO raw scaling is not yet independently verified on the old MCU.
-    if (i == HCHO) {
-      readings[i].received = false;
-      continue;
-    }
     readings[i].set(value, millis());
   }
-  hchoPresent = status.containsKey("hcho_status") &&
-                status["hcho_status"].as<unsigned>() != 0x59;
 }
 static bool screenPublication(const String &topic, const uint8_t *payload,
                               size_t size) {
@@ -348,6 +353,7 @@ static bool screenPublication(const String &topic, const uint8_t *payload,
     memcpy(screenRaw, payload, size);
     screenRawSize = size;
     screenDataAt = millis();
+    screenHcho(payload[15], payload[16] | (payload[17] << 8));
     requestBusinessStatusRefresh();
     return true;
   }

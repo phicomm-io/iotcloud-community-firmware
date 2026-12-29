@@ -9,7 +9,7 @@
     "protocol/screen_link.h": "790c53da4b7788fa83ea96a62a8493374623ae89632fcf70b91c0294de175a4d",
     "protocol/widgets.c": "6ab69c7d7f7a672098aca3510a51e86f1476abb47e0a1d8d9389d833b68c1ab1",
     "protocol/widgets.h": "9233109412dd2e8931a263d98ed06e9dc9b2dbe5b1d3e9a52f583fc274d34d71",
-    "protocol/scene.c": "8b6a6e81f88aff6c7735cd888bb96fbec0160629ce9f344da6776d005dfccfb9",
+    "protocol/scene.c": "89fbd16d473e7e32cdc683c7dc150124e77537b58c9e3edff22ed0ffbf1abbd3",
     "protocol/scene.h": "5a376ec26722d98346a640db2885d52cc039d8391d3e649b2c8d556560cb603b",
     "protocol/services.c": "17da6d4705e0d27ca805a8a6111050692c92efe5f202137d1169bcbb3e6774c0",
     "protocol/services.h": "81c81f9d96e58206f05dd49ef6d1501b99d13a317d59bb41d7f40a076eeb74a8",
@@ -24,7 +24,7 @@
     "protocol/resources.h": "29c70e678d4d0022257837b7c8b4f2f7d590c6949bc76d45818b8f106a9404e6",
     "protocol/display_diag.h": "3528e75108e691b6d243c2087fc7e9c4dea80b835d01883675dad7491f167bef",
     "protocol/page_control.h": "dcf0c15f7a9addc63513d1b57714f215deb51101529a8659ed28fee2126d92dc",
-    "protocol/media_wire.c": "48d210f59731439d6ed0781cb548a1a0f16b5ac1d60c0c43b63d06cca8d35538",
+    "protocol/media_wire.c": "5717c89acee252538b39b61a6096ac5a01e4e6a93893b6f2877d9d73b21ce559",
     "protocol/media_wire.h": "e13fd584ca906e003e1033335c396f74be24a177d44594a0d819a2936c889fea"
   },
   "source_paths": {
@@ -52,5 +52,5 @@
     "protocol/media_wire.c": "protocol/media_wire.c",
     "protocol/media_wire.h": "protocol/media_wire.h"
   },
-  "commit": "3c4ed066cce314cc6cbcea4492732dbfdddd86dc"
+  "commit": "e2c228b709913c939998c9e4f01402b75fc0a2b1"
 }
