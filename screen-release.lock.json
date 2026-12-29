@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "repository": "phicomm-io/iotcloud-bry88bba15g-screenmcu",
-  "commit": "c59386c429871bc26339c7a6a19cfd5623241814",
-  "release": "screen-c59386c429871bc26339c7a6a19cfd5623241814",
+  "commit": "965f129d7ba543ab01acbddbf98014512a8a0ea2",
+  "release": "screen-965f129d7ba543ab01acbddbf98014512a8a0ea2",
   "assets": {
     "firmware": {
       "asset": "screen_firmware.bin",
       "size": 421888,
-      "sha256": "9cafaae14b47afd03c3bc0f53b63f4b7a2a99225ac0732ba39a8a6f18c3bf6c9"
+      "sha256": "1728fbcd3fca6a61c91c061499fe441f5dc18b4a804bb6a667f56462d8c80817"
     },
     "font": {
       "asset": "screen_zh32.iotfnt",
@@ -17,7 +17,7 @@
     "bootstrap": {
       "asset": "screen_recovery.bin",
       "size": 421888,
-      "sha256": "77c7669b456bbed9b4ccad7f2617bf103d118b58664c36372edb6160a5c50afd"
+      "sha256": "144bc9e233129d50c108657639f4248b8bc5d520325a61cd8b98d224f6ead18c"
     }
   }
 }
