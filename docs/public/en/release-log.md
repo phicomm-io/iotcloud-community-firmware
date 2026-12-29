@@ -2,6 +2,10 @@
 
 Features, fixes and upgrade requirements for each release.
 
+## v1.1.3-beta.1
+
+- **Fix missing formaldehyde readings on Daikin G3**. If your G3 has the BRY88HB111 formaldehyde module, update both the main firmware (standard or Mi Home) and the screen firmware. After warm-up, you can view formaldehyde readings on the screen, in the web interface and in Home Assistant. The web interface also supports formaldehyde in the screen preview and charts.
+
 ## v1.1.2-beta.5
 
 - **Fix outdoor weather refreshes on Daikin G3**. G3 briefly pauses MQTT, UDP and Mi Home Bluetooth to free memory before fetching weather data. This helps prevent missing weather data due to `insufficient_byte_heap`. Services resume after the refresh. If memory is still low at startup, the first retry runs after 30 seconds. On a Mi Home device, Open-Meteo updates succeeded on automatic retry, on manual refresh and after saving settings.
