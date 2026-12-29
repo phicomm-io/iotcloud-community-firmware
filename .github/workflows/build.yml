@@ -448,14 +448,14 @@ jobs:
           # Browser API fixtures cover management UX; production UDP and HAP
           # business paths run separately above, not through a simulated broker.
           node tests/hub-lan-management.mjs
-      - name: Identify released screen source for G3 integration tests
+      - name: Identify protocol-pinned screen source for G3 integration tests
         if: matrix.variant == 'g3'
         id: screen-source
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
           from pathlib import Path
-          lock = json.loads(Path('screen-release.lock.json').read_text())
+          lock = json.loads(Path('BRY88BBA15G/screen-protocol.lock.json').read_text())
           print(f"repository={lock['repository']}")
           print(f"commit={lock['commit']}")
           PY
