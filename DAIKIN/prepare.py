@@ -137,6 +137,8 @@ if screen:
 env.Append(LINKFLAGS=['-Wl,-u,daikin_target'])
 
 if variant == 'hub':
+    import zopfli.png
+
     # The development override is deliberately visible in package provenance.
     assets = []
     frontend['product'] = target
@@ -146,12 +148,14 @@ if variant == 'hub':
         relative = path.relative_to(hub_root).as_posix()
         if relative.endswith('.map') or relative in ('sw.js', 'config.json', 'standalone-daikin.html'):
             continue
-        content = path.read_bytes()
-        if path.suffix == '.js' and b'BRY88AX151K' in content:
+        original = content = path.read_bytes()
+        if path.suffix == '.js':
             content = content.replace(b'BRY88AX151K', target.encode())
+        elif relative in ('icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'):
+            # Losslessly repack the launcher icons before gzip to fit the stock OTA slot.
+            content = zopfli.png.optimize(content)
+        if content != original:
             frontend['hub_adapted_files'][relative] = hashlib.sha256(content).hexdigest()
-        # Images are already compressed; retain their exact bytes in an ordinary
-        # gzip wrapper. All textual resources use deterministic host-only Zopfli.
         suffix = path.suffix
         compressed = compress_text(content) if suffix in ('.html','.js','.css','.json','.webmanifest','.svg') else gzip.compress(content, compresslevel=9, mtime=0)
         if gzip.decompress(compressed) != content:
