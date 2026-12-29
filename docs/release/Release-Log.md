@@ -2,6 +2,11 @@
 
 各版本的功能、修复与升级要求。
 
+## v1.1.3-beta.1
+
+- **修复大金 G3 甲醛读数缺失 / Fix missing formaldehyde readings on Daikin G3**。装有 BRY88HB111 甲醛模块的 G3，请将主控（标准版或米家版）和屏幕固件一并升级。预热完成后，可在屏幕、设备网页和 Home Assistant 查看甲醛浓度。网页的屏幕预览和图表也支持甲醛。
+  If your G3 has the BRY88HB111 formaldehyde module, update both the main firmware (standard or Mi Home) and the screen firmware. After warm-up, you can view formaldehyde readings on the screen, in the web interface and in Home Assistant. The web interface also supports formaldehyde in the screen preview and charts.
+
 ## v1.1.2-beta.5
 
 - **修复大金 G3 户外天气刷新失败 / Fix outdoor weather refreshes on Daikin G3**。G3 在请求天气前会短暂暂停 MQTT、UDP 和米家蓝牙，按需释放内存，缓解 `insufficient_byte_heap` 导致的天气缺失。刷新结束后服务自动恢复。开机时若内存仍不足，设备会在 30 秒后首次重试。米家版实测通过 Open-Meteo 自动重试、手动刷新和保存设置后的刷新。

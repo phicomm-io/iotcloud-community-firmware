@@ -18036,6 +18036,63 @@
         "reviewed_utc": "2026-12-21",
         "reviewed_content_sha256": "ede2ce99f5a15f9507f3fb15d170b2c31de25063ac3670efcfae9a41ba4aa419"
       }
+    },
+    {
+      "change_id": "daikin-g3-formaldehyde",
+      "version": "1.1.3-beta.1",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "bry88bba15g"
+        ],
+        "variants": [
+          "full",
+          "mi-home"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "修复大金 G3 甲醛读数缺失",
+        "en": "Fix missing formaldehyde readings on Daikin G3"
+      },
+      "description": {
+        "zh-CN": "装有 BRY88HB111 甲醛模块的 G3，请将主控（标准版或米家版）和屏幕固件一并升级。预热完成后，可在屏幕、设备网页和 Home Assistant 查看甲醛浓度。网页的屏幕预览和图表也支持甲醛。",
+        "en": "If your G3 has the BRY88HB111 formaldehyde module, update both the main firmware (standard or Mi Home) and the screen firmware. After warm-up, you can view formaldehyde readings on the screen, in the web interface and in Home Assistant. The web interface also supports formaldehyde in the screen preview and charts."
+      },
+      "ota_summary": {
+        "zh-CN": "装有 BRY88HB111 的 G3 请同时升级主控和屏幕固件，恢复甲醛显示和上报。",
+        "en": "On G3 units with the BRY88HB111 module, update both the main and screen firmware to restore formaldehyde readings and reporting."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.3-beta.1:b001"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "1a2e2c70fc53f15400c2bc70e1fef7f093fc24b0"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Checked both languages against the BRY88HB111 module requirement, paired firmware updates, reporting and chart support in #107.",
+        "reviewed_utc": "2026-12-29",
+        "reviewed_content_sha256": "5f69b59f1079e87b9c155070c3e5feeaceec016bc110218d2a3a7495fc6eb296"
+      }
     }
   ],
   "merges": []
